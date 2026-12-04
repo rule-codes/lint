@@ -30,6 +30,10 @@ extension Lint.Source {
         /// Top-level nominal types and protocols declared across the indexed source files.
         public var roots: Swift::Set<Swift::String>
 
+        /// The public and package functions and properties each type declares, in its body and in its extensions,
+        /// under its qualified name as written (`Buffer.Ring`).
+        public var members: [Swift::String: Swift::Set<Swift::String>]
+
         @inlinable
         public init(
             valueGenericTypes: Swift::Set<Swift::String> = [],
@@ -41,7 +45,8 @@ extension Lint.Source {
             imports: [Swift::String: [Import]] = [:],
             documents: Swift::Set<Swift::String> = [],
             packages: Swift::Set<Swift::String> = [],
-            roots: Swift::Set<Swift::String> = []
+            roots: Swift::Set<Swift::String> = [],
+            members: [Swift::String: Swift::Set<Swift::String>] = [:]
         ) {
             self.valueGenericTypes = valueGenericTypes
             self.associatedTypes = associatedTypes
@@ -53,6 +58,7 @@ extension Lint.Source {
             self.documents = documents
             self.packages = packages
             self.roots = roots
+            self.members = members
         }
     }
 }
@@ -98,6 +104,43 @@ extension Lint.Source.Index {
         documents.formUnion(other.documents)
         packages.formUnion(other.packages)
         roots.formUnion(other.roots)
+        members.merge(other.members) { $0.union($1) }
+    }
+
+    /// The qualified name, as written, of the type that declares `node` as a direct member: the key of `members`.
+    /// Nil for a declaration at the top level or inside a body.
+    public static func owner(of node: Syntax) -> Swift::String? {
+        var components: [Swift::String] = []
+        var current = node.parent
+        while let candidate = current {
+            if let decl = candidate.as(ExtensionDeclSyntax.self) {
+                components.insert(spelling(of: decl.extendedType), at: 0)
+                break
+            } else if let decl = candidate.as(StructDeclSyntax.self) {
+                components.insert(decl.name.text, at: 0)
+            } else if let decl = candidate.as(EnumDeclSyntax.self) {
+                components.insert(decl.name.text, at: 0)
+            } else if let decl = candidate.as(ClassDeclSyntax.self) {
+                components.insert(decl.name.text, at: 0)
+            } else if let decl = candidate.as(ActorDeclSyntax.self) {
+                components.insert(decl.name.text, at: 0)
+            } else if let decl = candidate.as(ProtocolDeclSyntax.self) {
+                components.insert(decl.name.text, at: 0)
+            } else if components.isEmpty,
+                candidate.is(CodeBlockSyntax.self) || candidate.is(ClosureExprSyntax.self)
+                    || candidate.is(AccessorBlockSyntax.self)
+            {
+                return nil
+            }
+            current = candidate.parent
+        }
+        return components.isEmpty ? nil : components.joined(separator: ".")
+    }
+
+    /// The other public and package members of the type that declares `node`.
+    public func siblings(of node: Syntax, named name: Swift::String) -> Swift::Set<Swift::String> {
+        guard let owner = Self.owner(of: node) else { return [] }
+        return (members[owner] ?? []).subtracting([name])
     }
 
     public func protocols(of type: Swift::String) -> Swift::Set<Swift::String> {

@@ -45,6 +45,17 @@ extension `Lint.Source.Index Tests`.Test.Unit {
     }
 
     @Test
+    func `public and package members are recorded per type across files`() {
+        let index = Lint.Source.Index.of(
+            "extension Buffer { public struct Ring { public func push() {}; func hidden() {} } }",
+            "extension Buffer.Ring { public func pushBack() {}; package var count: Int { 0 } }",
+            "public func free() { let local = 0 }"
+        )
+        #expect(index.members["Buffer.Ring"] == ["push", "pushBack", "count"])
+        #expect(index.members.count == 1)
+    }
+
+    @Test
     func `top-level nominal types are recorded across files without nested types`() {
         let index = Lint.Source.Index.of(
             "public enum Watercolor {}",

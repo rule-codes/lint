@@ -24,6 +24,14 @@ extension `Lint.Syntax Tests`.Test {
 
 extension `Lint.Syntax Tests`.Test.Identifier {
     @Test
+    func `A name splits into lowercased words, an acronym as one word`() {
+        #expect(Lint.Syntax.Identifier.words(of: "readerIndex") == ["reader", "index"])
+        #expect(Lint.Syntax.Identifier.words(of: "URLPath") == ["url", "path"])
+        #expect(Lint.Syntax.Identifier.words(of: "sha256Digest") == ["sha256", "digest"])
+        #expect(Lint.Syntax.Identifier.words(of: "push") == ["push"])
+    }
+
+    @Test
     func `Matched pair of backticks is stripped`() {
         #expect(Lint.Syntax.Identifier.unescaped("`Protocol`") == "Protocol")
     }

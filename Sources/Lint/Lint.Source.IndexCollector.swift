@@ -84,6 +84,26 @@ extension Lint.Source {
             return .visitChildren
         }
 
+        private func recordMember(_ name: TokenSyntax, _ node: Syntax) {
+            let visibility = Lint.Visibility.effective(of: node)
+            guard visibility == .public || visibility == .package else { return }
+            guard let owner = Lint.Source.Index.owner(of: node) else { return }
+            index.members[owner, default: []].insert(Lint.Syntax.Identifier.unescaped(name.text))
+        }
+
+        override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
+            recordMember(node.name, Syntax(node))
+            return .visitChildren
+        }
+
+        override func visit(_ node: VariableDeclSyntax) -> SyntaxVisitorContinueKind {
+            for binding in node.bindings {
+                guard let pattern = binding.pattern.as(IdentifierPatternSyntax.self) else { continue }
+                recordMember(pattern.identifier, Syntax(node))
+            }
+            return .visitChildren
+        }
+
         override func visit(_ node: ProtocolDeclSyntax) -> SyntaxVisitorContinueKind {
             index.roots.insert(Lint.Syntax.Identifier.unescaped(node.name.text))
             let names = node.memberBlock.members.compactMap {
