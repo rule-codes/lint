@@ -14,6 +14,7 @@ extension Lint.Rule.Repair.Edit {
         switch self {
         case .rewrite(let path, _), .create(let path, _), .delete(let path):
             [path]
+
         case .move(let source, let destination):
             [source, destination]
         }

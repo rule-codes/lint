@@ -144,8 +144,10 @@ extension Lint.Rule {
                     switch rule.repair(source) {
                     case .unchanged:
                         continue
+
                     case .refused(let reason):
                         return .refused(reason)
+
                     case .edits(let childEdits):
                         let paths = Swift::Set(childEdits.flatMap(\.paths))
                         if let shared = paths.intersection(touched).map(\.underlying).sorted().first {
