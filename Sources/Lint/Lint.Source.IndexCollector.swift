@@ -40,8 +40,8 @@ extension Lint.Source {
             let hasValueGeneric =
                 generics?.parameters.contains { $0.specifier?.tokenKind == .keyword(.let) } ?? false
             if hasValueGeneric {
-                index.valueGenericTypes.insert(qualified)
-                index.valueGenericTypes.insert(name.text)
+                index.valueGenerics.insert(qualified)
+                index.valueGenerics.insert(name.text)
             }
             recordConformances(of: qualified, inheritance)
             recordConformances(of: name.text, inheritance)

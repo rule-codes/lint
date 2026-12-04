@@ -1,8 +1,9 @@
+import Lint
 internal import SwiftSyntax
 
 extension Lint.Rule {
 
-    public static let `sketch try optional` = Lint.Rule(
+    static let `sketch try optional` = Lint.Rule(
         id: "sketch_try_optional",
         default: .warning,
         observe: Lint.Rule.measured { (source: borrowing Lint.Source.Parsed, severity) in
@@ -38,7 +39,7 @@ extension Lint.Rule {
         }
     )
 
-    public static let `sketch noop` = Lint.Rule(
+    static let `sketch noop` = Lint.Rule(
         id: "sketch_noop",
         default: .warning,
         observe: Lint.Rule.measured { (_: borrowing Lint.Source.Parsed, _) in [] }

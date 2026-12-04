@@ -4,7 +4,8 @@ extension Lint.Source {
 
     public struct Index: Sendable, Equatable {
 
-        public var valueGenericTypes: Swift::Set<Swift::String>
+        /// The types that declare a value generic parameter, under their name and their qualified name.
+        public var valueGenerics: Swift::Set<Swift::String>
 
         public var associatedTypes: [Swift::String: Swift::Set<Swift::String>]
 
@@ -36,7 +37,7 @@ extension Lint.Source {
 
         @inlinable
         public init(
-            valueGenericTypes: Swift::Set<Swift::String> = [],
+            valueGenerics: Swift::Set<Swift::String> = [],
             associatedTypes: [Swift::String: Swift::Set<Swift::String>] = [:],
             conformances: [Swift::String: Swift::Set<Swift::String>] = [:],
             requirements: [Swift::String: Swift::Set<Swift::String>] = [:],
@@ -48,7 +49,7 @@ extension Lint.Source {
             roots: Swift::Set<Swift::String> = [],
             members: [Swift::String: Swift::Set<Swift::String>] = [:]
         ) {
-            self.valueGenericTypes = valueGenericTypes
+            self.valueGenerics = valueGenerics
             self.associatedTypes = associatedTypes
             self.conformances = conformances
             self.requirements = requirements
@@ -60,6 +61,50 @@ extension Lint.Source {
             self.roots = roots
             self.members = members
         }
+    }
+}
+
+extension Lint.Source.Index {
+
+    @available(*, deprecated, renamed: "valueGenerics")
+    @inlinable
+    public var valueGenericTypes: Swift::Set<Swift::String> {
+        get { valueGenerics }
+        set { valueGenerics = newValue }
+    }
+
+    @available(
+        *,
+        deprecated,
+        renamed: "init(valueGenerics:associatedTypes:conformances:requirements:refinements:license:imports:documents:packages:roots:members:)"
+    )
+    @inlinable
+    public init(
+        valueGenericTypes: Swift::Set<Swift::String>,
+        associatedTypes: [Swift::String: Swift::Set<Swift::String>] = [:],
+        conformances: [Swift::String: Swift::Set<Swift::String>] = [:],
+        requirements: [Swift::String: Swift::Set<Swift::String>] = [:],
+        refinements: [Swift::String: Swift::Set<Swift::String>] = [:],
+        license: License = .unread,
+        imports: [Swift::String: [Import]] = [:],
+        documents: Swift::Set<Swift::String> = [],
+        packages: Swift::Set<Swift::String> = [],
+        roots: Swift::Set<Swift::String> = [],
+        members: [Swift::String: Swift::Set<Swift::String>] = [:]
+    ) {
+        self.init(
+            valueGenerics: valueGenericTypes,
+            associatedTypes: associatedTypes,
+            conformances: conformances,
+            requirements: requirements,
+            refinements: refinements,
+            license: license,
+            imports: imports,
+            documents: documents,
+            packages: packages,
+            roots: roots,
+            members: members
+        )
     }
 }
 
@@ -94,7 +139,7 @@ extension Lint.Source.Index {
     }
 
     public mutating func merge(_ other: Self) {
-        valueGenericTypes.formUnion(other.valueGenericTypes)
+        valueGenerics.formUnion(other.valueGenerics)
         associatedTypes.merge(other.associatedTypes) { $0.union($1) }
         conformances.merge(other.conformances) { $0.union($1) }
         requirements.merge(other.requirements) { $0.union($1) }
@@ -148,24 +193,43 @@ extension Lint.Source.Index {
     }
 
     public func isValueGeneric(_ type: Swift::String) -> Swift::Bool {
-        valueGenericTypes.contains(type) || valueGenericTypes.contains(Self.leaf(of: type))
+        valueGenerics.contains(type) || valueGenerics.contains(Self.leaf(of: type))
     }
 
+    /// Whether one of the protocols `type` reaches declares an associated type `name`.
+    public func witnesses(
+        associatedType name: Swift::String,
+        on type: Swift::String
+    ) -> Swift::Bool {
+        protocols(reachableFrom: type).contains { associatedTypes[$0]?.contains(name) ?? false }
+    }
+
+    @available(*, deprecated, renamed: "witnesses(associatedType:on:)")
     public func witnessesAssociatedType(
         named name: Swift::String,
         on type: Swift::String
     ) -> Swift::Bool {
-        reachableProtocols(of: type).contains { associatedTypes[$0]?.contains(name) ?? false }
+        witnesses(associatedType: name, on: type)
     }
 
+    /// Whether one of the protocols `type` reaches requires a member `name`.
+    public func witnesses(
+        requirement name: Swift::String,
+        on type: Swift::String
+    ) -> Swift::Bool {
+        protocols(reachableFrom: type).contains { requirements[$0]?.contains(name) ?? false }
+    }
+
+    @available(*, deprecated, renamed: "witnesses(requirement:on:)")
     public func witnessesRequirement(
         named name: Swift::String,
         on type: Swift::String
     ) -> Swift::Bool {
-        reachableProtocols(of: type).contains { requirements[$0]?.contains(name) ?? false }
+        witnesses(requirement: name, on: type)
     }
 
-    public func reachableProtocols(of type: Swift::String) -> Swift::Set<Swift::String> {
+    /// The protocols `type` conforms to, directly or through the protocols they refine.
+    public func protocols(reachableFrom type: Swift::String) -> Swift::Set<Swift::String> {
         var pending = Swift::Array(protocols(of: type))
         var seen: Swift::Set<Swift::String> = []
         while let next = pending.popLast() {
@@ -173,6 +237,11 @@ extension Lint.Source.Index {
             pending.append(contentsOf: conformances[next] ?? [])
         }
         return seen
+    }
+
+    @available(*, deprecated, renamed: "protocols(reachableFrom:)")
+    public func reachableProtocols(of type: Swift::String) -> Swift::Set<Swift::String> {
+        protocols(reachableFrom: type)
     }
 
     @usableFromInline

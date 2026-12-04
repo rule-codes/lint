@@ -12,14 +12,7 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(
-            name: "Lint",
-            targets: ["Lint"]
-        ),
-        .library(
-            name: "Lint Test Support",
-            targets: ["Lint Test Support"]
-        ),
+        .library(name: "Lint", targets: ["Lint"])
     ],
     dependencies: [
         .package(
@@ -61,6 +54,7 @@ let package = Package(
             name: "Lint",
             dependencies: [
                 .product(name: "Source", package: "source"),
+                .product(name: "Text", package: "text"),
                 .product(name: "Diagnostic", package: "diagnostic"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Tagged", package: "tagged"),
@@ -72,18 +66,10 @@ let package = Package(
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
             ]
         ),
-        .target(
-            name: "Lint Test Support",
-            dependencies: [
-                .target(name: "Lint"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-            ],
-            path: "Tests/Support"
-        ),
         .testTarget(
             name: "Lint Tests",
             dependencies: [
-                .target(name: "Lint Test Support"),
+                .target(name: "Lint"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Text", package: "text"),
                 .product(name: "SwiftParser", package: "swift-syntax"),

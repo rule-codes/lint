@@ -1,4 +1,4 @@
-import Lint_Test_Support
+import Lint
 import Testing
 import Text
 

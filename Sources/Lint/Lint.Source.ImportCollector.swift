@@ -1,4 +1,5 @@
 public import SwiftSyntax
+internal import Text
 
 extension Lint.Source {
 
@@ -24,7 +25,7 @@ extension Lint.Source {
                 current = candidate.parent
             }
             let line = converter.location(for: node.positionAfterSkippingLeadingTrivia).line
-            imports.append(.init(module: module, clauses: clauses, line: line))
+            imports.append(.init(module: module, clauses: clauses, line: Text.Line.Number(UInt(line))))
             return .skipChildren
         }
 

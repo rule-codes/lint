@@ -1,6 +1,6 @@
 # lint
 
-Use this package to write lint rules for Swift source and to say which rules apply where. It defines rules, their composition and configuration, and the syntax facts rules read. It does not find files, parse them, resolve severities or run rules over a package; the runner that depends on this package does that. Start from `Lint.Rule`, a rule passed as a value. Its `observe` closure reads one `Lint.Source.Parsed` and returns a `Lint.Rule.Observation`. Then collect rules into a `Lint.Configuration`. Rule tests can depend on the `Lint Test Support` product.
+Use this package to write lint rules for Swift source and to say which rules apply where. It defines rules, their composition and configuration, and the syntax facts rules read. It does not find files, parse them, resolve severities or run rules over a package; the runner that depends on this package does that. Start from `Lint.Rule`, a rule passed as a value. Its `observe` closure reads one `Lint.Source.Parsed` and returns a `Lint.Rule.Observation`. Then collect rules into a `Lint.Configuration`.
 
 ## Laws
 

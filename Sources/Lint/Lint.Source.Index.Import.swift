@@ -1,3 +1,5 @@
+public import Text
+
 extension Lint.Source.Index {
 
     /// One `import` declaration and the `#if` clauses enclosing it, outermost first.
@@ -7,14 +9,24 @@ extension Lint.Source.Index {
 
         public var clauses: [Clause]
 
-        public var line: Swift::Int
+        /// The line the declaration starts on, counted from one.
+        public var line: Text.Line.Number
 
         @inlinable
-        public init(module: Swift::String, clauses: [Clause], line: Swift::Int) {
+        public init(module: Swift::String, clauses: [Clause], line: Text.Line.Number) {
             self.module = module
             self.clauses = clauses
             self.line = line
         }
+    }
+}
+
+extension Lint.Source.Index.Import {
+
+    @available(*, deprecated, message: "rewrite: init(module: $0, clauses: $1, line: Text.Line.Number(UInt($2)))")
+    @inlinable
+    public init(module: Swift::String, clauses: [Clause], line: Swift::Int) {
+        self.init(module: module, clauses: clauses, line: Text.Line.Number(UInt(line)))
     }
 }
 

@@ -1,4 +1,4 @@
-import Lint_Test_Support
+import Lint
 import SwiftParser
 import SwiftSyntax
 import Testing
@@ -40,8 +40,8 @@ extension `Lint.Source.Index Tests`.Test.Unit {
             "extension Effect { public struct Exit: Effect.`Protocol`, EffectWithHandler {} }",
             "extension Effect.Exit { public typealias HandlerKey = Handler.Key }"
         )
-        #expect(index.witnessesAssociatedType(named: "HandlerKey", on: "Effect.Exit"))
-        #expect(!index.witnessesAssociatedType(named: "Other", on: "Effect.Exit"))
+        #expect(index.witnesses(associatedType: "HandlerKey", on: "Effect.Exit"))
+        #expect(!index.witnesses(associatedType: "Other", on: "Effect.Exit"))
     }
 
     @Test
@@ -78,7 +78,7 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
             "public struct Sample {}",
             "extension Sample: @retroactive Refined {}"
         )
-        #expect(index.witnessesAssociatedType(named: "Key", on: "Sample"))
+        #expect(index.witnesses(associatedType: "Key", on: "Sample"))
     }
 
     @Test
@@ -88,8 +88,8 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
             "extension Sampler { func run() {} }",
             "struct Plain {}"
         )
-        #expect(index.reachableProtocols(of: "Sampler").contains("Actor"))
-        #expect(!index.reachableProtocols(of: "Plain").contains("Actor"))
+        #expect(index.protocols(reachableFrom: "Sampler").contains("Actor"))
+        #expect(!index.protocols(reachableFrom: "Plain").contains("Actor"))
     }
 
     @Test
@@ -109,7 +109,7 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
             "public protocol Keyed { associatedtype Key }",
             "public struct Sample {}"
         )
-        #expect(!index.witnessesAssociatedType(named: "Key", on: "Sample"))
+        #expect(!index.witnesses(associatedType: "Key", on: "Sample"))
     }
 }
 
@@ -120,8 +120,8 @@ extension `Lint.Source.Index Tests`.Test.Unit {
             "public protocol _OptionalProtocol<Wrapped> { associatedtype Wrapped; var _wrapped: Wrapped? { get } }",
             "extension Optional: _OptionalProtocol { public var _wrapped: Wrapped? { self } }"
         )
-        #expect(index.witnessesRequirement(named: "_wrapped", on: "Optional"))
-        #expect(!index.witnessesRequirement(named: "_backing", on: "Optional"))
+        #expect(index.witnesses(requirement: "_wrapped", on: "Optional"))
+        #expect(!index.witnesses(requirement: "_backing", on: "Optional"))
     }
 }
 

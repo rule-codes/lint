@@ -1,5 +1,5 @@
 import Byte
-import Lint_Test_Support
+import Lint
 import SwiftParser
 import SwiftSyntax
 import Testing
