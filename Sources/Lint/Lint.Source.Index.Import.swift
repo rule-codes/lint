@@ -23,15 +23,6 @@ extension Lint.Source.Index {
 
 extension Lint.Source.Index.Import {
 
-    @available(*, deprecated, message: "rewrite: init(module: $0, clauses: $1, line: Text.Line.Number(UInt($2)))")
-    @inlinable
-    public init(module: Swift::String, clauses: [Clause], line: Swift::Int) {
-        self.init(module: module, clauses: clauses, line: Text.Line.Number(UInt(line)))
-    }
-}
-
-extension Lint.Source.Index.Import {
-
     /// Whether the import compiles only when one of `allowed` is on, judged over the clause
     /// identifiers that are in `among`: a conjunction (`#if A && B`) guards when it names one of
     /// `allowed`; any other condition (`#if A || B`) only when every identifier it names is.

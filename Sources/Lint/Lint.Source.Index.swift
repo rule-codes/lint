@@ -66,50 +66,6 @@ extension Lint.Source {
 
 extension Lint.Source.Index {
 
-    @available(*, deprecated, renamed: "valueGenerics")
-    @inlinable
-    public var valueGenericTypes: Swift::Set<Swift::String> {
-        get { valueGenerics }
-        set { valueGenerics = newValue }
-    }
-
-    @available(
-        *,
-        deprecated,
-        renamed: "init(valueGenerics:associatedTypes:conformances:requirements:refinements:license:imports:documents:packages:roots:members:)"
-    )
-    @inlinable
-    public init(
-        valueGenericTypes: Swift::Set<Swift::String>,
-        associatedTypes: [Swift::String: Swift::Set<Swift::String>] = [:],
-        conformances: [Swift::String: Swift::Set<Swift::String>] = [:],
-        requirements: [Swift::String: Swift::Set<Swift::String>] = [:],
-        refinements: [Swift::String: Swift::Set<Swift::String>] = [:],
-        license: License = .unread,
-        imports: [Swift::String: [Import]] = [:],
-        documents: Swift::Set<Swift::String> = [],
-        packages: Swift::Set<Swift::String> = [],
-        roots: Swift::Set<Swift::String> = [],
-        members: [Swift::String: Swift::Set<Swift::String>] = [:]
-    ) {
-        self.init(
-            valueGenerics: valueGenericTypes,
-            associatedTypes: associatedTypes,
-            conformances: conformances,
-            requirements: requirements,
-            refinements: refinements,
-            license: license,
-            imports: imports,
-            documents: documents,
-            packages: packages,
-            roots: roots,
-            members: members
-        )
-    }
-}
-
-extension Lint.Source.Index {
-
     public static func collect(from tree: SourceFileSyntax) -> Self {
         let collector = Lint.Source.IndexCollector(viewMode: .sourceAccurate)
         collector.walk(tree)
@@ -204,28 +160,12 @@ extension Lint.Source.Index {
         protocols(reachableFrom: type).contains { associatedTypes[$0]?.contains(name) ?? false }
     }
 
-    @available(*, deprecated, renamed: "witnesses(associatedType:on:)")
-    public func witnessesAssociatedType(
-        named name: Swift::String,
-        on type: Swift::String
-    ) -> Swift::Bool {
-        witnesses(associatedType: name, on: type)
-    }
-
     /// Whether one of the protocols `type` reaches requires a member `name`.
     public func witnesses(
         requirement name: Swift::String,
         on type: Swift::String
     ) -> Swift::Bool {
         protocols(reachableFrom: type).contains { requirements[$0]?.contains(name) ?? false }
-    }
-
-    @available(*, deprecated, renamed: "witnesses(requirement:on:)")
-    public func witnessesRequirement(
-        named name: Swift::String,
-        on type: Swift::String
-    ) -> Swift::Bool {
-        witnesses(requirement: name, on: type)
     }
 
     /// The protocols `type` conforms to, directly or through the protocols they refine.
@@ -237,11 +177,6 @@ extension Lint.Source.Index {
             pending.append(contentsOf: conformances[next] ?? [])
         }
         return seen
-    }
-
-    @available(*, deprecated, renamed: "protocols(reachableFrom:)")
-    public func reachableProtocols(of type: Swift::String) -> Swift::Set<Swift::String> {
-        protocols(reachableFrom: type)
     }
 
     @usableFromInline
