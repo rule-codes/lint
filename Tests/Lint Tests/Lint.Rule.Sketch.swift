@@ -25,7 +25,12 @@ extension Lint.Rule {
             visitor.walk(source.tree)
             return visitor.hits.map { swiftLocation in
                 Diagnostic.Record(
-                    location: Source.Location.init(fileID: source.file.name.id, filePath: source.file.name.path, line: Text.Line.Number(UInt(swiftLocation.line)), column: Text.Line.Column(_unchecked: Cardinal(UInt(swiftLocation.column)))),
+                    location: Source.Location(
+                        fileID: source.file.name.id,
+                        filePath: source.file.name.path,
+                        line: Text.Line.Number(UInt(swiftLocation.line)),
+                        column: Text.Line.Column(_unchecked: Cardinal(UInt(swiftLocation.column)))
+                    ),
                     severity: severity,
                     identifier: "sketch_try_optional",
                     message: "`try?` swallows typed-throws errors"

@@ -21,7 +21,7 @@ extension `Lint.Finding Tests`.Test.Unit {
         column: Swift::Int = 1
     ) -> Diagnostic.Record {
         Diagnostic.Record(
-            location: Source.Location.init(fileID: "Module/Fixture.swift", filePath: "/tmp/Fixture.swift", line: Text.Line.Number(UInt(line)), column: Text.Line.Column(_unchecked: Cardinal(UInt(column)))),
+            location: Source.Location(fileID: "Module/Fixture.swift", filePath: "/tmp/Fixture.swift", line: Text.Line.Number(UInt(line)), column: Text.Line.Column(_unchecked: Cardinal(UInt(column)))),
             severity: .warning,
             identifier: identifier,
             message: "fixture finding"
