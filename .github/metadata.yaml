@@ -1,9 +1,0 @@
-description: "Foundation-free abstractions for building a Swift linter: the rule witness, typed rule identifier, layered configuration, and parsed-source bundle."
-topics:
-  - molecules
-  - linter
-  - swift-syntax
-homepage: "https://rule.codes"
-readme:
-  family: E
-class: atom
