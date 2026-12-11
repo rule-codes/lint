@@ -11,8 +11,6 @@ extension Lint.Syntax.Identifier {
         return Swift::String(text.dropFirst().dropLast())
     }
 
-    /// The lowercased camelCase words of a name. An acronym is one word, so `URLPath` is `url` and `path`, and digits
-    /// stay with the word they follow, so `sha256` is one word.
     public static func words(of name: Swift::String) -> [Swift::String] {
         var words: [Swift::String] = []
         var current = ""

@@ -8,9 +8,6 @@ extension Lint.Rule {
         public let expectation: Expectation
         public let applicability: Lint.Rule.Observation.Applicability
         public let license: Lint.Source.Index.License
-        /// Sibling package files, by package-relative path, whose package facts the control's
-        /// source is observed with: a rule that reads the manifest and the sources together
-        /// is controlled by a manifest `source` plus the source files here.
         public let files: [Swift::String: Swift::String]
         public let documents: Swift::Set<Swift::String>
         public let packages: Swift::Set<Swift::String>
@@ -45,10 +42,6 @@ extension Lint.Rule.Control {
 }
 
 extension Lint.Rule.Control {
-    /// The index a rule observes this control with: the facts of the control's source, given parsed as `tree`, and of
-    /// each sibling file in `files`, parsed by `parse`, with the control's license, documents and nested package
-    /// folders. A linter run and a rule's tests both evaluate a control with this index, so a fact a control gains
-    /// reaches both.
     public func index(tree: SourceFileSyntax, parse: (Swift::String) -> SourceFileSyntax) -> Lint.Source.Index {
         var index = Lint.Source.Index.collect(from: tree, path: path.underlying)
         for (path, source) in files {

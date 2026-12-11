@@ -4,35 +4,26 @@ extension Lint.Source {
 
     public struct Index: Sendable, Equatable {
 
-        /// The types that declare a value generic parameter, under their name and their qualified name.
         public var valueGenerics: Swift::Set<Swift::String>
 
         public var associatedTypes: [Swift::String: Swift::Set<Swift::String>]
 
         public var conformances: [Swift::String: Swift::Set<Swift::String>]
 
-        /// The requirements of each protocol, under its name and, when nested, also under its qualified name.
         public var requirements: [Swift::String: Swift::Set<Swift::String>]
 
-        /// The parents of each protocol as written (`Story.Painting.Place`), under its qualified name, so a refinement
-        /// whose leaf is its parent's (`Fairytale.Place: Story.Painting.Place`) can be told from it.
         public var refinements: [Swift::String: Swift::Set<Swift::String>]
 
         public var license: License
 
-        /// The `import` declarations of every package file, keyed by its package-relative path.
         public var imports: [Swift::String: [Import]]
 
         public var documents: Swift::Set<Swift::String>
 
-        /// The package-relative folders that hold a package of their own: a nested `Package.swift`.
         public var packages: Swift::Set<Swift::String>
 
-        /// Top-level nominal types and protocols declared across the indexed source files.
         public var roots: Swift::Set<Swift::String>
 
-        /// The public and package functions and properties each type declares, in its body and in its extensions,
-        /// under its qualified name as written (`Buffer.Ring`).
         public var members: [Swift::String: Swift::Set<Swift::String>]
 
         @inlinable
@@ -72,7 +63,6 @@ extension Lint.Source.Index {
         return collector.index
     }
 
-    /// The facts of `tree`, plus its imports recorded under `path`.
     // swift-linter:disable:next raw concept
     // REASON: A package-relative key whose empty value means the root; Path refuses empty text, and this is compared by prefix, never opened.
     public static func collect(from tree: SourceFileSyntax, path: Swift::String) -> Self {
@@ -83,8 +73,6 @@ extension Lint.Source.Index {
         return index
     }
 
-    /// The imports of every file under `directory`, a package-relative path without a trailing
-    /// separator; the empty path is the package root.
     // swift-linter:disable:next raw concept
     // REASON: A package-relative key whose empty value means the root; Path refuses empty text, and this is compared by prefix, never opened.
     public func imports(under directory: Swift::String) -> [(path: Swift::String, import: Import)] {
@@ -108,8 +96,6 @@ extension Lint.Source.Index {
         members.merge(other.members) { $0.union($1) }
     }
 
-    /// The qualified name, as written, of the type that declares `node` as a direct member: the key of `members`.
-    /// Nil for a declaration at the top level or inside a body.
     public static func owner(of node: Syntax) -> Swift::String? {
         var components: [Swift::String] = []
         var current = node.parent
@@ -138,7 +124,6 @@ extension Lint.Source.Index {
         return components.isEmpty ? nil : components.joined(separator: ".")
     }
 
-    /// The other public and package members of the type that declares `node`.
     public func siblings(of node: Syntax, named name: Swift::String) -> Swift::Set<Swift::String> {
         guard let owner = Self.owner(of: node) else { return [] }
         return (members[owner] ?? []).subtracting([name])
@@ -152,7 +137,6 @@ extension Lint.Source.Index {
         valueGenerics.contains(type) || valueGenerics.contains(Self.leaf(of: type))
     }
 
-    /// Whether one of the protocols `type` reaches declares an associated type `name`.
     public func witnesses(
         associatedType name: Swift::String,
         on type: Swift::String
@@ -160,7 +144,6 @@ extension Lint.Source.Index {
         protocols(reachableFrom: type).contains { associatedTypes[$0]?.contains(name) ?? false }
     }
 
-    /// Whether one of the protocols `type` reaches requires a member `name`.
     public func witnesses(
         requirement name: Swift::String,
         on type: Swift::String
@@ -168,7 +151,6 @@ extension Lint.Source.Index {
         protocols(reachableFrom: type).contains { requirements[$0]?.contains(name) ?? false }
     }
 
-    /// The protocols `type` conforms to, directly or through the protocols they refine.
     public func protocols(reachableFrom type: Swift::String) -> Swift::Set<Swift::String> {
         var pending = Swift::Array(protocols(of: type))
         var seen: Swift::Set<Swift::String> = []
