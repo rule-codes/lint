@@ -138,7 +138,7 @@ extension Lint.Rule {
                 )
             },
             repair: { (source: borrowing Lint.Source.Parsed) in
-                var edits: [Lint.Rule.Repair.Edit] = []
+                var edits: [Lint.Rule.Repair.Edit<Lint.Source.Path, Swift::String>] = []
                 var touched: Swift::Set<Lint.Source.Path> = []
                 for rule in rules {
                     switch rule.repair(source) {
