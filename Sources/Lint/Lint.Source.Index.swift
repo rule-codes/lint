@@ -163,7 +163,11 @@ extension Lint.Source.Index {
 
     @usableFromInline
     internal static func leaf(of type: Swift::String) -> Swift::String {
-        type.split(separator: ".").last.map(Swift::String.init) ?? type
+        var end = type.endIndex
+        while end > type.startIndex, type[type.index(before: end)] == "." { end = type.index(before: end) }
+        guard end > type.startIndex else { return type }
+        let start = type[..<end].lastIndex(of: ".").map { type.index(after: $0) } ?? type.startIndex
+        return Swift::String(type[start..<end])
     }
 
     @usableFromInline

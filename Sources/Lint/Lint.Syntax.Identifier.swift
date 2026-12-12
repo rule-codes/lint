@@ -14,15 +14,17 @@ extension Lint.Syntax.Identifier {
     public static func words(of name: Swift::String) -> [Swift::String] {
         var words: [Swift::String] = []
         var current = ""
-        let characters = Swift::Array(name)
-        for (index, character) in characters.enumerated() {
+        var index = name.startIndex
+        while index < name.endIndex {
+            let character = name[index]
+            index = name.index(after: index)
             guard character.isLetter || character.isNumber else {
                 if !current.isEmpty { words.append(current.lowercased()) }
                 current = ""
                 continue
             }
             if character.isUppercase, let previous = current.last {
-                let next = index + 1 < characters.endIndex ? characters[index + 1] : nil
+                let next = index < name.endIndex ? name[index] : nil
                 if !previous.isUppercase || next?.isLowercase == true {
                     words.append(current.lowercased())
                     current = ""
