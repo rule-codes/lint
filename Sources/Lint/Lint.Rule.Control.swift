@@ -8,7 +8,7 @@ extension Lint.Rule {
         public let expectation: Expectation
         public let applicability: Lint.Rule.Observation.Applicability
         public let license: Lint.Source.Index.License
-        public let files: [Swift::String: Swift::String]
+        public let files: [Lint.Source.Path: Swift::String]
         public let documents: Swift::Set<Swift::String>
         public let packages: Swift::Set<Swift::String>
 
@@ -20,7 +20,7 @@ extension Lint.Rule {
             expectation: Expectation,
             applicability: Lint.Rule.Observation.Applicability = .applicable,
             license: Lint.Source.Index.License = .unread,
-            files: [Swift::String: Swift::String] = [:],
+            files: [Lint.Source.Path: Swift::String] = [:],
             documents: Swift::Set<Swift::String> = [],
             packages: Swift::Set<Swift::String> = []
         ) {
@@ -43,7 +43,7 @@ extension Lint.Rule.Control {
 
 extension Lint.Rule.Control {
     public func index(tree: SourceFileSyntax, parse: (Swift::String) -> SourceFileSyntax) -> Lint.Source.Index {
-        var index = Lint.Source.Index.collect(from: tree, path: path.underlying)
+        var index = Lint.Source.Index.collect(from: tree, path: path)
         for (path, source) in files {
             index.merge(.collect(from: parse(source), path: path))
         }

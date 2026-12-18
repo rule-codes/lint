@@ -16,7 +16,7 @@ extension Lint.Source {
 
         public var license: License
 
-        public var imports: [Swift::String: [Import]]
+        public var imports: [Lint.Source.Path: [Import]]
 
         public var documents: Swift::Set<Swift::String>
 
@@ -34,7 +34,7 @@ extension Lint.Source {
             requirements: [Swift::String: Swift::Set<Swift::String>] = [:],
             refinements: [Swift::String: Swift::Set<Swift::String>] = [:],
             license: License = .unread,
-            imports: [Swift::String: [Import]] = [:],
+            imports: [Lint.Source.Path: [Import]] = [:],
             documents: Swift::Set<Swift::String> = [],
             packages: Swift::Set<Swift::String> = [],
             roots: Swift::Set<Swift::String> = [],
@@ -63,9 +63,7 @@ extension Lint.Source.Index {
         return collector.index
     }
 
-    // swift-linter:disable:next raw concept
-    // REASON: A package-relative key whose empty value means the root; Path refuses empty text, and this is compared by prefix, never opened.
-    public static func collect(from tree: SourceFileSyntax, path: Swift::String) -> Self {
+    public static func collect(from tree: SourceFileSyntax, path: Lint.Source.Path) -> Self {
         var index = collect(from: tree)
         let collector = Lint.Source.ImportCollector(tree: tree)
         collector.walk(tree)
@@ -73,11 +71,9 @@ extension Lint.Source.Index {
         return index
     }
 
-    // swift-linter:disable:next raw concept
-    // REASON: A package-relative key whose empty value means the root; Path refuses empty text, and this is compared by prefix, never opened.
-    public func imports(under directory: Swift::String) -> [(path: Swift::String, import: Import)] {
-        let prefix = directory.isEmpty ? "" : directory + "/"
-        return imports.keys.sorted().filter { $0.hasPrefix(prefix) }.flatMap { path in
+    public func imports(under directory: Lint.Filter.Prefix) -> [(path: Lint.Source.Path, import: Import)] {
+        let prefix = directory.underlying.isEmpty ? "" : directory.underlying + "/"
+        return imports.keys.sorted { $0.underlying < $1.underlying }.filter { $0.underlying.hasPrefix(prefix) }.flatMap { path in
             (imports[path] ?? []).map { (path, $0) }
         }
     }
