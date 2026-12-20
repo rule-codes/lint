@@ -107,15 +107,16 @@ extension Lint.File.Single.Eval {
         guard let rawPath else {
             return Self.publishedEngineDependency()
         }
+        let path: Path::Path
         do throws(Path::Path.Error) {
-            _ = try Path::Path(rawPath)
+            path = try Path::Path(rawPath)
         } catch {
             throw .materializationFailed(
                 reason: "SWIFT_LINTER_PATH `\(rawPath)` is not a valid path: \(error)"
             )
         }
         return Package.Dependency(
-            source: .path(rawPath),
+            source: .path(path),
             name: Package.Name(Self.pathIdentity(rawPath)),
             products: ["Linter"]
         )

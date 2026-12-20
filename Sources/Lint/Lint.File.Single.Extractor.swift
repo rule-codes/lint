@@ -155,8 +155,9 @@ extension Lint.File.Single.Extractor {
         let source: Package.Dependency.Source
         let derivedName: Swift.String
         if let pathString: Swift.String = pathArg {
+            let path: Path::Path
             do throws(Path::Path.Error) {
-                _ = try Path::Path(pathString)
+                path = try Path::Path(pathString)
             } catch {
                 throw .malformedPackageCall(
                     path: sourcePath,
@@ -164,7 +165,7 @@ extension Lint.File.Single.Extractor {
                         "`.package(path:...)` carries an invalid path `\(pathString)`: \(error)"
                 )
             }
-            source = .path(pathString)
+            source = .path(path)
             derivedName = Self.name(at: pathString, consumerPackageRoot: consumerPackageRoot)
         } else if let urlString: Swift.String = urlArg {
             let url: URI
