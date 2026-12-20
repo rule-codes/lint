@@ -21,7 +21,8 @@ let package = Package(
         ),
         .package(
             url: "https://github.com/rule-codes/text",
-            branch: "main"
+            branch: "main",
+            traits: ["Byte"]
         ),
         .package(
             url: "https://github.com/rule-codes/byte",
@@ -47,6 +48,21 @@ let package = Package(
             url: "https://github.com/rule-codes/standard-library-extensions",
             branch: "main"
         ),
+        .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
+        .package(url: "https://github.com/rule-codes/glob", branch: "main", traits: ["Parser"]),
+        .package(url: "https://github.com/rule-codes/manifest", branch: "main", traits: ["Parser"]),
+        .package(url: "https://github.com/rule-codes/package", branch: "main"),
+        .package(url: "https://github.com/rule-codes/version", branch: "main", traits: ["Parser"]),
+        .package(url: "https://github.com/rule-codes/uri", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
+        .package(url: "https://github.com/rule-codes/environment", branch: "main"),
+        .package(url: "https://github.com/rule-codes/file-system", branch: "main", traits: ["Glob"]),
+        .package(url: "https://github.com/rule-codes/json", branch: "main"),
+        .package(url: "https://github.com/rule-codes/manifest-loader", branch: "main"),
+        .package(url: "https://github.com/rule-codes/manifest-resolver", branch: "main"),
+        .package(url: "https://github.com/rule-codes/manifest-executable", branch: "main"),
+        .package(url: "https://github.com/rule-codes/package-manager", branch: "main"),
+        .package(url: "https://github.com/rule-codes/process", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
     ],
     targets: [
@@ -64,6 +80,25 @@ let package = Package(
                     package: "standard-library-extensions"
                 ),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftParser", package: "swift-syntax"),
+                .product(name: "SwiftOperators", package: "swift-syntax"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "ASCII", package: "ascii"),
+                .product(name: "Glob", package: "glob"),
+                .product(name: "Manifest", package: "manifest"),
+                .product(name: "Package", package: "package"),
+                .product(name: "Environment", package: "environment"),
+                .product(name: "File System", package: "file-system"),
+                .product(name: "JSON", package: "json"),
+                .product(name: "Manifest Executable", package: "manifest-executable"),
+                .product(name: "Manifest Loader", package: "manifest-loader"),
+                .product(name: "Manifest Resolver", package: "manifest-resolver"),
+                .product(name: "Package Manager", package: "package-manager"),
+                .product(name: "Package Manager Model", package: "package-manager"),
+                .product(name: "Process", package: "process"),
+                .product(name: "URI", package: "uri"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "Version", package: "version"),
             ]
         ),
         .testTarget(
