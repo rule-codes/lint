@@ -1,4 +1,3 @@
-
 extension Lint.Run {
 
     public enum Policy: Swift.String, Sendable, Hashable, CaseIterable {

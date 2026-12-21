@@ -1,4 +1,3 @@
-
 extension Lint.Configuration {
 
     public static func lift(

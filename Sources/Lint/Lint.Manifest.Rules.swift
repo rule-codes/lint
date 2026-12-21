@@ -1,4 +1,3 @@
-
 extension Lint.Manifest {
 
     public struct Rules: Sendable, Hashable {

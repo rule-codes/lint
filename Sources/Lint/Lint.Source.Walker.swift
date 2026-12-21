@@ -47,12 +47,12 @@ extension Lint.Source.Walker {
             return []
         }
 
-        let nestedPackageRoots = Self.nestedPackageRoots(among: files, under: root)
+        let nestedPackageRoots = Swift.Set(Self.nestedPackageRoots(among: files, under: root))
 
         var results: [Lint.Source.Path] = []
         results.reserveCapacity(files.count)
         for file in files {
-            if nestedPackageRoots.contains(where: { file.path.hasPrefix($0) }) {
+            if Self.isInside(file.path, anyOf: nestedPackageRoots) {
                 continue
             }
             guard let relative = file.path.relative(to: root),
@@ -63,6 +63,15 @@ extension Lint.Source.Walker {
             results.append(Lint.Source.Path(relative))
         }
         return results.sorted(by: { $0.underlying < $1.underlying })
+    }
+
+    fileprivate static func isInside(_ path: File.Path, anyOf roots: Swift.Set<File.Path>) -> Swift.Bool {
+        var current: File.Path? = path
+        while let candidate = current {
+            if roots.contains(candidate) { return true }
+            current = candidate.parent
+        }
+        return false
     }
 
     internal static func isGenerated(_ tree: SourceFileSyntax) -> Swift.Bool {

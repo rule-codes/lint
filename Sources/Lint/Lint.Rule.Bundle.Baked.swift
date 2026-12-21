@@ -1,4 +1,3 @@
-
 extension Lint.Rule.Bundle {
 
     public struct Baked: Swift.Hashable, Swift.Sendable {

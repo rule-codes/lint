@@ -40,36 +40,33 @@ extension Lint.Source {
                 isConjunction: !collector.disjunctive
             )
         }
-    }
-}
 
-extension Lint.Source.ImportCollector {
+        fileprivate final class IdentifierCollector: SyntaxVisitor {
 
-    fileprivate final class IdentifierCollector: SyntaxVisitor {
+            var identifiers: Swift::Set<Swift::String> = []
 
-        var identifiers: Swift::Set<Swift::String> = []
+            var negated = false
 
-        var negated = false
+            var disjunctive = false
 
-        var disjunctive = false
+            override func visit(_ node: BinaryOperatorExprSyntax) -> SyntaxVisitorContinueKind {
+                if node.operator.text == "||" { disjunctive = true }
+                return .skipChildren
+            }
 
-        override func visit(_ node: BinaryOperatorExprSyntax) -> SyntaxVisitorContinueKind {
-            if node.operator.text == "||" { disjunctive = true }
-            return .skipChildren
-        }
+            override func visit(_ node: DeclReferenceExprSyntax) -> SyntaxVisitorContinueKind {
+                identifiers.insert(node.baseName.text)
+                return .skipChildren
+            }
 
-        override func visit(_ node: DeclReferenceExprSyntax) -> SyntaxVisitorContinueKind {
-            identifiers.insert(node.baseName.text)
-            return .skipChildren
-        }
+            override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
+                .skipChildren
+            }
 
-        override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
-            .skipChildren
-        }
-
-        override func visit(_ node: PrefixOperatorExprSyntax) -> SyntaxVisitorContinueKind {
-            if node.operator.text == "!" { negated = true }
-            return .visitChildren
+            override func visit(_ node: PrefixOperatorExprSyntax) -> SyntaxVisitorContinueKind {
+                if node.operator.text == "!" { negated = true }
+                return .visitChildren
+            }
         }
     }
 }

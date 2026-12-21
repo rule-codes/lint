@@ -1,3 +1,4 @@
+public import Cardinal
 public import File_System
 
 extension Lint.Run {
@@ -42,25 +43,28 @@ extension Lint.Run {
 extension Lint.Run.Outcome {
     @inlinable
     public var applicable: [Lint.Rule.ID] {
-        rules.filter { rule in
-            observations.contains { $0.rule == rule && $0.applicability.isApplicable }
-        }
+        let applicableRules = Set(observations.lazy.filter(\.applicability.isApplicable).map(\.rule))
+        return rules.filter { applicableRules.contains($0) }
     }
 
     @inlinable
     public var summary: Lint.Run.Summary {
         Lint.Run.Summary(
-            files: files.count,
-            rules: rules.count,
-            applicable: applicable.count,
-            observations: observations.count { $0.applicability.isApplicable },
-            measured: observations.count { $0.coverage == .measured },
-            unmeasured: observations.count {
-                if case .unmeasured = $0.coverage { true } else { false }
-            },
-            findings: findings.count,
-            suppressed: suppressed.count,
-            repairs: repairs.count
+            files: Cardinal(UInt(files.count)),
+            rules: Cardinal(UInt(rules.count)),
+            applicable: Cardinal(UInt(applicable.count)),
+            observations: Cardinal(UInt(observations.count { $0.applicability.isApplicable })),
+            measured: Cardinal(UInt(observations.count { $0.coverage == .measured })),
+            unmeasured: Cardinal(
+                UInt(
+                    observations.count {
+                        if case .unmeasured = $0.coverage { true } else { false }
+                    }
+                )
+            ),
+            findings: Cardinal(UInt(findings.count)),
+            suppressed: Cardinal(UInt(suppressed.count)),
+            repairs: Cardinal(UInt(repairs.count))
         )
     }
 

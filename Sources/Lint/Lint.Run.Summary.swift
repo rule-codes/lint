@@ -1,36 +1,38 @@
+public import Cardinal
+
 extension Lint.Run {
 
     public struct Summary: Sendable, Equatable {
 
-        public let files: Swift.Int
+        public let files: Cardinal
 
-        public let rules: Swift.Int
+        public let rules: Cardinal
 
-        public let applicable: Swift.Int
+        public let applicable: Cardinal
 
-        public let observations: Swift.Int
+        public let observations: Cardinal
 
-        public let measured: Swift.Int
+        public let measured: Cardinal
 
-        public let unmeasured: Swift.Int
+        public let unmeasured: Cardinal
 
-        public let findings: Swift.Int
+        public let findings: Cardinal
 
-        public let suppressed: Swift.Int
+        public let suppressed: Cardinal
 
-        public let repairs: Swift.Int
+        public let repairs: Cardinal
 
         @inlinable
         public init(
-            files: Swift.Int,
-            rules: Swift.Int,
-            applicable: Swift.Int,
-            observations: Swift.Int,
-            measured: Swift.Int,
-            unmeasured: Swift.Int,
-            findings: Swift.Int,
-            suppressed: Swift.Int,
-            repairs: Swift.Int
+            files: Cardinal,
+            rules: Cardinal,
+            applicable: Cardinal,
+            observations: Cardinal,
+            measured: Cardinal,
+            unmeasured: Cardinal,
+            findings: Cardinal,
+            suppressed: Cardinal,
+            repairs: Cardinal
         ) {
             self.files = files
             self.rules = rules

@@ -1,11 +1,13 @@
+public import Cardinal
+
 extension Lint.Rule.Outcome {
 
     @frozen public struct Tally: Sendable, Equatable {
-        public let count: Swift::Int
+        public let count: Cardinal
         public let applicability: Lint.Rule.Observation.Applicability
 
         @inlinable
-        public init(count: Swift::Int, applicability: Lint.Rule.Observation.Applicability) {
+        public init(count: Cardinal, applicability: Lint.Rule.Observation.Applicability) {
             self.count = count
             self.applicability = applicability
         }

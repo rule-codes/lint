@@ -169,7 +169,7 @@ extension Lint.Run {
                         identity: control.id,
                         rule: entry.rule.id,
                         expectation: control.expectation,
-                        actualFindings: observation.findings.count,
+                        actualFindings: Cardinal(UInt(observation.findings.count)),
                         coverage: coverage
                     )
                 )

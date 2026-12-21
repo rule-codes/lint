@@ -1,4 +1,3 @@
-
 extension Lint.File.Single {
 
     public enum Classification: Swift.Sendable, Swift.Equatable {
