@@ -196,6 +196,16 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
         #expect(!imports[1].isGuarded(by: ["Parser"], among: names))
         #expect(imports[1].isGuarded(by: names, among: names))
     }
+
+    @Test
+    func `a negated term takes no guard from the rest of a conjunction, and a disjunction with one guards nothing`() {
+        let conditions = ["Parser && !os(Windows)", "!DEBUG && Parser", "Parser && !Coder", "!(Parser && Coder)", "Parser || !Coder"]
+        let source = conditions.map { "#if \($0)\nimport Map\n#endif" }.joined(separator: "\n")
+        let imports = Lint.Source.Index.collect(from: Parser.parse(source: source), path: "Package.swift").imports(under: "").map(\.import)
+        let names: Swift::Set<Swift::String> = ["Parser", "Coder"]
+        #expect(imports.map { $0.isGuarded(by: ["Parser"], among: names) } == [true, true, true, false, false])
+        #expect(!imports[2].isGuarded(by: ["Coder"], among: names))
+    }
 }
 
 extension `Lint.Source.Index Tests`.Test.`Edge Case` {

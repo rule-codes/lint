@@ -36,7 +36,7 @@ extension Lint.Source {
             let collector = IdentifierCollector(viewMode: .sourceAccurate)
             collector.walk(condition)
             return .init(
-                identifiers: collector.negated ? [] : collector.identifiers,
+                identifiers: collector.negated && collector.disjunctive ? [] : collector.identifiers,
                 isConjunction: !collector.disjunctive
             )
         }
@@ -64,8 +64,9 @@ extension Lint.Source {
             }
 
             override func visit(_ node: PrefixOperatorExprSyntax) -> SyntaxVisitorContinueKind {
-                if node.operator.text == "!" { negated = true }
-                return .visitChildren
+                guard node.operator.text == "!" else { return .visitChildren }
+                negated = true
+                return .skipChildren
             }
         }
     }
