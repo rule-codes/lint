@@ -29,11 +29,13 @@ extension Lint.Source {
 
         private func record(
             _ node: Syntax,
+            kind: Lint.Source.Index.Kind,
             name: TokenSyntax,
             generics: GenericParameterClauseSyntax?,
             inheritance: InheritanceClauseSyntax?
         ) {
             let qualified = qualifiedName(name.text, node)
+            recordDeclaration(kind, qualified: qualified, name: name.text, generics: generics)
             if qualified == name.text {
                 index.roots.insert(Lint.Syntax.Identifier.unescaped(name.text))
             }
@@ -47,6 +49,19 @@ extension Lint.Source {
             recordConformances(of: name.text, inheritance)
         }
 
+        private func recordDeclaration(
+            _ kind: Lint.Source.Index.Kind,
+            qualified: Swift::String,
+            name: Swift::String,
+            generics: GenericParameterClauseSyntax?
+        ) {
+            let parameters = generics?.parameters.map(\.name.text) ?? []
+            for key in Swift::Set([qualified, name]) {
+                index.kinds[key, default: []].insert(kind)
+                if !parameters.isEmpty, index.generics[key]?.isEmpty ?? true { index.generics[key] = parameters }
+            }
+        }
+
         private func recordConformances(of type: Swift::String, _ clause: InheritanceClauseSyntax?) {
             guard let clause else { return }
             let leaves = clause.inheritedTypes.map {
@@ -56,22 +71,22 @@ extension Lint.Source {
         }
 
         override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
-            record(Syntax(node), name: node.name, generics: node.genericParameterClause, inheritance: node.inheritanceClause)
+            record(Syntax(node), kind: .`struct`, name: node.name, generics: node.genericParameterClause, inheritance: node.inheritanceClause)
             return .visitChildren
         }
 
         override func visit(_ node: EnumDeclSyntax) -> SyntaxVisitorContinueKind {
-            record(Syntax(node), name: node.name, generics: node.genericParameterClause, inheritance: node.inheritanceClause)
+            record(Syntax(node), kind: .`enum`, name: node.name, generics: node.genericParameterClause, inheritance: node.inheritanceClause)
             return .visitChildren
         }
 
         override func visit(_ node: ClassDeclSyntax) -> SyntaxVisitorContinueKind {
-            record(Syntax(node), name: node.name, generics: node.genericParameterClause, inheritance: node.inheritanceClause)
+            record(Syntax(node), kind: .`class`, name: node.name, generics: node.genericParameterClause, inheritance: node.inheritanceClause)
             return .visitChildren
         }
 
         override func visit(_ node: ActorDeclSyntax) -> SyntaxVisitorContinueKind {
-            record(Syntax(node), name: node.name, generics: node.genericParameterClause, inheritance: node.inheritanceClause)
+            record(Syntax(node), kind: .`actor`, name: node.name, generics: node.genericParameterClause, inheritance: node.inheritanceClause)
             index.conformances[qualifiedName(node.name.text, Syntax(node)), default: []].insert("Actor")
             index.conformances[node.name.text, default: []].insert("Actor")
             return .visitChildren
@@ -106,6 +121,7 @@ extension Lint.Source {
 
         override func visit(_ node: ProtocolDeclSyntax) -> SyntaxVisitorContinueKind {
             index.roots.insert(Lint.Syntax.Identifier.unescaped(node.name.text))
+            recordDeclaration(.protocol, qualified: qualifiedName(node.name.text, Syntax(node)), name: node.name.text, generics: nil)
             let names = node.memberBlock.members.compactMap {
                 $0.decl.as(AssociatedTypeDeclSyntax.self)?.name.text
             }

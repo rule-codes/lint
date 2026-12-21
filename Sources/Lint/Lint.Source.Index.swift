@@ -26,6 +26,10 @@ extension Lint.Source {
 
         public var members: [Swift::String: Swift::Set<Swift::String>]
 
+        public var kinds: [Swift::String: Swift::Set<Kind>]
+
+        public var generics: [Swift::String: [Swift::String]]
+
         @inlinable
         public init(
             valueGenerics: Swift::Set<Swift::String> = [],
@@ -38,7 +42,9 @@ extension Lint.Source {
             documents: Swift::Set<Swift::String> = [],
             packages: Swift::Set<Swift::String> = [],
             roots: Swift::Set<Swift::String> = [],
-            members: [Swift::String: Swift::Set<Swift::String>] = [:]
+            members: [Swift::String: Swift::Set<Swift::String>] = [:],
+            kinds: [Swift::String: Swift::Set<Kind>] = [:],
+            generics: [Swift::String: [Swift::String]] = [:]
         ) {
             self.valueGenerics = valueGenerics
             self.associatedTypes = associatedTypes
@@ -51,6 +57,8 @@ extension Lint.Source {
             self.packages = packages
             self.roots = roots
             self.members = members
+            self.kinds = kinds
+            self.generics = generics
         }
     }
 }
@@ -90,6 +98,8 @@ extension Lint.Source.Index {
         packages.formUnion(other.packages)
         roots.formUnion(other.roots)
         members.merge(other.members) { $0.union($1) }
+        kinds.merge(other.kinds) { $0.union($1) }
+        generics.merge(other.generics) { $0.isEmpty ? $1 : $0 }
     }
 
     public static func owner(of node: Syntax) -> Swift::String? {
@@ -127,6 +137,14 @@ extension Lint.Source.Index {
 
     public func protocols(of type: Swift::String) -> Swift::Set<Swift::String> {
         conformances[type] ?? conformances[Self.leaf(of: type)] ?? []
+    }
+
+    public func kinds(of type: Swift::String) -> Swift::Set<Kind> {
+        kinds[type] ?? kinds[Self.leaf(of: type)] ?? []
+    }
+
+    public func generics(of type: Swift::String) -> [Swift::String] {
+        generics[type] ?? generics[Self.leaf(of: type)] ?? []
     }
 
     public func isValueGeneric(_ type: Swift::String) -> Swift::Bool {

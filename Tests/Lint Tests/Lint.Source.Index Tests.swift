@@ -211,3 +211,21 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
         #expect(index.protocols(of: "C.Key") == ["Hashable", "Comparable"])
     }
 }
+
+extension `Lint.Source.Index Tests`.Test.Unit {
+    @Test
+    func `a declaration records its kind and generic parameters across a merge`() {
+        var index = Lint.Source.Index.collect(from: Parser.parse(source: "final class Box<T, U> { var value: T }"))
+        index.merge(
+            .collect(from: Parser.parse(source: "enum Outer { struct Inner {} }\nactor Worker {}\nprotocol Service {}"))
+        )
+        #expect(index.kinds(of: "Box") == [.class])
+        #expect(index.generics(of: "Box") == ["T", "U"])
+        #expect(index.kinds(of: "Outer.Inner") == [.struct])
+        #expect(index.kinds(of: "Outer") == [.enum])
+        #expect(index.kinds(of: "Worker") == [.actor])
+        #expect(index.kinds(of: "Service") == [.protocol])
+        #expect(index.generics(of: "Outer").isEmpty)
+        #expect(index.kinds(of: "Missing").isEmpty)
+    }
+}
