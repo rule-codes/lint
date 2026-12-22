@@ -6,3 +6,5 @@ extension Lint.License.Header {
         case refused(Refusal)
     }
 }
+
+extension Lint.License.Header.Recognition: Swift.Hashable {}

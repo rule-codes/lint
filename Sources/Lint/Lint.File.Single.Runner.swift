@@ -102,10 +102,10 @@ extension Lint.File.Single.Runner {
         } catch {
             throw .inventoryFailed(binary: binary, description: "spawn failed: \(error)")
         }
-        guard output.status == .exited(code: 0) else {
+        guard output.status == .exited(code: 0), let stdout = output.stdout else {
             throw .inventoryFailed(binary: binary, description: "exited with \(output.status)")
         }
-        let text = Swift.String(decoding: output.stdout ?? [], as: Swift.UTF8.self)
+        let text = Swift.String(decoding: stdout, as: Swift.UTF8.self)
         do throws(JSON.Error) {
             guard let bundles = try JSON.parse(text).dictionary?["bundles"] else {
                 throw JSON.Error.typeMismatch(expected: "inventory object", got: "no bundles")

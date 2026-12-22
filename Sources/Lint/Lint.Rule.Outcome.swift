@@ -34,3 +34,5 @@ extension Lint.Rule.Outcome: CustomStringConvertible {
         return result
     }
 }
+
+extension Lint.Rule.Outcome: Swift.Hashable {}

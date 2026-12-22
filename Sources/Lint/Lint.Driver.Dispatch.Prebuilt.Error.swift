@@ -7,3 +7,6 @@ extension Lint.Driver.Dispatch.Prebuilt {
         case spawnFailed(executable: Swift.String, description: Swift.String)
     }
 }
+
+extension Lint.Driver.Dispatch.Prebuilt.Error: Swift.Equatable {}
+extension Lint.Driver.Dispatch.Prebuilt.Error: Swift.Hashable {}

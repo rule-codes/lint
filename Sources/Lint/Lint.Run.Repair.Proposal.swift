@@ -22,3 +22,5 @@ extension Lint.Run.Repair {
         }
     }
 }
+
+extension Lint.Run.Repair.Proposal: Swift.Hashable {}

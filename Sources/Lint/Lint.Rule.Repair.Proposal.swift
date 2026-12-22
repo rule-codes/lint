@@ -6,3 +6,5 @@ extension Lint.Rule.Repair {
         case refused(Lint.Rule.Reason)
     }
 }
+
+extension Lint.Rule.Repair.Proposal: Swift.Hashable {}

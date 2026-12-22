@@ -5,3 +5,5 @@ extension Lint.Rule {
         case unmeasured(Reason)
     }
 }
+
+extension Lint.Rule.Coverage: Swift.Hashable {}

@@ -114,3 +114,6 @@ extension Lint.File.Single.Channel {
         return manifest
     }
 }
+
+extension Lint.File.Single.Channel: Swift.Equatable {}
+extension Lint.File.Single.Channel: Swift.Hashable {}

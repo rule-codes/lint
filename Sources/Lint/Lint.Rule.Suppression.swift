@@ -35,3 +35,5 @@ extension Lint.Rule.Suppression {
         }
     }
 }
+
+extension Lint.Rule.Suppression: Swift.Hashable {}

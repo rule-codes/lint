@@ -239,3 +239,64 @@ extension `Lint.Source.Index Tests`.Test.Unit {
         #expect(index.kinds(of: "Missing").isEmpty)
     }
 }
+
+extension `Lint.Source.Index Tests`.Test.Unit {
+    @Test
+    func `a merge joins what two files say of one name`() {
+        var index = Lint.Source.Index(
+            associatedTypes: ["P": ["A"]],
+            requirements: ["P": ["one"]],
+            refinements: ["P": ["Q"]],
+            imports: ["File.swift": [.init(module: "Alpha", clauses: [], line: 1)]],
+            generics: ["Box": []]
+        )
+        index.merge(
+            Lint.Source.Index(
+                associatedTypes: ["P": ["B"]],
+                requirements: ["P": ["two"]],
+                refinements: ["P": ["R"]],
+                imports: ["File.swift": [.init(module: "Beta", clauses: [], line: 2)]],
+                generics: ["Box": ["Element"]]
+            )
+        )
+        #expect(index.associatedTypes == ["P": ["A", "B"]])
+        #expect(index.requirements == ["P": ["one", "two"]])
+        #expect(index.refinements == ["P": ["Q", "R"]])
+        #expect(index.imports["File.swift"]?.map(\.module) == ["Alpha", "Beta"])
+        #expect(index.generics == ["Box": ["Element"]])
+    }
+
+    @Test
+    func `the siblings of a member are the other public members of its type`() throws {
+        let source = "extension Buffer { public func push() {}; public func pop() {} }; public struct Empty { func hidden() {} }"
+        let tree = Parser.parse(source: source)
+        let index = Lint.Source.Index.collect(from: tree)
+        let declarations = tree.statements.compactMap { $0.item.asProtocol((any DeclGroupSyntax).self)?.memberBlock.members.first }
+        #expect(declarations.map { index.siblings(of: Syntax($0), named: "push") } == [["pop"], []])
+        #expect(index.siblings(of: Syntax(tree), named: "push").isEmpty)
+    }
+
+    @Test
+    func `a nested actor conforms to Actor under its name and its qualified name`() {
+        let index = Lint.Source.Index.of("enum Outer { actor Inner {} }")
+        #expect(index.conformances["Outer.Inner"] == ["Actor"])
+        #expect(index.conformances["Inner"] == ["Actor"])
+    }
+
+    @Test
+    func `a conformance to a protocol no file declares witnesses no requirement`() {
+        let index = Lint.Source.Index.of("struct Sample: Elsewhere {}")
+        #expect(!index.witnesses(requirement: "run", on: "Sample"))
+    }
+
+    @Test
+    func `the guards of an import are the names of its innermost clause that asks for one`() {
+        let guarded = Lint.Source.Index.Import(
+            module: "Alpha",
+            clauses: [.init(identifiers: ["Trait", "Other"], isConjunction: true)],
+            line: 1
+        )
+        #expect(guarded.guards(among: ["Trait"]) == ["Trait"])
+        #expect(guarded.guards(among: ["Unasked"]).isEmpty)
+    }
+}

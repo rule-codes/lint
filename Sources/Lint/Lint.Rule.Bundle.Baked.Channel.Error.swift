@@ -4,3 +4,5 @@ extension Lint.Rule.Bundle.Baked.Channel {
         case invalid(value: Swift.String)
     }
 }
+
+extension Lint.Rule.Bundle.Baked.Channel.Error: Swift.Hashable {}

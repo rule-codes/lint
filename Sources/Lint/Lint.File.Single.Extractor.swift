@@ -138,10 +138,10 @@ extension Lint.File.Single.Extractor {
                     rangeBounds.append(value)
                 }
 
-            default:
+            case let label?:
                 throw .malformedPackageCall(
                     path: sourcePath,
-                    description: "unexpected `\(arg.label?.text ?? "")` argument on `.package(...)`"
+                    description: "unexpected `\(label)` argument on `.package(...)`"
                 )
             }
         }

@@ -4,3 +4,5 @@ extension Lint.Driver {
         case resolutionFailed(description: Swift.String)
     }
 }
+
+extension Lint.Driver.Error: Swift.Hashable {}

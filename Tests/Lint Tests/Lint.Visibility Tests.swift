@@ -42,6 +42,11 @@ extension `Lint.Visibility Tests`.Test.Unit {
         #expect(Lint.Visibility.fileprivate.rawValue == "fileprivate")
         #expect(Lint.Visibility.private.rawValue == "private")
     }
+
+    @Test
+    func `the token of a visibility is its keyword`() {
+        #expect(Lint.Visibility.allCases.map(\.token) == ["public", "package", "internal", "fileprivate", "private"])
+    }
 }
 
 extension `Lint.Visibility Tests`.Test.Effective {

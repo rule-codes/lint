@@ -6,3 +6,5 @@ extension Lint.File.Single.State {
         case creationFailed(path: File.Path, description: Swift.String)
     }
 }
+
+extension Lint.File.Single.State.Error: Swift.Hashable {}

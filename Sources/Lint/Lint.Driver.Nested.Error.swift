@@ -11,3 +11,6 @@ extension Lint.Driver.Nested {
         )
     }
 }
+
+extension Lint.Driver.Nested.Error: Swift.Equatable {}
+extension Lint.Driver.Nested.Error: Swift.Hashable {}

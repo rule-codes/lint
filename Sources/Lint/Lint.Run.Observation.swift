@@ -26,3 +26,5 @@ extension Lint.Run {
         }
     }
 }
+
+extension Lint.Run.Observation: Swift.Hashable {}

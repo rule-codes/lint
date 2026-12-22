@@ -10,3 +10,6 @@ extension Lint.Rule {
         }
     }
 }
+
+extension Lint.Rule.Severity: Swift.Equatable {}
+extension Lint.Rule.Severity: Swift.Hashable {}

@@ -30,11 +30,6 @@ extension Lint.Suppression {
     }
 
     @inlinable
-    public func entries(suppressing line: Text.Line.Number, rule: Lint.Rule.ID) -> [Entry] {
-        entries.filter { $0.line == line && $0.rule == rule }
-    }
-
-    @inlinable
     public func suppresses(
         line: Text.Line.Number,
         rule: Lint.Rule.ID,
@@ -205,3 +200,5 @@ extension Swift.String {
         return copy
     }
 }
+
+extension Lint.Suppression: Swift.Hashable {}

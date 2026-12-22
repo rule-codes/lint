@@ -23,3 +23,6 @@ extension Lint.File.Single {
         case inventoryFailed(binary: Swift.String, description: Swift.String)
     }
 }
+
+extension Lint.File.Single.Error: Swift.Equatable {}
+extension Lint.File.Single.Error: Swift.Hashable {}

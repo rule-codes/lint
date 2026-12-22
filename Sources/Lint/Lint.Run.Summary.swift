@@ -46,3 +46,5 @@ extension Lint.Run {
         }
     }
 }
+
+extension Lint.Run.Summary: Swift.Hashable {}

@@ -24,3 +24,5 @@ extension Lint.Run.Control {
         }
     }
 }
+
+extension Lint.Run.Control.Evidence: Swift.Hashable {}

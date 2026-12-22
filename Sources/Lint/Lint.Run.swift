@@ -64,12 +64,13 @@ extension Lint.Run {
                         )
                     )
                     let here = parsed.file.name.path
-                    for record in observation.findings where (record.location.file.path ?? here) != here {
+                    for record in observation.findings {
+                        guard let path = record.location.file.path, path != here else { continue }
                         let other: File.Path
-                        do throws(File.Path.Error) { other = try File.Path(record.location.file.path ?? here) } catch { continue }
+                        do throws(File.Path.Error) { other = try File.Path(path) } catch { continue }
                         elsewhere.insert(Self.key(other, entry.rule.id))
                     }
-                    if observation.findings.contains(where: { ($0.location.file.path ?? here) == here }) {
+                    if observation.findings.contains(where: { $0.location.file.path == nil || $0.location.file.path == here }) {
                         repairs.append(
                             Repair.Proposal(
                                 file: filePath,

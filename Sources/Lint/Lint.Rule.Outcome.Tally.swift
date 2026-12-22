@@ -27,3 +27,5 @@ extension Lint.Rule.Outcome.Tally: CustomStringConvertible {
         result += applicability == .applicable ? " (applicable)" : " (inapplicable)"
     }
 }
+
+extension Lint.Rule.Outcome.Tally: Swift.Hashable {}

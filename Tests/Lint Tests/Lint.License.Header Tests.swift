@@ -24,6 +24,14 @@ extension Lint.License.Header {
         }
 
         @Test
+        func `a copyright line after code is refused as interleaved`() {
+            #expect(
+                Lint.License.Header.recognize(in: "struct Value {}\n// Note\n// Copyright (c) 2026 Example")
+                    == .refused(.interleaved)
+            )
+        }
+
+        @Test
         func `ordinary leading comments are not license blocks`() {
             #expect(
                 Lint.License.Header.recognize(in: "// Implementation note\nstruct Value {}")

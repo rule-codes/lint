@@ -12,3 +12,5 @@ extension Lint.File.Single {
         case evalFallback(reason: Swift.String)
     }
 }
+
+extension Lint.File.Single.Classification: Swift.Hashable {}

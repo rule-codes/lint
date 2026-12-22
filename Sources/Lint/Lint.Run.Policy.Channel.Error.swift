@@ -4,3 +4,5 @@ extension Lint.Run.Policy.Channel {
         case invalid(value: Swift.String)
     }
 }
+
+extension Lint.Run.Policy.Channel.Error: Swift.Hashable {}

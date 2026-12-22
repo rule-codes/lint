@@ -123,7 +123,7 @@ extension Lint.File.Single.Classifier {
     }
 
     fileprivate static func unbacktick(_ text: Swift.String) -> Swift.String {
-        var slice: Swift.Substring = text[...]
+        var slice = Swift.Substring(text)
         if slice.first == "`" { slice = slice.dropFirst() }
         if slice.last == "`" { slice = slice.dropLast() }
         return Swift.String(slice)

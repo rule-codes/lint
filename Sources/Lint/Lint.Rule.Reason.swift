@@ -8,3 +8,5 @@ extension Lint.Rule {
         case other(code: Swift::String, detail: Swift::String)
     }
 }
+
+extension Lint.Rule.Reason: Swift.Hashable {}

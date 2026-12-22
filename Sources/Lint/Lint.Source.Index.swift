@@ -81,8 +81,8 @@ extension Lint.Source.Index {
 
     public func imports(under directory: Lint.Filter.Prefix) -> [(path: Lint.Source.Path, import: Import)] {
         let prefix = directory.underlying.isEmpty ? "" : directory.underlying + "/"
-        return imports.keys.sorted { $0.underlying < $1.underlying }.filter { $0.underlying.hasPrefix(prefix) }.flatMap { path in
-            (imports[path] ?? []).map { (path, $0) }
+        return imports.filter { $0.key.underlying.hasPrefix(prefix) }.sorted { $0.key.underlying < $1.key.underlying }.flatMap { path, imports in
+            imports.map { (path, $0) }
         }
     }
 
@@ -198,3 +198,5 @@ extension Lint.Source.Index {
         return type.trimmedDescription
     }
 }
+
+extension Lint.Source.Index: Swift.Hashable {}

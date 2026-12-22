@@ -22,7 +22,7 @@ extension Lint.License {
 extension Lint.License.Header {
 
     public static func recognize(in source: Swift::String) -> Recognition {
-        var rest: Swift::Substring? = source[...]
+        var rest: Swift::Substring? = Swift::Substring(source)
         var index = 0
         var blocks: [(start: Swift::Int, lines: [Swift::Substring])] = []
         var current: (start: Swift::Int, lines: [Swift::Substring])?
@@ -120,3 +120,5 @@ extension Lint.License.Header {
         return result.joined(separator: "\n")
     }
 }
+
+extension Lint.License.Header: Swift.Hashable {}

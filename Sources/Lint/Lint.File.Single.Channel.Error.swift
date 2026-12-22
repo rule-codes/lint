@@ -13,3 +13,6 @@ extension Lint.File.Single.Channel {
         case writeFailed(variable: Swift.String, description: Swift.String)
     }
 }
+
+extension Lint.File.Single.Channel.Error: Swift.Equatable {}
+extension Lint.File.Single.Channel.Error: Swift.Hashable {}

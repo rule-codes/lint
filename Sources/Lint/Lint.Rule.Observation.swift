@@ -20,3 +20,5 @@ extension Lint.Rule {
         }
     }
 }
+
+extension Lint.Rule.Observation: Swift.Hashable {}

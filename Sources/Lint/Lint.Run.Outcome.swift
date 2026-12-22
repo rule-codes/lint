@@ -77,3 +77,5 @@ extension Lint.Run.Outcome {
         }
     }
 }
+
+extension Lint.Run.Outcome: Swift.Hashable {}

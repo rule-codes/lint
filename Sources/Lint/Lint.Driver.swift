@@ -27,14 +27,14 @@ extension Lint.Driver {
         let manifestDirectory: Swift.String
         let manifestFilename: File.Path.Component
         if let override = manifestOverride {
-            guard File.System.Stat.isFile(at: override) else {
+            guard let name = override.components.last, File.System.Stat.isFile(at: override) else {
                 throw .resolutionFailed(description: "manifest override \(override) does not exist")
             }
             manifestDirectory = override.parent.map { $0.description } ?? "."
-            manifestFilename = override.components.last ?? File.Path.Component(unchecked: "Lint.swift")
+            manifestFilename = name
         } else {
             guard Self.manifest.path(at: consumerPackageRoot) != nil else {
-                return defaultConfiguration()
+                return Self.fallback()
             }
             manifestDirectory = consumerPackageRoot.string
             manifestFilename = File.Path.Component(unchecked: "Lint.swift")
@@ -53,7 +53,7 @@ extension Lint.Driver {
                     consumerPackageRoot: manifestDirectory,
                     filename: manifestFilename,
                     dependencies: dependencies,
-                    defaultConfiguration: defaultConfiguration,
+                    defaultConfiguration: Self.fallback,
                     buildConfiguration: { manifest, parent in
                         consumerEnabled = manifest.rules.enabled
                         return configuration(from: manifest, parent: parent)
@@ -77,9 +77,7 @@ extension Lint.Driver {
 
 extension Lint.Driver {
 
-    fileprivate static func defaultConfiguration() -> Lint.Configuration {
-        Lint.Configuration {}
-    }
+    fileprivate static let fallback: @Sendable () -> Lint.Configuration = { .empty }
 
     internal static func check(
         enabled: Set<Lint.Rule.ID>,

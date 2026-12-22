@@ -262,7 +262,7 @@ extension Lint.File.Single.Eval {
         }
     }
 
-    private static func foldParents(_ chain: [Lint.Manifest]) -> Lint.Manifest {
+    internal static func foldParents(_ chain: [Lint.Manifest]) -> Lint.Manifest {
         var enabled: Set<Lint.Rule.ID> = []
         var disabled: Set<Lint.Rule.ID> = []
         var excluded: [File.Path] = []

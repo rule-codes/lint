@@ -14,7 +14,7 @@ extension Lint.Source.Walker {
         do throws(Glob.Error) {
             return try Glob.Pattern(text)
         } catch {
-            preconditionFailure("not a glob pattern: \(text) (\(error))")
+            preconditionFailure()
         }
     }
 
