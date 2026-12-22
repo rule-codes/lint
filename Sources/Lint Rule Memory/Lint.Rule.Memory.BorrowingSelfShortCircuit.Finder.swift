@@ -75,10 +75,6 @@
                 }
                 return false
             }
-            if let infix = node.as(InfixOperatorExprSyntax.self) {
-                return rootIdentifierIsBorrowingSelf(infix.leftOperand)
-                    || rootIdentifierIsBorrowingSelf(infix.rightOperand)
-            }
             return false
         }
 

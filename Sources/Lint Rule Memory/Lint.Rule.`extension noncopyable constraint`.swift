@@ -232,8 +232,8 @@
             let types: [TypeSyntax] =
                 conformance.rightType.as(CompositionTypeSyntax.self).map { $0.elements.map(\.type) }
                 ?? [conformance.rightType]
-            let names = types.map { type in
-                Swift::String(type.trimmedDescription.split(separator: ".").last ?? "")
+            let names = types.compactMap { type in
+                type.trimmedDescription.split(separator: ".").last.map(Swift::String.init)
             }
             if names.contains(where: memoryExtensionCopyableImplyingProtocols.contains) {
                 return true

@@ -317,6 +317,22 @@
         }
 
         @Test
+        func `a checkout that is pinned and that no manifest asks for keeps its default traits`() throws {
+            typealias Tests = `Lint.Rule Tests`.`conflicting dependency url Tests`
+            let fixture = try Lint.Source.Fixture(files: [
+                "Package.swift": Tests.manifest(
+                    #"        .package(url: "https://github.com/swift-compositions/swift-dependencies.git", branch: "main"),"#
+                ),
+                "Package.resolved": Tests.resolved([
+                    ("swift-dependencies", "https://github.com/swift-compositions/swift-dependencies.git"),
+                    ("tca", "https://github.com/pointfreeco/tca"),
+                ]),
+                ".build/checkouts/tca/Package.swift": Tests.checkout(uses: #".product(name: "Dependencies", package: "swift-dependencies")"#),
+            ])
+            #expect(Tests.findings(fixture).count == 1)
+        }
+
+        @Test
         func `a checkout's spelling used only by a target no product reaches is clean`() throws {
             let fixture = try `Lint.Rule Tests`.`conflicting dependency url Tests`.graph(
                 root: "",

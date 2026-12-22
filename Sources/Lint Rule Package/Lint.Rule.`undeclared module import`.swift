@@ -93,7 +93,7 @@
                         guard !path.underlying.hasPrefix("Tests/Allocations/") else { continue }
                         guard !path.underlying.split(separator: "/").contains(where: { $0 == "Fixtures" || $0 == "fixtures" })
                         else { continue }
-                        let module = entry.module.split(separator: ".").first.map(Swift::String.init) ?? entry.module
+                        let module = Swift::String(entry.module.prefix { $0 != "." })
                         guard !module.hasPrefix("_"), module.contains("_"),
                             !collector.modules.contains(module),
                             reported.insert(module).inserted

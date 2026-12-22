@@ -70,5 +70,30 @@
             #expect(records[0].message == "found a")
             #expect(records[1].message == "found b")
         }
+
+        @Test
+        func `records of one message are made for every node of the type`() {
+            let source = Lint.Source.parsed(from: "func a() {}\nfunc b() {}")
+            let own = source.records(for: FunctionDeclSyntax.self, severity: .note, identifier: "test-rule", message: "found")
+            #expect(own.map(\.message) == ["found", "found"])
+            let same = Lint.Syntax.records(
+                for: FunctionDeclSyntax.self,
+                in: source,
+                severity: .note,
+                identifier: "test-rule",
+                message: "found"
+            )
+            #expect(same == own)
+            let named = Lint.Syntax.records(
+                for: FunctionDeclSyntax.self,
+                in: source,
+                severity: .note,
+                identifier: "test-rule",
+                message: { $0.name.text }
+            )
+            #expect(named.map(\.message) == ["a", "b"])
+            #expect(Lint.Syntax.collect(FunctionDeclSyntax.self, in: source.tree).count == 2)
+            #expect(!Lint.Syntax.contains(ClosureExprSyntax.self, in: source.tree))
+        }
     }
 #endif
