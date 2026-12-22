@@ -13,6 +13,7 @@ let package = Package(
     ],
     products: [
         .library(name: "Lint", targets: ["Lint"]),
+        .library(name: "Lint Place", targets: ["Lint Place"]),
 
         .library(
             name: "Lint Rule Structure",
@@ -78,6 +79,7 @@ let package = Package(
         .trait(name: "Rule", description: "The ready-made lint rules, and what a package of rules is tested with")
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/guidance", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/source",
             branch: "main"
@@ -132,8 +134,15 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "Lint Place",
+            dependencies: [
+                .product(name: "Guidance", package: "guidance")
+            ]
+        ),
+        .target(
             name: "Lint",
             dependencies: [
+                .target(name: "Lint Place"),
                 .product(name: "Source", package: "source"),
                 .product(name: "Text", package: "text"),
                 .product(name: "Diagnostic", package: "diagnostic"),

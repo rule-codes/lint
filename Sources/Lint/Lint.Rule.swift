@@ -8,6 +8,8 @@ extension Lint {
 
         public let suppression: Suppression
 
+        public let definition: Guidance.Rule<Lint.Place>?
+
         public let controls: [Control]
 
         public let observe: @Sendable (borrowing Lint.Source.Parsed, Diagnostic.Severity) -> Observation
@@ -19,6 +21,7 @@ extension Lint {
             id: Lint.Rule.ID,
             default severity: Diagnostic.Severity,
             suppression: Lint.Rule.Suppression = .none,
+            definition: Guidance.Rule<Lint.Place>? = nil,
             controls: [Lint.Rule.Control] = [],
             observe:
                 @escaping @Sendable (borrowing Lint.Source.Parsed, Diagnostic.Severity) ->
@@ -31,6 +34,7 @@ extension Lint {
             self.id = id
             self.severity = Severity(default: severity)
             self.suppression = suppression
+            self.definition = definition
             self.controls = controls
             self.observe = observe
             self.repair = repair
@@ -59,6 +63,7 @@ extension Lint.Rule {
             id: self.id,
             default: self.severity.default,
             suppression: self.suppression,
+            definition: self.definition,
             controls: self.controls,
             observe: { (source: borrowing Lint.Source.Parsed, severity) in
                 guard filter.matches(sourcePath: source.path) else {
@@ -83,6 +88,7 @@ extension Lint.Rule {
             id: self.id,
             default: severity,
             suppression: self.suppression,
+            definition: self.definition,
             controls: self.controls,
             observe: self.observe,
             repair: self.repair
@@ -95,6 +101,7 @@ extension Lint.Rule {
             id: self.id,
             default: severity,
             suppression: self.suppression,
+            definition: self.definition,
             controls: self.controls,
             observe: { (source: borrowing Lint.Source.Parsed, _) in
                 self.observe(source, severity)

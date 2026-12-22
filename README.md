@@ -10,6 +10,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/lint", branch: "main")`
 - `.product(name: "Lint", package: "lint")`
+- `.product(name: "Lint Place", package: "lint")`
 - `.product(name: "Lint Rule Structure", package: "lint")`
 - `.product(name: "Lint Rule Memory", package: "lint")`
 - `.product(name: "Lint Rule Testing", package: "lint")`
@@ -26,6 +27,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ## Products
 
 - `Lint` (library)
+- `Lint Place` (library)
 - `Lint Rule Structure` (library)
 - `Lint Rule Memory` (library)
 - `Lint Rule Testing` (library)
