@@ -65,7 +65,9 @@ extension Lint.Run {
                     )
                     let here = parsed.file.name.path
                     for record in observation.findings where (record.location.file.path ?? here) != here {
-                        elsewhere.insert(Self.key(record.location.file.path ?? here, entry.rule.id))
+                        let other: File.Path
+                        do throws(File.Path.Error) { other = try File.Path(record.location.file.path ?? here) } catch { continue }
+                        elsewhere.insert(Self.key(other, entry.rule.id))
                     }
                     if observation.findings.contains(where: { ($0.location.file.path ?? here) == here }) {
                         repairs.append(
@@ -310,8 +312,8 @@ extension Lint.Run {
 
 extension Lint.Run {
 
-    fileprivate static func key(_ file: Swift.String, _ rule: Lint.Rule.ID) -> Swift.String {
-        file + "\u{0}" + rule.underlying
+    fileprivate static func key(_ file: File.Path, _ rule: Lint.Rule.ID) -> Swift.String {
+        file.string + "\u{0}" + rule.underlying
     }
 
     fileprivate static func attribute(
@@ -320,10 +322,10 @@ extension Lint.Run {
         repairs: inout [Repair.Proposal]
     ) {
         guard !elsewhere.isEmpty else { return }
-        let proposed = Swift.Set(repairs.map { key($0.file.string, $0.rule) })
+        let proposed = Swift.Set(repairs.map { key($0.file, $0.rule) })
         observations = observations.map { observation in
-            guard elsewhere.contains(key(observation.file.string, observation.rule)) else { return observation }
-            if !proposed.contains(key(observation.file.string, observation.rule)) {
+            guard elsewhere.contains(key(observation.file, observation.rule)) else { return observation }
+            if !proposed.contains(key(observation.file, observation.rule)) {
                 repairs.append(Repair.Proposal(file: observation.file, rule: observation.rule, proposal: .refused(.repairUnavailable)))
             }
             return Observation(

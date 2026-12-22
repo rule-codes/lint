@@ -35,7 +35,12 @@ extension Lint.Driver.Nested {
         arguments: [Swift.String],
         executable: Swift.String = "Lint"
     ) throws(Self.Error) -> Swift.Int32 {
-        let lintPackagePath = consumerPackageRoot + "/Lint"
+        let lintPackagePath: File.Path
+        do throws(File.Path.Error) {
+            lintPackagePath = try File.Path(consumerPackageRoot) / "Lint"
+        } catch {
+            throw .spawnFailed(consumerPackageRoot: consumerPackageRoot, description: "\(error)")
+        }
         try Self.invalidateStaleResolution(
             consumerPackageRoot: consumerPackageRoot,
             lintPackagePath: lintPackagePath
@@ -65,33 +70,24 @@ extension Lint.Driver.Nested {
     }
 
     internal static func invocation(
-        lintPackagePath: Swift.String,
+        lintPackagePath: File.Path,
         executable: Swift.String,
         arguments: [Swift.String]
     ) -> [Swift.String] {
-        ["swift", "run", "--package-path", lintPackagePath, executable] + arguments
+        ["swift", "run", "--package-path", lintPackagePath.string, executable] + arguments
     }
 
     internal static func invalidateStaleResolution(
         consumerPackageRoot: Swift.String,
-        lintPackagePath: Swift.String
+        lintPackagePath: File.Path
     ) throws(Self.Error) {
-        let staleStatePaths: [Swift.String] = [
-            lintPackagePath + "/Package.resolved",
-            lintPackagePath + "/.build/workspace-state.json",
+        let staleStatePaths: [File.Path] = [
+            lintPackagePath / "Package.resolved",
+            lintPackagePath / ".build" / "workspace-state.json",
         ]
         for path in staleStatePaths {
-            let filePath: File.Path
-            do throws(File.Path.Error) {
-                filePath = try File.Path(path)
-            } catch {
-                throw .staleResolutionInvalidationFailed(
-                    consumerPackageRoot: consumerPackageRoot,
-                    description: "invalidate stale Lint resolution at \(path): \(error)"
-                )
-            }
             do throws(File.System.Delete.Error) {
-                try File(filePath).delete.existing()
+                try File(path).delete.existing()
             } catch {
                 throw .staleResolutionInvalidationFailed(
                     consumerPackageRoot: consumerPackageRoot,

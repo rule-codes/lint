@@ -166,7 +166,7 @@ extension Lint.File.Single.Extractor {
                 )
             }
             source = .path(path)
-            derivedName = Self.name(at: pathString, consumerPackageRoot: consumerPackageRoot)
+            derivedName = Self.name(at: path, consumerPackageRoot: consumerPackageRoot)
         } else if let urlString: Swift.String = urlArg {
             let url: URI
             do throws(IETF.RFC.`3986`.Error) {
@@ -206,7 +206,7 @@ extension Lint.File.Single.Extractor {
                         "`.package(url:...)` requires `from:`, `branch:`, or two positional version-range arguments; got `\(call.description)`"
                 )
             }
-            derivedName = Self.name(at: urlString)
+            derivedName = Self.name(at: url)
         } else {
             throw .malformedPackageCall(
                 path: sourcePath,
@@ -285,28 +285,18 @@ extension Lint.File.Single.Extractor {
     }
 
     internal static func name(
-        at path: Swift.String,
+        at path: File.Path,
         consumerPackageRoot: File.Path
     ) -> Swift.String {
 
-        if path.isEmpty || path == "." {
+        if path.string == "." {
             return consumerPackageRoot.components.last?.string ?? consumerPackageRoot.string
         }
-        return basename(of: path)
+        return path.components.last?.string ?? path.string
     }
 
-    private static func basename(of path: Swift.String) -> Swift.String {
-        let typed: File.Path
-        do throws(Path::Path.Error) {
-            typed = try File.Path(path)
-        } catch {
-            return path
-        }
-        return typed.components.last?.string ?? path
-    }
-
-    internal static func name(at url: Swift.String) -> Swift.String {
-        var trimmed: Swift.String = url
+    internal static func name(at url: URI) -> Swift.String {
+        var trimmed: Swift.String = url.value
         while trimmed.hasSuffix("/") {
             trimmed.removeLast()
         }

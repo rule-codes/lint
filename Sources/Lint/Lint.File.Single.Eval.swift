@@ -19,8 +19,6 @@ extension Lint.File.Single.Eval {
     private static let engineDependencyURL: URI =
         URI(unchecked: "https://github.com/rule-codes/linter")
 
-    private static let engineDependencyBranch: Swift.String = "main"
-
     internal static func run(
         consumerPackageRoot: File.Path,
         consumerLintSwiftPath: File.Path,
@@ -45,7 +43,7 @@ extension Lint.File.Single.Eval {
         defer { Lint.File.Single.Channel.discard(parentManifestPath, nonce: nonce) }
 
         let dependencies: [Package.Dependency] =
-            [try Self.linterDependency(path: Environment.read("SWIFT_LINTER_PATH"))]
+            [Self.linterDependency(path: try Self.path(of: Environment.read("SWIFT_LINTER_PATH")))]
             + extractedDependencies
 
         let environment: [Swift.String: Swift.String] = Self.environment(
@@ -101,30 +99,32 @@ extension Lint.File.Single.Eval {
         }
     }
 
-    internal static func linterDependency(
-        path rawPath: Swift.String?
-    ) throws(Lint.File.Single.Error) -> Package.Dependency {
-        guard let rawPath else {
-            return Self.publishedEngineDependency()
-        }
-        let path: Path::Path
+    internal static func path(
+        of variable: Swift.String?
+    ) throws(Lint.File.Single.Error) -> Path::Path? {
+        guard let variable else { return nil }
         do throws(Path::Path.Error) {
-            path = try Path::Path(rawPath)
+            return try Path::Path(variable)
         } catch {
             throw .materializationFailed(
-                reason: "SWIFT_LINTER_PATH `\(rawPath)` is not a valid path: \(error)"
+                reason: "SWIFT_LINTER_PATH `\(variable)` is not a valid path: \(error)"
             )
+        }
+    }
+
+    internal static func linterDependency(path: Path::Path?) -> Package.Dependency {
+        guard let path else {
+            return Self.publishedEngineDependency()
         }
         return Package.Dependency(
             source: .path(path),
-            name: Package.Name(Self.pathIdentity(rawPath)),
+            name: Package.Name(Self.pathIdentity(path)),
             products: ["Linter"]
         )
     }
 
-    internal static func pathIdentity(_ rawPath: Swift.String) -> Swift.String {
-        rawPath.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(Swift.String.init)
-            ?? "linter"
+    internal static func pathIdentity(_ path: File.Path) -> Swift.String {
+        path.components.last?.string ?? "linter"
     }
 
     internal static func configuration(
@@ -186,7 +186,7 @@ extension Lint.File.Single.Eval {
 
     private static func publishedEngineDependency() -> Package.Dependency {
         let branch: Swift.String =
-            Environment.read("SWIFT_LINTER_BRANCH") ?? Self.engineDependencyBranch
+            Environment.read("SWIFT_LINTER_BRANCH") ?? "main"
         return Package.Dependency(
             source: .url(Self.engineDependencyURL, branch: branch),
             name: "linter",
@@ -223,7 +223,7 @@ extension Lint.File.Single.Eval {
             ),
             Manifest.Dependency(
                 path: linter,
-                name: Self.pathIdentity(linterPath),
+                name: Self.pathIdentity(linter),
                 product: "Linter",
                 imports: ["Linter"]
             ),
