@@ -10,10 +10,38 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/lint", branch: "main")`
 - `.product(name: "Lint", package: "lint")`
+- `.product(name: "Lint Rule Structure", package: "lint")`
+- `.product(name: "Lint Rule Memory", package: "lint")`
+- `.product(name: "Lint Rule Testing", package: "lint")`
+- `.product(name: "Lint Rule Idiom", package: "lint")`
+- `.product(name: "Lint Rule Suppression", package: "lint")`
+- `.product(name: "Lint Rule Platform", package: "lint")`
+- `.product(name: "Lint Rule Throws", package: "lint")`
+- `.product(name: "Lint Rule Concurrency", package: "lint")`
+- `.product(name: "Lint Rule Scope", package: "lint")`
+- `.product(name: "Lint Rule Package", package: "lint")`
+- `.product(name: "Lint Rule Test Support", package: "lint")`
+- `.product(name: "Lint Rule", package: "lint")`
 
 ## Products
 
 - `Lint` (library)
+- `Lint Rule Structure` (library)
+- `Lint Rule Memory` (library)
+- `Lint Rule Testing` (library)
+- `Lint Rule Idiom` (library)
+- `Lint Rule Suppression` (library)
+- `Lint Rule Platform` (library)
+- `Lint Rule Throws` (library)
+- `Lint Rule Concurrency` (library)
+- `Lint Rule Scope` (library)
+- `Lint Rule Package` (library)
+- `Lint Rule Test Support` (library)
+- `Lint Rule` (library)
+
+## Traits
+
+- `Rule`
 
 ## Platforms
 

@@ -12,7 +12,70 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Lint", targets: ["Lint"])
+        .library(name: "Lint", targets: ["Lint"]),
+
+        .library(
+            name: "Lint Rule Structure",
+            targets: ["Lint Rule Structure"]
+        ),
+
+        .library(
+            name: "Lint Rule Memory",
+            targets: ["Lint Rule Memory"]
+        ),
+
+        .library(
+            name: "Lint Rule Testing",
+            targets: ["Lint Rule Testing"]
+        ),
+
+        .library(
+            name: "Lint Rule Idiom",
+            targets: ["Lint Rule Idiom"]
+        ),
+
+        .library(
+            name: "Lint Rule Suppression",
+            targets: ["Lint Rule Suppression"]
+        ),
+
+        .library(
+            name: "Lint Rule Platform",
+            targets: ["Lint Rule Platform"]
+        ),
+
+        .library(
+            name: "Lint Rule Throws",
+            targets: ["Lint Rule Throws"]
+        ),
+
+        .library(
+            name: "Lint Rule Concurrency",
+            targets: ["Lint Rule Concurrency"]
+        ),
+
+        .library(
+            name: "Lint Rule Scope",
+            targets: ["Lint Rule Scope"]
+        ),
+
+        .library(
+            name: "Lint Rule Package",
+            targets: ["Lint Rule Package"]
+        ),
+
+        .library(
+            name: "Lint Rule Test Support",
+            targets: ["Lint Rule Test Support"]
+        ),
+
+        .library(
+            name: "Lint Rule",
+            targets: ["Lint Rule"]
+        ),
+    ],
+    traits: [
+        .trait(name: "Rule", description: "The ready-made lint rules, and what a package of rules is tested with")
     ],
     dependencies: [
         .package(
@@ -110,6 +173,227 @@ let package = Package(
             ],
             path: "Tests/Lint Tests"
         ),
+
+        .target(
+            name: "Lint Rule Structure",
+            dependencies: [
+                .target(name: "Lint"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Memory",
+            dependencies: [
+                .target(name: "Lint"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Testing",
+            dependencies: [
+                .target(name: "Lint"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Idiom",
+            dependencies: [
+                .target(name: "Lint"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Platform",
+            dependencies: [
+                .target(name: "Lint"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Throws",
+            dependencies: [
+                .target(name: "Lint"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Concurrency",
+            dependencies: [
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Scope"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Suppression",
+            dependencies: [
+                .target(name: "Lint"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Package",
+            dependencies: [
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Scope"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Scope",
+            dependencies: [
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Rule"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule",
+            dependencies: [
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Rule"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Idiom"),
+                .target(name: "Lint Rule Memory"),
+                .target(name: "Lint Rule Package"),
+                .target(name: "Lint Rule Platform"),
+                .target(name: "Lint Rule Structure"),
+                .target(name: "Lint Rule Suppression"),
+                .target(name: "Lint Rule Testing"),
+                .target(name: "Lint Rule Throws"),
+                .target(name: "Lint Rule Concurrency"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Test Support",
+            dependencies: [
+                .target(name: "Lint Rule"),
+                .product(name: "File System Test Support", package: "file-system", condition: .when(traits: ["Rule"])),
+            ],
+            path: "Tests/Support"
+        ),
+
+        .testTarget(
+            name: "Lint Rule Structure Tests",
+            dependencies: [
+                .target(name: "Lint Rule Structure"),
+                .target(name: "Lint Rule Test Support"),
+                .target(name: "Lint"),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Rule Memory Tests",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Memory"),
+                .target(name: "Lint Rule Test Support"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Rule Testing Tests",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Testing"),
+                .target(name: "Lint Rule Test Support"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .testTarget(
+            name: "Lint Rule Idiom Tests",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Idiom"),
+                .target(name: "Lint Rule Test Support"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .testTarget(
+            name: "Lint Rule Package Tests",
+            dependencies: [
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Package"),
+                .target(name: "Lint Rule Scope"),
+                .target(name: "Lint Rule Test Support"),
+            ]
+        ),
+
+        .testTarget(
+            name: "Lint Rule Platform Tests",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Platform"),
+                .target(name: "Lint Rule Test Support"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .testTarget(
+            name: "Lint Rule Concurrency Tests",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Concurrency"),
+                .target(name: "Lint Rule Test Support"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .testTarget(
+            name: "Lint Rule Throws Tests",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Throws"),
+                .target(name: "Lint Rule Test Support"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .testTarget(
+            name: "Lint Rule Scope Tests",
+            dependencies: [
+                .target(name: "Lint Rule Scope"),
+                .target(name: "Lint Rule Test Support"),
+                .target(name: "Lint"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .testTarget(
+            name: "Lint Rule Suppression Tests",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Suppression"),
+                .target(name: "Lint Rule Test Support"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
     ],
     swiftLanguageModes: [.v6]
 )
