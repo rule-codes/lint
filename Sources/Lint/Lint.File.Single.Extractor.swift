@@ -1,5 +1,6 @@
 internal import Byte
 public import File_System
+internal import Git
 public import Package
 public import Package_Manager_Model
 internal import SwiftParser
@@ -197,7 +198,16 @@ extension Lint.File.Single.Extractor {
                     role: "range upper bound"
                 )
                 source = .url(url, lower..<upper)
-            } else if let branch: Swift.String = branchArg {
+            } else if let name: Swift.String = branchArg {
+                let branch: Git.Branch
+                do throws(Git.Branch.Error) {
+                    branch = try Git.Branch(name)
+                } catch {
+                    throw .malformedPackageCall(
+                        path: sourcePath,
+                        description: "`branch:` is not a Git branch name: `\(name)`"
+                    )
+                }
                 source = .url(url, branch: branch)
             } else {
                 throw .malformedPackageCall(

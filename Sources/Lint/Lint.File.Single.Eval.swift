@@ -1,5 +1,6 @@
 internal import Environment
 internal import File_System
+internal import Git
 internal import IETF_RFC_3986
 internal import Manifest
 internal import Manifest_Executable
@@ -43,7 +44,7 @@ extension Lint.File.Single.Eval {
         defer { Lint.File.Single.Channel.discard(parentManifestPath, nonce: nonce) }
 
         let dependencies: [Package.Dependency] =
-            [Self.linterDependency(path: try Self.path(of: Environment.read("SWIFT_LINTER_PATH")))]
+            [try Self.linterDependency(path: try Self.path(of: Environment.read("SWIFT_LINTER_PATH")))]
             + extractedDependencies
 
         let environment: [Swift.String: Swift.String] = Self.environment(
@@ -112,9 +113,11 @@ extension Lint.File.Single.Eval {
         }
     }
 
-    internal static func linterDependency(path: Path::Path?) -> Package.Dependency {
+    internal static func linterDependency(
+        path: Path::Path?
+    ) throws(Lint.File.Single.Error) -> Package.Dependency {
         guard let path else {
-            return Self.publishedEngineDependency()
+            return try Self.publishedEngineDependency()
         }
         return Package.Dependency(
             source: .path(path),
@@ -184,9 +187,14 @@ extension Lint.File.Single.Eval {
         return environment.values
     }
 
-    private static func publishedEngineDependency() -> Package.Dependency {
-        let branch: Swift.String =
-            Environment.read("SWIFT_LINTER_BRANCH") ?? "main"
+    private static func publishedEngineDependency() throws(Lint.File.Single.Error) -> Package.Dependency {
+        let name: Swift.String = Environment.read("SWIFT_LINTER_BRANCH") ?? "main"
+        let branch: Git.Branch
+        do throws(Git.Branch.Error) {
+            branch = try Git.Branch(name)
+        } catch {
+            throw .materializationFailed(reason: "SWIFT_LINTER_BRANCH `\(name)` is not a Git branch name")
+        }
         return Package.Dependency(
             source: .url(Self.engineDependencyURL, branch: branch),
             name: "linter",
