@@ -20,6 +20,6 @@ extension Lint.Rule.Bundle.Baked: Swift.ExpressibleByStringLiteral {
 extension Lint.Rule.Bundle.Baked {
 
     public var expression: Swift.String {
-        "Lint.Rule.Bundle.\(token)"
+        "Lint.Rule.Bundle." + token
     }
 }

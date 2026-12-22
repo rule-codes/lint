@@ -22,13 +22,23 @@ extension Lint.License {
 extension Lint.License.Header {
 
     public static func recognize(in source: Swift::String) -> Recognition {
-        let lines = source.split(separator: "\n", omittingEmptySubsequences: false)
+        var rest: Swift::Substring? = source[...]
+        var index = 0
         var blocks: [(start: Swift::Int, lines: [Swift::Substring])] = []
         var current: (start: Swift::Int, lines: [Swift::Substring])?
         var reachedCode = false
         var laterLicenseMarker = false
 
-        for (index, line) in lines.enumerated() {
+        while let remaining = rest {
+            let line: Swift::Substring
+            if let end = remaining.firstIndex(of: "\n") {
+                line = remaining[..<end]
+                rest = remaining[remaining.index(after: end)...]
+            } else {
+                line = remaining
+                rest = nil
+            }
+            defer { index += 1 }
             let trimmed = line.drop(while: { $0 == " " || $0 == "\t" })
             if index == 0, Self.isToolsDirective(trimmed) {
                 blocks.append((index, [line]))

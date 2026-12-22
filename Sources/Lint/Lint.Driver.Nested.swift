@@ -11,23 +11,13 @@ extension Lint.Driver.Nested {
     public static func detect(
         at consumerPackageRoot: Swift.String
     ) -> Swift.Bool {
-        let lintDirectoryPath = consumerPackageRoot + "/Lint"
-        let directory: File.Directory
+        let manifest: File.Path
         do throws(File.Path.Error) {
-            directory = try File.Directory(validating: lintDirectoryPath)
+            manifest = try File.Path(consumerPackageRoot + "/Lint/Package.swift")
         } catch {
             return false
         }
-        let entries: [File.Directory.Entry]
-        do throws(File.Directory.Contents.Error) {
-            entries = try directory.entries()
-        } catch {
-            return false
-        }
-        for entry in entries where Swift.String(entry.name) == "Package.swift" {
-            return true
-        }
-        return false
+        return File.System.Stat.isFile(at: manifest)
     }
 
     public static func dispatch(

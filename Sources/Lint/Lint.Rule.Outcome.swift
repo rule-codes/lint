@@ -24,6 +24,13 @@ extension Lint.Rule.Outcome {
 extension Lint.Rule.Outcome: CustomStringConvertible {
 
     public var description: Swift::String {
-        "\(control): expected \(expected), got \(actual)"
+        var result: Swift::String = ""
+        result.reserveCapacity(control.utf8.count + 96)
+        result += control
+        result += ": expected "
+        expected.append(to: &result)
+        result += ", got "
+        actual.append(to: &result)
+        return result
     }
 }

@@ -15,9 +15,14 @@ extension Lint.Manifest {
     }
 }
 
+extension Lint.Manifest.Coder {
+
+    private static let cached = Lint.Manifest.Coder().object.shape
+}
+
 extension Lint.Manifest.Coder: JSON.Coding {
 
-    public var shape: JSON.Shape { object.shape }
+    public var shape: JSON.Shape { Self.cached }
 
     public func parse(_ input: inout JSON.Span.Stream) throws(JSON.Error) -> Lint.Manifest {
         let output = try object.parse(&input)

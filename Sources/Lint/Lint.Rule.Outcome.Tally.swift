@@ -17,6 +17,13 @@ extension Lint.Rule.Outcome {
 extension Lint.Rule.Outcome.Tally: CustomStringConvertible {
 
     public var description: Swift::String {
-        "\(count) (\(applicability))"
+        var result: Swift::String = ""
+        append(to: &result)
+        return result
+    }
+
+    internal func append(to result: inout Swift::String) {
+        result += count.description
+        result += applicability == .applicable ? " (applicable)" : " (inapplicable)"
     }
 }
