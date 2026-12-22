@@ -13,7 +13,7 @@ import Testing
                 .init(id: "elsewhere fixture positive", source: "struct Fixture {}", path: "Fixture.swift", expectation: .clean)
             ],
             observe: { source, severity in
-                let path = source.file.name.path
+                let path = source.file.name.path.string
                 guard path.hasSuffix("/x.swift") else {
                     return Lint.Rule.Observation(findings: [], coverage: .measured, applicability: .inapplicable)
                 }
@@ -21,7 +21,7 @@ import Testing
                 return Lint.Rule.Observation(
                     findings: [
                         Diagnostic.Record(
-                            location: Source.Location(fileID: other, filePath: other, line: 1, column: 1),
+                            location: Source.Location(fileID: other, filePath: "\(other)", line: 1, column: 1),
                             severity: severity,
                             identifier: "elsewhere fixture",
                             message: "fixture finding"

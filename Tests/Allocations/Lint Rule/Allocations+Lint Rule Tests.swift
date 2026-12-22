@@ -7,8 +7,8 @@
     extension Allocations {
         @Test
         func `Lint.Source.parsed(from:file:path:types:index:) builds a parsed source`() {
-            // CEILING: the result holds the parsed tree, its line table, the file's identity and the index.
-            Self.record("Lint.Source.parsed(from:file:path:types:index:)", expected: 23) {
+            // CEILING: the result holds the parsed tree, its line table, the file's identity and path, and the index.
+            Self.record("Lint.Source.parsed(from:file:path:types:index:)", expected: 24) {
                 Benchmark.consume(Lint.Source.parsed(from: "a"))
             }
         }
@@ -23,7 +23,7 @@
                 controls: [Lint.Rule.Control(id: "one", source: "a", path: "File.swift", expectation: .clean)],
                 observe: Lint.Rule.measured { _, _ in [] }
             )
-            Self.record("Lint.Rule.outcomes()", expected: 29) {
+            Self.record("Lint.Rule.outcomes()", expected: 30) {
                 Benchmark.consume(rule.outcomes())
             }
         }

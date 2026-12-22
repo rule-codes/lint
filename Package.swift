@@ -296,6 +296,7 @@ let package = Package(
                 .target(name: "Lint Rule Testing"),
                 .target(name: "Lint Rule Throws"),
                 .target(name: "Lint Rule Concurrency"),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Rule"])),
                 .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
             ]

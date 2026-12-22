@@ -104,7 +104,7 @@
             let runPath = Swift::String(describing: source.path)
             guard runPath == "Package.swift" || runPath.hasSuffix("/Package.swift") else { return [] }
 
-            let filePath = source.file.name.path
+            let filePath = source.file.name.id
             guard filePath.hasSuffix("/Package.swift") else { return [] }
             let root = Swift::String(filePath.dropLast("/Package.swift".count))
             guard let resolved = Lint.Rule.Scope.File.text(at: root + "/Package.resolved") else { return [] }

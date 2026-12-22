@@ -1,5 +1,6 @@
 #if Rule
     public import Lint
+    internal import Path
     internal import SwiftParser
     internal import SwiftSyntax
 
@@ -33,7 +34,7 @@
             var manager = Source.Manager()
             let id = manager.register(
                 fileID: file.text,
-                filePath: file.text,
+                filePath: Path::Path(stringLiteral: file.text),
                 content: []
             )
             return Self.Parsed(

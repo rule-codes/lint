@@ -128,7 +128,7 @@
 
         override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
 
-            if !source.name.path.contains("/Tests/") {
+            if !source.name.id.contains("/Tests/") {
                 return .visitChildren
             }
             guard isUnsafeBitCast(node.calledExpression) else { return .visitChildren }

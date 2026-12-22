@@ -96,7 +96,7 @@
 
         public static func root(of source: borrowing Lint.Source.Parsed) -> Swift::String? {
             let relative = source.path.underlying
-            let absolute = Swift::String(source.file.name.path.map { $0 == "\\" ? "/" : $0 })
+            let absolute = Swift::String(source.file.name.id.map { $0 == "\\" ? "/" : $0 })
             guard !relative.isEmpty, isAbsolute(absolute), absolute.hasSuffix("/" + relative) else {
                 return nil
             }

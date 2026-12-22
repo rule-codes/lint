@@ -203,7 +203,7 @@ extension `Lint.Run Tests`.Test.Integration {
         }
         let findings = try Lint.Run.run(paths: [root], configuration: configuration)
         #expect(findings.count == 1)
-        #expect(findings.first?.record.location.file.path?.replacing("\\", with: "/").hasSuffix("/Sources/A/x.swift") == true)
+        #expect(findings.first?.record.location.file.path?.string.replacing("\\", with: "/").hasSuffix("/Sources/A/x.swift") == true)
     }
 
     @Test
@@ -221,7 +221,7 @@ extension `Lint.Run Tests`.Test.Integration {
         }
         let findings = try Lint.Run.run(paths: [root], configuration: configuration)
         #expect(findings.count == 1)
-        #expect(findings.first?.record.location.file.path?.replacing("\\", with: "/").hasSuffix("/Sources/A/x.swift") == true)
+        #expect(findings.first?.record.location.file.path?.string.replacing("\\", with: "/").hasSuffix("/Sources/A/x.swift") == true)
     }
 
     @Test

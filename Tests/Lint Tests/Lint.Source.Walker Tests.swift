@@ -189,7 +189,7 @@ extension `Lint.Source.Walker Tests`.Test.Integration {
         let findings = try Lint.Run.run(paths: [root], configuration: configuration)
 
         #expect(findings.count == 11)
-        let paths = Set(findings.compactMap(\.record.location.file.path))
+        let paths = Set(findings.compactMap(\.record.location.file.path?.string))
         #expect(paths.contains(where: { $0.replacing("\\", with: "/").hasSuffix("/nested-package-fixture/Package.swift") }))
         #expect(paths.contains(where: { $0.replacing("\\", with: "/").hasSuffix("/Sources/Outer/x.swift") }))
         #expect(paths.filter { $0.replacing("\\", with: "/").contains("/Sources/Package/") }.count == 7)

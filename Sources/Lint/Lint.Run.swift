@@ -65,9 +65,7 @@ extension Lint.Run {
                     )
                     let here = parsed.file.name.path
                     for record in observation.findings {
-                        guard let path = record.location.file.path, path != here else { continue }
-                        let other: File.Path
-                        do throws(File.Path.Error) { other = try File.Path(path) } catch { continue }
+                        guard let other = record.location.file.path, other != here else { continue }
                         elsewhere.insert(Self.key(other, entry.rule.id))
                     }
                     if observation.findings.contains(where: { $0.location.file.path == nil || $0.location.file.path == here }) {
@@ -142,7 +140,13 @@ extension Lint.Run {
                 var manager = Source.Manager()
                 let bytes = [Byte](utf8: control.source)
                 let path = control.path.underlying
-                let fileID = manager.register(fileID: path, filePath: path, content: bytes)
+                let filePath: File.Path
+                do throws(File.Path.Error) {
+                    filePath = try File.Path(path)
+                } catch {
+                    throw .invalidControlCatalog("control '\(control.id.underlying)' has an invalid path: \(error)")
+                }
+                let fileID = manager.register(fileID: path, filePath: filePath, content: bytes)
                 let file = manager.file(for: fileID)
                 let tree = Parser.parse(source: control.source)
                 let converter = SourceLocationConverter(fileName: path, tree: tree)
@@ -232,7 +236,7 @@ extension Lint.Run {
         guard let text = Swift.String(validating: bytes, as: UTF8.self) else {
             throw .nonUTF8(path: filePath)
         }
-        let id = manager.register(fileID: absoluteString, filePath: absoluteString, content: bytes)
+        let id = manager.register(fileID: absoluteString, filePath: filePath, content: bytes)
         let sourceFile = manager.file(for: id)
         let tree = Parser.parse(source: text)
         let converter = SourceLocationConverter(fileName: absoluteString, tree: tree)

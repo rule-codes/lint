@@ -6,7 +6,7 @@
     internal func manifestIsPackageManifest(
         _ source: borrowing Lint.Source.Parsed
     ) -> Swift::Bool {
-        let components = source.file.name.path.split(separator: "/", omittingEmptySubsequences: true)
+        let components = source.file.name.id.split(separator: "/", omittingEmptySubsequences: true)
         guard let filename = components.last else { return false }
         guard !components.dropLast().contains(where: manifestTargetTreeNames.contains) else {
             return false

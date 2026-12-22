@@ -155,7 +155,7 @@
         }
 
         override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
-            if source.name.path.contains(" where ") {
+            if source.name.id.contains(" where ") {
                 return .visitChildren
             }
             if extensionTargetIsSyntacticallyNonGeneric(node) {
