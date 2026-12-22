@@ -1,5 +1,4 @@
 #if Rule
-    internal import Byte
     public import Lint
     internal import SwiftParser
     internal import SwiftSyntax
@@ -14,12 +13,28 @@
             index: Lint.Source.Index? = nil
         ) -> Lint.Source.Parsed {
             let tree = Parser.parse(source: source)
+            return Self.parsed(
+                tree,
+                file: file,
+                path: path,
+                types: types,
+                index: index ?? .collect(from: tree)
+            )
+        }
+
+        internal static func parsed(
+            _ tree: SourceFileSyntax,
+            file: Lint.Source.Name,
+            path: Lint.Source.Path?,
+            types: Swift::Set<Swift::String>,
+            index: Lint.Source.Index
+        ) -> Lint.Source.Parsed {
             let converter = SourceLocationConverter(fileName: file.text, tree: tree)
             var manager = Source.Manager()
             let id = manager.register(
                 fileID: file.text,
                 filePath: file.text,
-                content: [Byte](utf8: source)
+                content: []
             )
             return Self.Parsed(
                 file: manager.file(for: id),
@@ -27,7 +42,7 @@
                 tree: tree,
                 converter: converter,
                 types: types,
-                index: index ?? .collect(from: tree)
+                index: index
             )
         }
     }
