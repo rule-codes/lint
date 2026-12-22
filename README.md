@@ -1,17 +1,123 @@
 # lint
 
-Use this package to write lint rules for Swift source and to say which rules apply where. It defines rules, their composition and configuration, and the syntax facts rules read. It does not find files, parse them, resolve severities or run rules over a package; the runner that depends on this package does that. Start from `Lint.Rule`, a rule passed as a value. Its `observe` closure reads one `Lint.Source.Parsed` and returns a `Lint.Rule.Observation`. Then collect rules into a `Lint.Configuration`.
+Use this package to write lint rules for Swift source and to say which rules apply where.
 
-## Laws
+Class: atom.
 
-- **Observation.** Empty findings with `.measured` coverage mean the rule checked the file and found nothing. `.unmeasured` means the rule did not check it. `.inapplicable` means the rule does not apply to the file. `observe` receives the resolved severity and puts it on every finding. `Lint.Rule.measured` always reports `.measured` and `.applicable`.
-- **Repair.** A rule built without a `repair` closure returns `.refused(.repairUnavailable)`.
-- **Composition.** `filtered(toPaths:)`, `with(default:)` and `pinned(to:)` keep the rule's id, suppression and controls. `with(default:)` changes only the default; the severity passed to `observe` still wins. `pinned(to:)` ignores the severity passed to `observe`. A filtered rule gives no findings, `.measured` and `.inapplicable` on a path outside its filter, and its repair returns `.unchanged` there.
-- **Combining.** `Lint.Rule.combining` observes its child rules in order and concatenates their findings. At the first `.unmeasured` child it stops, returns the findings collected so far and reports that child's reason. Later children are not observed. The result is `.applicable` if any observed child was. The combined rule takes the suppression and controls declared on it, never its children's, and it cannot repair.
-- **Filter.** `Lint.Filter` matches plain string prefixes, not path components: `Sources/A` also matches `Sources/AB/x.swift`. An empty `included` list admits every path. Otherwise a path must start with one of the `included` prefixes. A path that starts with an `excluded` prefix is always rejected.
-- **Configuration.** `rules.effective.entries` lists the parent's effective entries first, then this configuration's own. A later entry for the same `Lint.Rule.ID` replaces an earlier one but keeps the earlier one's position. Entries whose mode is `.disabled` are dropped. So is any ID in the `disabled` set at any level of the chain: the set is a union, and a child cannot re-enable an ID its parent disabled. `excluded` holds only this configuration's own paths and is not merged with the parent's. `.enable(_:paths:)` builds the filter into the stored rule.
-- **Visibility.** A declaration's effective visibility is the narrowest of its own visibility and that of every enclosing declaration. `open` counts as `public`. A member with no modifier takes the modifier of its enclosing extension or protocol; otherwise it is `internal`. An extension with no modifier does not narrow its members.
-- **Index.** Every type is recorded under both its qualified name and its last name component, and lookups fall back to the last component. Two types with the same short name in different namespaces therefore share facts. Inherited types are recorded by their last name component. Every actor conforms to `Actor`. `reachableProtocols(of:)` follows conformances transitively. A protocol's requirements are recorded by name: properties, methods and subscripts. Initializers are not recorded. `merge` takes the union of all facts and concatenates import lists recorded under the same path. Its `license` is the first one that is not `.unread`.
-- **Imports.** Clauses are listed outermost first. A clause from `#elseif` or `#else`, or with a `!` anywhere in its condition, names no identifiers. Calls such as `canImport(X)` or `os(Linux)` contribute no identifiers. A `||` anywhere in the condition makes the clause something other than a conjunction. `imports(under:)` matches whole path components and returns the files sorted by path.
-- **Brand.** `Lint.Brand.types(in:)` returns only the file's top-level type names, and it does not look inside a file-scope `#if`, so a type declared there is not returned. `Lint.Brand.owned` checks only the `types` the caller stored on `Lint.Source.Parsed`, so a source with no types stored is never owned.
-- **Syntax.** `Lint.Syntax.Conditional` flattens every branch of every `#if`, recursively, whichever branch would compile. A type inside a file-scope `#if` is still top level for `Lint.Syntax.Scope.isTopLevel`. `Lint.Syntax.Identifier.unescaped` strips only a matched pair of backticks.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/lint", branch: "main")`
+- `.product(name: "Lint", package: "lint")`
+
+## Products
+
+- `Lint` (library)
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Lint
+
+- `Lint` (enum)
+- `Lint.Brand` (enum)
+- `Lint.Configuration` (struct)
+- `Lint.Configuration.Error` (enum)
+- `Lint.Configuration.Rules` (struct)
+- `Lint.Configuration.Rules.Effective` (struct)
+- `Lint.Driver` (enum)
+- `Lint.Driver.Dispatch` (enum)
+- `Lint.Driver.Dispatch.Prebuilt` (enum)
+- `Lint.Driver.Dispatch.Prebuilt.Error` (enum)
+- `Lint.Driver.Error` (enum)
+- `Lint.Driver.Manifest` (enum)
+- `Lint.Driver.Nested` (enum)
+- `Lint.Driver.Nested.Error` (enum)
+- `Lint.File` (enum)
+- `Lint.File.Single` (enum)
+- `Lint.File.Single.Channel` (struct)
+- `Lint.File.Single.Channel.Error` (enum)
+- `Lint.File.Single.Classification` (enum)
+- `Lint.File.Single.Classifier` (enum)
+- `Lint.File.Single.Detection` (enum)
+- `Lint.File.Single.Error` (enum)
+- `Lint.File.Single.Eval` (enum)
+- `Lint.File.Single.Extractor` (enum)
+- `Lint.File.Single.Runner` (enum)
+- `Lint.File.Single.State` (enum)
+- `Lint.File.Single.State.Error` (enum)
+- `Lint.Filter` (struct)
+- `Lint.Filter.Prefix` (typealias)
+- `Lint.Finding` (struct)
+- `Lint.License` (enum)
+- `Lint.License.Header` (struct)
+- `Lint.License.Header.Recognition` (enum)
+- `Lint.License.Header.Refusal` (enum)
+- `Lint.Manifest` (struct)
+- `Lint.Manifest.Coder` (struct)
+- `Lint.Manifest.Rules` (struct)
+- `Lint.Reporter` (enum)
+- `Lint.Rule` (struct)
+- `Lint.Rule.Bundle` (enum)
+- `Lint.Rule.Bundle.Baked` (struct)
+- `Lint.Rule.Bundle.Baked.Channel` (enum)
+- `Lint.Rule.Bundle.Baked.Channel.Error` (enum)
+- `Lint.Rule.Configuration` (struct)
+- `Lint.Rule.Configuration.Mode` (enum)
+- `Lint.Rule.Control` (struct)
+- `Lint.Rule.Control.Expectation` (enum)
+- `Lint.Rule.Control.ID` (typealias)
+- `Lint.Rule.Coverage` (enum)
+- `Lint.Rule.ID` (typealias)
+- `Lint.Rule.Observation` (struct)
+- `Lint.Rule.Observation.Applicability` (enum)
+- `Lint.Rule.Outcome` (struct)
+- `Lint.Rule.Outcome.Tally` (struct)
+- `Lint.Rule.Reason` (enum)
+- `Lint.Rule.Repair` (enum)
+- `Lint.Rule.Repair.Edit` (enum)
+- `Lint.Rule.Repair.Proposal` (enum)
+- `Lint.Rule.Severity` (struct)
+- `Lint.Rule.Suppression` (struct)
+- `Lint.Rule.Suppression.Directive` (enum)
+- `Lint.Run` (enum)
+- `Lint.Run.Capture` (enum)
+- `Lint.Run.Control` (enum)
+- `Lint.Run.Control.Evidence` (struct)
+- `Lint.Run.Error` (enum)
+- `Lint.Run.Observation` (struct)
+- `Lint.Run.Outcome` (struct)
+- `Lint.Run.Policy` (enum)
+- `Lint.Run.Policy.Channel` (enum)
+- `Lint.Run.Policy.Channel.Error` (enum)
+- `Lint.Run.Repair` (enum)
+- `Lint.Run.Repair.Proposal` (struct)
+- `Lint.Run.Summary` (struct)
+- `Lint.Scope` (enum)
+- `Lint.Scope.Declaration` (enum)
+- `Lint.Scope.Target` (enum)
+- `Lint.Source` (enum)
+- `Lint.Source.Index` (struct)
+- `Lint.Source.Index.Import` (struct)
+- `Lint.Source.Index.Import.Clause` (struct)
+- `Lint.Source.Index.Kind` (enum)
+- `Lint.Source.Index.License` (enum)
+- `Lint.Source.Name` (struct)
+- `Lint.Source.Parsed` (struct)
+- `Lint.Source.Path` (typealias)
+- `Lint.Source.Walker` (enum)
+- `Lint.Suppression` (struct)
+- `Lint.Suppression.Entry` (struct)
+- `Lint.Syntax` (enum)
+- `Lint.Syntax.Conditional` (enum)
+- `Lint.Syntax.Identifier` (enum)
+- `Lint.Syntax.Scope` (enum)
+- `Lint.Visibility` (enum)
