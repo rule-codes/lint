@@ -42,7 +42,7 @@
             #expect(Self.rule.controls.map(\.id.underlying).first == "one letter constant")
             #expect(Self.rule.controls.count == Self.definition.examples.count)
             for control in Self.rule.controls {
-                let observation = Self.observe(control.source, at: control.path.underlying)
+                let observation = Self.observe(control.source, at: control.path.portable)
                 #expect(observation.findings.count == control.expectation.count, "\(control.id)")
                 #expect(observation.applicability == control.applicability, "\(control.id)")
             }

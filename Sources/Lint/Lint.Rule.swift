@@ -145,8 +145,8 @@ extension Lint.Rule {
                 )
             },
             repair: { (source: borrowing Lint.Source.Parsed) in
-                var edits: [Lint.Rule.Repair.Edit<Lint.Source.Path, Swift::String>] = []
-                var touched: Swift::Set<Lint.Source.Path> = []
+                var edits: [Lint.Rule.Repair.Edit<Path::Path, Swift::String>] = []
+                var touched: Swift::Set<Path::Path> = []
                 for rule in rules {
                     switch rule.repair(source) {
                     case .unchanged:
@@ -157,7 +157,7 @@ extension Lint.Rule {
 
                     case .edits(let childEdits):
                         let paths = Swift::Set(childEdits.flatMap(\.paths))
-                        if let shared = paths.intersection(touched).map(\.underlying).sorted().first {
+                        if let shared = paths.intersection(touched).map(\.portable).sorted().first {
                             return .refused(.ambiguousRepair(shared))
                         }
                         touched.formUnion(paths)

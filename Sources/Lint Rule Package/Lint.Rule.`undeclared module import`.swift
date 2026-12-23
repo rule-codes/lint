@@ -12,7 +12,7 @@
             collector.walk(source.tree)
             let nested: Swift::Set<Swift::String> = Swift::Set(
                 source.index.imports.keys.compactMap { path -> Swift::String? in
-                    let components = path.underlying.split(separator: "/")
+                    let components = path.portable.split(separator: "/")
                     guard components.count > 1, components.last.map({ manifestIsManifestFilename(Swift::String($0)) }) == true
                     else { return nil }
                     return components.dropLast().joined(separator: "/") + "/"
@@ -24,8 +24,8 @@
             for root: Lint.Filter.Prefix in ["Sources", "Tests"] {
                 for (path, entry) in source.index.imports(under: root) {
                     guard !manifestIsNested(path, in: nested) else { continue }
-                    guard !path.underlying.hasPrefix("Tests/Allocations/") else { continue }
-                    guard !path.underlying.split(separator: "/").contains(where: { $0 == "Fixtures" || $0 == "fixtures" })
+                    guard !path.portable.hasPrefix("Tests/Allocations/") else { continue }
+                    guard !path.portable.split(separator: "/").contains(where: { $0 == "Fixtures" || $0 == "fixtures" })
                     else { continue }
                     let module = Swift::String(entry.module.prefix { $0 != "." })
                     guard !module.hasPrefix("_"), module.contains("_"),
@@ -36,7 +36,7 @@
                         Lint.Rule.Site(
                             at: anchor,
                             case: "undeclared",
-                            ["path": path.underlying, "line": "\(entry.line)", "module": module]
+                            ["path": path.portable, "line": "\(entry.line)", "module": module]
                         )
                     )
                 }
@@ -45,10 +45,10 @@
         }
     }
 
-    private func manifestIsNested(_ path: Lint.Source.Path, in nested: Swift::Set<Swift::String>) -> Swift::Bool {
+    private func manifestIsNested(_ path: Path::Path, in nested: Swift::Set<Swift::String>) -> Swift::Bool {
         guard !nested.isEmpty else { return false }
         var prefix = ""
-        for component in path.underlying.split(separator: "/", omittingEmptySubsequences: false).dropLast() {
+        for component in path.portable.split(separator: "/", omittingEmptySubsequences: false).dropLast() {
             prefix += component + "/"
             if nested.contains(prefix) { return true }
         }

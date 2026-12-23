@@ -15,7 +15,7 @@ extension Guidance.Condition<Lint.Place> {
     }
 
     public static func path(containing word: Swift::String) -> Self {
-        .holds(Guidance.Fact("a path with \(word)", test: Predicate { $0.path.underlying.contains(word) }))
+        .holds(Guidance.Fact("a path with \(word)", test: Predicate { $0.path.portable.contains(word) }))
     }
 
     public static func imports(

@@ -81,7 +81,7 @@
                 ("Sources/A/A.swift", "Other_Module"),
                 ("Tests/Package@swift-6.3.swift", "PackageDescription"),
                 ("Tests/Sources/B.swift", "Nested_Module"),
-            ] as [(Lint.Source.Path, Swift::String)] {
+            ] as [(Path::Path, Swift::String)] {
                 index.imports[path] = [.init(module: module, clauses: [], line: 1)]
             }
             let source = Lint.Source.parsed(from: "import PackageDescription", file: "Package.swift", index: index)

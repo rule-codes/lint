@@ -16,7 +16,7 @@ extension Lint.Source {
 
         public var license: License
 
-        public var imports: [Lint.Source.Path: [Import]]
+        public var imports: [Path::Path: [Import]]
 
         public var documents: Swift::Set<Swift::String>
 
@@ -50,7 +50,7 @@ extension Lint.Source {
             requirements: [Swift::String: Swift::Set<Swift::String>] = [:],
             refinements: [Swift::String: Swift::Set<Swift::String>] = [:],
             license: License = .unread,
-            imports: [Lint.Source.Path: [Import]] = [:],
+            imports: [Path::Path: [Import]] = [:],
             documents: Swift::Set<Swift::String> = [],
             packages: Swift::Set<Swift::String> = [],
             manifest: Swift::String? = nil,
@@ -93,7 +93,7 @@ extension Lint.Source.Index {
         return collector.index
     }
 
-    public static func collect(from tree: SourceFileSyntax, path: Lint.Source.Path) -> Self {
+    public static func collect(from tree: SourceFileSyntax, path: Path::Path) -> Self {
         var index = collect(from: tree)
         let collector = Lint.Source.ImportCollector(tree: tree)
         collector.walk(tree)
@@ -101,9 +101,9 @@ extension Lint.Source.Index {
         return index
     }
 
-    public func imports(under directory: Lint.Filter.Prefix) -> [(path: Lint.Source.Path, import: Import)] {
+    public func imports(under directory: Lint.Filter.Prefix) -> [(path: Path::Path, import: Import)] {
         let prefix = directory.underlying.isEmpty ? "" : directory.underlying + "/"
-        return imports.filter { $0.key.underlying.hasPrefix(prefix) }.sorted { $0.key.underlying < $1.key.underlying }.flatMap { path, imports in
+        return imports.filter { $0.key.portable.hasPrefix(prefix) }.sorted { $0.key.portable < $1.key.portable }.flatMap { path, imports in
             imports.map { (path, $0) }
         }
     }

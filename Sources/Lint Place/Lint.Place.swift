@@ -1,14 +1,14 @@
-public import Tagged
+public import Path
 
 extension Lint {
     public struct Place: Hashable, Sendable {
-        public let path: Lint.Source.Path
+        public let path: Path::Path
         public let imports: Swift::Set<Swift::String>
         public let repository: Repository?
         public let surroundings: Surroundings
 
         public init(
-            _ path: Lint.Source.Path,
+            _ path: Path::Path,
             imports: Swift::Set<Swift::String> = [],
             in repository: Repository? = nil,
             beside surroundings: Surroundings = Surroundings()
@@ -23,7 +23,7 @@ extension Lint {
 
 extension Lint.Place {
     var directories: Swift::ArraySlice<Swift::Substring> {
-        path.underlying.split(separator: "/", omittingEmptySubsequences: true).dropLast()
+        path.portable.split(separator: "/", omittingEmptySubsequences: true).dropLast()
     }
 
     public var target: Swift::String? {

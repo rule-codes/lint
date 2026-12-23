@@ -181,7 +181,7 @@ extension `Lint.Run Tests`.Test.Integration {
             paths: [root],
             capturing: .all,
             configuration: configuration,
-            including: { !$0.underlying.hasPrefix("Sources/B/") }
+            including: { !$0.portable.hasPrefix("Sources/B/") }
         )
         #expect(outcome.findings.count == 1)
         #expect(outcome.files.count == 1)
