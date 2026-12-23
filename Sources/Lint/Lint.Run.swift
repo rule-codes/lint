@@ -252,19 +252,7 @@ extension Lint.Run {
         }
         for root in paths {
             for sourcePath in Lint.Source.Walker.paths(under: root) {
-                let filePath: File.Path
-                if sourcePath.portable.isEmpty {
-                    filePath = root
-                } else {
-                    let relative: File.Path
-                    do throws(File.Path.Error) {
-                        relative = try File.Path(sourcePath.portable)
-                    } catch {
-                        continue
-                    }
-                    filePath = root.appending(relative)
-                }
-                let file = File(filePath)
+                let file = File(Self.resolve(root: root, relativePath: sourcePath))
                 let bytes: [Byte]
                 do throws(Either<File.System.Read.Full.Error, Never>) {
                     bytes = try file.read.full { (span: Swift.Span<Byte>) in

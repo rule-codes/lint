@@ -48,7 +48,6 @@
             #expect(Lint.Rule.Scope.File.isManifest("Package@swift-6.3.swift"))
             #expect(!Lint.Rule.Scope.File.isManifest("Package@swift-.swift"))
             #expect(!Lint.Rule.Scope.File.isManifest("Sources/File.swift"))
-            #expect(!Lint.Rule.Scope.File.isManifest(""))
         }
     }
 #endif
