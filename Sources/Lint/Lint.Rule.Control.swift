@@ -50,6 +50,7 @@ extension Lint.Rule.Control {
         index.license = license
         index.documents = documents
         index.packages = packages
+        index.manifest = files["Package.swift"]
         return index
     }
 }
