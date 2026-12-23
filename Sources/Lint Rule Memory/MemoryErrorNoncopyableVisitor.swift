@@ -6,10 +6,15 @@ import Lint_Place
 
     internal final class MemoryErrorNoncopyableVisitor: SyntaxVisitor {
         let errorConditions: [Swift::String: [GenericWhereClauseSyntax?]]
+        let copyableConditions: [Swift::String: GenericWhereClauseSyntax]
         var matches: [Lint.Rule.Site] = []
 
-        init(errorConditions: [Swift::String: [GenericWhereClauseSyntax?]]) {
+        init(
+            errorConditions: [Swift::String: [GenericWhereClauseSyntax?]],
+            copyableConditions: [Swift::String: GenericWhereClauseSyntax]
+        ) {
             self.errorConditions = errorConditions
+            self.copyableConditions = copyableConditions
             super.init(viewMode: .sourceAccurate)
         }
 
@@ -27,7 +32,19 @@ import Lint_Place
             let parameters = noncopyableParameters(genericParameters)
             return conditions.contains { condition in
                 guard let condition, !parameters.isEmpty else { return true }
-                return !parameters.allSatisfy { constrainsCopyable(condition, parameter: $0) }
+                return !parameters.allSatisfy { parameter in
+                    constrainsCopyable(condition, parameter: parameter)
+                        || copyableConditions[name.text].map { leavesNoncopyable($0, parameter: parameter) } == true
+                }
+            }
+        }
+
+        private func leavesNoncopyable(_ clause: GenericWhereClauseSyntax, parameter: Swift::String) -> Bool {
+            clause.requirements.contains { requirement in
+                guard let conformance = requirement.requirement.as(ConformanceRequirementSyntax.self),
+                    packElement(conformance.leftType) == parameter
+                else { return false }
+                return suppresses(conformance.rightType, "Copyable")
             }
         }
 
