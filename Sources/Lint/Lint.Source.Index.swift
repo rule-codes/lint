@@ -34,6 +34,12 @@ extension Lint.Source {
 
         public var generics: [Swift::String: [Swift::String]]
 
+        public var parameters: [Swift::String: Swift::Set<Swift::String>]
+
+        public var classes: [Swift::String: Swift::Set<Swift::String>]
+
+        public var overrides: [Swift::String: Swift::Set<Swift::String>]
+
         public var environment = Environment()
 
         @inlinable
@@ -52,7 +58,10 @@ extension Lint.Source {
             roots: Swift::Set<Swift::String> = [],
             members: [Swift::String: Swift::Set<Swift::String>] = [:],
             kinds: [Swift::String: Swift::Set<Kind>] = [:],
-            generics: [Swift::String: [Swift::String]] = [:]
+            generics: [Swift::String: [Swift::String]] = [:],
+            parameters: [Swift::String: Swift::Set<Swift::String>] = [:],
+            classes: [Swift::String: Swift::Set<Swift::String>] = [:],
+            overrides: [Swift::String: Swift::Set<Swift::String>] = [:]
         ) {
             self.valueGenerics = valueGenerics
             self.associatedTypes = associatedTypes
@@ -69,6 +78,9 @@ extension Lint.Source {
             self.members = members
             self.kinds = kinds
             self.generics = generics
+            self.parameters = parameters
+            self.classes = classes
+            self.overrides = overrides
         }
     }
 }
@@ -112,6 +124,9 @@ extension Lint.Source.Index {
         members.merge(other.members) { $0.union($1) }
         kinds.merge(other.kinds) { $0.union($1) }
         generics.merge(other.generics) { $0.isEmpty ? $1 : $0 }
+        parameters.merge(other.parameters) { $0.union($1) }
+        classes.merge(other.classes) { $0.union($1) }
+        overrides.merge(other.overrides) { $0.union($1) }
         environment.merge(other.environment)
     }
 
