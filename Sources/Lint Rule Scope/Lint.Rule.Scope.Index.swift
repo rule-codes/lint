@@ -1,3 +1,5 @@
+public import Lint_Place
+
 #if Rule
     internal import File_System
     public import Lint

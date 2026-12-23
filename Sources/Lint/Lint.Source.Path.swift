@@ -1,4 +1,5 @@
 public import File_System
+public import Lint_Place
 
 extension Lint.Source.Path {
 

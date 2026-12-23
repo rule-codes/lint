@@ -1,3 +1,5 @@
+public import Lint_Place
+
 #if Reporter
     import JSON
     public import Lint

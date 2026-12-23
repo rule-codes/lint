@@ -1,5 +1,6 @@
 import Cardinal
 import Lint
+import Lint_Place
 import Testing
 
 @Suite struct `Lint.Run.Control.Evidence Tests` {

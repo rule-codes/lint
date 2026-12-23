@@ -1,4 +1,5 @@
 internal import Environment
+public import Lint_Place
 
 extension Lint.Run.Policy {
 

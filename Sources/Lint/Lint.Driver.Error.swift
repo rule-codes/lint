@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Driver {
 
     public enum Error: Swift.Error, Equatable, Sendable {

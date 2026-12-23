@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Manifest {
 
     public struct Rules: Sendable, Hashable {

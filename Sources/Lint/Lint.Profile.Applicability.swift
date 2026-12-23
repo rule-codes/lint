@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Profile {
     public struct Applicability: Hashable, Sendable {
         public let rule: Lint.Rule.ID

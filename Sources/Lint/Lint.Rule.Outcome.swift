@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Rule {
 
     @frozen public struct Outcome: Sendable, Equatable {

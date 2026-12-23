@@ -1,4 +1,5 @@
 public import Cardinal
+public import Lint_Place
 
 extension Lint.Rule.Outcome {
 

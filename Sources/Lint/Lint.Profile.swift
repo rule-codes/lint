@@ -1,5 +1,6 @@
 public import File_System
 internal import JSON
+public import Lint_Place
 
 extension Lint {
     public struct Profile: Sendable {

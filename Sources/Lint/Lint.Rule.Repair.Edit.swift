@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Rule.Repair {
 
     public enum Edit<Path, Contents> {

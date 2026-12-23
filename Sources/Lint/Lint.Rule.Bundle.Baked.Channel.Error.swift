@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Rule.Bundle.Baked.Channel {
 
     public enum Error: Swift.Error, Swift.Equatable {

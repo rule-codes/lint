@@ -1,6 +1,7 @@
 import File_System
 import Foundation
 import Lint
+import Lint_Place
 import Testing
 
 extension `Lint.Suppression Tests`.Test.`Engine Integration` {

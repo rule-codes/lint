@@ -1,3 +1,5 @@
+import Lint_Place
+
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
     import Lint

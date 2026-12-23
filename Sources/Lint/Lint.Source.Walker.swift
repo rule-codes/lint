@@ -1,5 +1,6 @@
 public import File_System
 public import Glob
+public import Lint_Place
 internal import SwiftParser
 internal import SwiftSyntax
 

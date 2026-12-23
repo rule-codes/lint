@@ -1,3 +1,4 @@
+public import Lint_Place
 internal import SwiftSyntax
 
 extension Lint.Source.Index {
