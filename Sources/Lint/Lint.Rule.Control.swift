@@ -63,7 +63,7 @@ extension Lint.Rule.Control {
     init(_ example: Guidance.Rule<Lint.Place>.Example, of rule: Swift::String) {
         let expectation: Expectation =
             switch example.outcome {
-            case .breach(let count): .findings(count)
+            case .breach(let count): .findings(Int(bitPattern: count))
             case .passes, .outside, .missed: .clean
             }
         self.init(

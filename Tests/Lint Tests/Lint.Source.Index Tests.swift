@@ -317,3 +317,44 @@ extension `Lint.Source.Index Tests`.Test.Unit {
         #expect(index.environment.holds["Database"] == ["Worker"])
     }
 }
+
+extension `Lint.Source.Index Tests`.Test.Unit {
+    static func member(_ source: Swift::String) -> DeclSyntax {
+        Parser.parse(source: source).statements.compactMap { $0.item.as(DeclSyntax.self) }[0]
+    }
+
+    @Test
+    func `an override of an indirect subclass in another file overrides the member`() {
+        let index = Lint.Source.Index.of(
+            "class Base<Value> { func receive(subscription: Int) {} }",
+            "class Middle<Value>: Base<Value> {}",
+            "extension Outer { final class Leaf: Middle<Int> { override func receive(subscription: Int) {} } }"
+        )
+        let member = Self.member("func receive(subscription: Int) {}")
+        #expect(index.overrides(member, of: "Base"))
+        #expect(!index.overrides(Self.member("func receive(_ value: Int) {}"), of: "Base"))
+        #expect(!index.overrides(member, of: "Other"))
+    }
+
+    @Test
+    func `an override under a class of the same name elsewhere does not count`() {
+        let index = Lint.Source.Index.of(
+            "enum A { class Base { func run() {} } }",
+            "enum B { class Base {}; class Leaf: Base { override func run() {} } }"
+        )
+        #expect(!index.overrides(Self.member("func run() {}"), of: "A.Base"))
+        #expect(index.overrides(Self.member("func run() {}"), of: "B.Base"))
+    }
+
+    @Test
+    func `a generic parameter is one of an enclosing type only`() {
+        let index = Lint.Source.Index.of(
+            "extension Publishers { struct MapError<Upstream, Failure> {} }",
+            "extension Publishers.MapError { struct Inner<Downstream> {} }"
+        )
+        #expect(index.isGenericParameter("Failure", enclosing: "Publishers.MapError.Inner"))
+        #expect(!index.isGenericParameter("Downstream", enclosing: "Publishers.MapError.Inner"))
+        #expect(!index.isGenericParameter("Input", enclosing: "Publishers.MapError.Inner"))
+        #expect(!index.isGenericParameter("Failure", enclosing: "Publishers.MapError"))
+    }
+}
