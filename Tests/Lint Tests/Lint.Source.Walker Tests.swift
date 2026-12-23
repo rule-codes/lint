@@ -1,4 +1,5 @@
 import File_System
+import Lint_Place
 import Testing
 
 @testable import Lint
@@ -66,7 +67,7 @@ extension `Lint.Source.Walker Tests`.Test.Unit {
     @Test
     func `paths(under:) preserves production Package files and skips package subtrees`() throws(Path::Path.Error) {
         let root = try `Lint.Source.Walker Tests`.Test.fixtureRoot()
-        let paths = Lint.Source.Walker.paths(under: root).map(\.underlying)
+        let paths = Lint.Source.Walker.paths(under: root).map(\.portable)
         #expect(
             paths == [
                 "Package.swift",
@@ -90,7 +91,7 @@ extension `Lint.Source.Walker Tests`.Test.Unit {
         let directory: File.Path = "Sources/Outer/Outer.docc"
         let root = fixture.appending(directory)
 
-        #expect(Lint.Source.Walker.paths(under: root).map(\.underlying) == ["Example.swift"])
+        #expect(Lint.Source.Walker.paths(under: root).map(\.portable) == ["Example.swift"])
     }
 }
 

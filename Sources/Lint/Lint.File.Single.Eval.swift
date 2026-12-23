@@ -2,6 +2,7 @@ internal import Environment
 internal import File_System
 internal import Git
 internal import IETF_RFC_3986
+public import Lint_Place
 internal import Manifest
 internal import Manifest_Executable
 internal import Manifest_Resolver

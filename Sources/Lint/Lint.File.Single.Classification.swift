@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.File.Single {
 
     public enum Classification: Swift.Sendable, Swift.Equatable {

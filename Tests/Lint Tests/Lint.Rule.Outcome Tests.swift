@@ -1,4 +1,5 @@
 import Lint
+import Lint_Place
 import Testing
 
 @Suite struct `Lint.Rule.Outcome Tests` {

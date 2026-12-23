@@ -1,4 +1,5 @@
 internal import Cardinal
+public import Lint_Place
 public import SwiftSyntax
 internal import Text
 
@@ -8,7 +9,7 @@ extension Lint.Source {
 
         public let file: Source.File
 
-        public let path: Lint.Source.Path
+        public let path: Path::Path
 
         public let tree: SourceFileSyntax
 
@@ -23,7 +24,7 @@ extension Lint.Source {
         @inlinable
         public init(
             file: Source.File,
-            path: Lint.Source.Path,
+            path: Path::Path,
             tree: SourceFileSyntax,
             converter: SourceLocationConverter,
             types: Swift::Set<Swift::String> = [],
@@ -36,7 +37,7 @@ extension Lint.Source {
             self.types = types
             self.index = index
             self.place = Lint.Place(
-                path.underlying,
+                path,
                 imports: Lint.Source.imports(in: tree.statements),
                 in: index.repository,
                 beside: Lint.Place.Surroundings(

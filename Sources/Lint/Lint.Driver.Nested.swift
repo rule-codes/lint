@@ -1,4 +1,5 @@
 internal import File_System
+public import Lint_Place
 internal import Process
 
 extension Lint.Driver {

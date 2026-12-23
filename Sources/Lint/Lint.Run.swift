@@ -1,4 +1,5 @@
 public import File_System
+public import Lint_Place
 import SwiftParser
 import SwiftSyntax
 
@@ -21,7 +22,7 @@ extension Lint.Run {
         paths: [File.Path],
         capturing capture: Capture,
         configuration: Lint.Configuration,
-        including: (Lint.Source.Path) -> Swift.Bool = { _ in true }
+        including: (Path::Path) -> Swift.Bool = { _ in true }
     ) throws(Error) -> Outcome {
 
         let effective = configuration.rules.effective.entries
@@ -32,12 +33,17 @@ extension Lint.Run {
         var observations: [Observation] = []
         var repairs: [Repair.Proposal] = []
         var elsewhere: Swift.Set<Swift.String> = []
+        var unlinted: Swift.Set<File.Path> = []
         let controls = try Self.controls(for: effective)
 
         let (types, index) = Self.packageFacts(under: paths)
         for root in paths {
             let sourcePaths = Lint.Source.Walker.paths(under: root)
-            for sourcePath in sourcePaths where including(sourcePath) {
+            for sourcePath in sourcePaths {
+                guard including(sourcePath) else {
+                    unlinted.insert(Self.resolve(root: root, relativePath: sourcePath))
+                    continue
+                }
                 let parsed = try parsedSource(
                     root: root,
                     relativePath: sourcePath,
@@ -45,8 +51,11 @@ extension Lint.Run {
                     types: types,
                     index: index
                 )
-                if Lint.Source.Walker.isGenerated(parsed.tree) { continue }
-                let filePath = try Self.resolve(root: root, relativePath: sourcePath)
+                if Lint.Source.Walker.isGenerated(parsed.tree) {
+                    unlinted.insert(parsed.file.name.path)
+                    continue
+                }
+                let filePath = Self.resolve(root: root, relativePath: sourcePath)
                 files.append(filePath)
                 let suppression = Lint.Suppression.scan(
                     tree: parsed.tree,
@@ -104,9 +113,12 @@ extension Lint.Run {
             }
         }
         Self.attribute(elsewhere, observations: &observations, repairs: &repairs)
+        let reported = { (finding: Lint.Finding) -> Swift.Bool in
+            finding.record.location.file.path.map { !unlinted.contains($0) } ?? true
+        }
         return Outcome(
-            findings: findings,
-            suppressed: suppressed,
+            findings: findings.filter(reported),
+            suppressed: suppressed.filter(reported),
             files: files,
             rules: effective.map(\.rule.id),
             observations: observations,
@@ -139,14 +151,8 @@ extension Lint.Run {
                 }
                 var manager = Source.Manager()
                 let bytes = [Byte](utf8: control.source)
-                let path = control.path.underlying
-                let filePath: File.Path
-                do throws(File.Path.Error) {
-                    filePath = try File.Path(path)
-                } catch {
-                    throw .invalidControlCatalog("control '\(control.id.underlying)' has an invalid path: \(error)")
-                }
-                let fileID = manager.register(fileID: path, filePath: filePath, content: bytes)
+                let path = control.path.portable
+                let fileID = manager.register(fileID: path, filePath: control.path, content: bytes)
                 let file = manager.file(for: fileID)
                 let tree = Parser.parse(source: control.source)
                 let converter = SourceLocationConverter(fileName: path, tree: tree)
@@ -185,42 +191,19 @@ extension Lint.Run {
         return evidence
     }
 
-    fileprivate static func resolve(
-        root: File.Path,
-        relativePath: Lint.Source.Path
-    ) throws(Error) -> File.Path {
-        guard !relativePath.underlying.isEmpty else { return root }
-        do throws(Path::Path.Error) {
-            return root.appending(try File.Path(relativePath.underlying))
-        } catch {
-            throw .fileNotReadable(path: root)
-        }
+    fileprivate static func resolve(root: File.Path, relativePath: Path::Path) -> File.Path {
+        root.components.last?.extension?.string == "swift" ? root : root.appending(relativePath)
     }
 
     fileprivate static func parsedSource(
         root: File.Path,
-        relativePath: Lint.Source.Path,
+        relativePath: Path::Path,
         manager: inout Source.Manager,
         types: Swift.Set<Swift.String>,
         index: Lint.Source.Index = .init()
     ) throws(Error) -> Lint.Source.Parsed {
-        let absoluteString: Swift.String
-        let filePath: File.Path
-        if relativePath.underlying.isEmpty {
-            absoluteString = root.description
-            filePath = root
-        } else {
-
-            let relative: File.Path
-            do throws(Path::Path.Error) {
-                relative = try File.Path(relativePath.underlying)
-            } catch {
-
-                throw .fileNotReadable(path: root)
-            }
-            filePath = root.appending(relative)
-            absoluteString = filePath.description
-        }
+        let filePath: File.Path = Self.resolve(root: root, relativePath: relativePath)
+        let absoluteString = filePath.description
         let file = File(filePath)
         let bytes: [Byte]
         do throws(Either<File.System.Read.Full.Error, Never>) {
@@ -281,19 +264,7 @@ extension Lint.Run {
         }
         for root in paths {
             for sourcePath in Lint.Source.Walker.paths(under: root) {
-                let filePath: File.Path
-                if sourcePath.underlying.isEmpty {
-                    filePath = root
-                } else {
-                    let relative: File.Path
-                    do throws(File.Path.Error) {
-                        relative = try File.Path(sourcePath.underlying)
-                    } catch {
-                        continue
-                    }
-                    filePath = root.appending(relative)
-                }
-                let file = File(filePath)
+                let file = File(Self.resolve(root: root, relativePath: sourcePath))
                 let bytes: [Byte]
                 do throws(Either<File.System.Read.Full.Error, Never>) {
                     bytes = try file.read.full { (span: Swift.Span<Byte>) in

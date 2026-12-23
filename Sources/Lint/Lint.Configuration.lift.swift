@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Configuration {
 
     public static func lift(

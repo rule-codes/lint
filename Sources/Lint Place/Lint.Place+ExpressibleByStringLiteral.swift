@@ -1,5 +1,5 @@
 extension Lint.Place: ExpressibleByStringLiteral {
     public init(stringLiteral path: Swift::String) {
-        self.init(path)
+        self.init(Path::Path(stringLiteral: path))
     }
 }

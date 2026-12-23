@@ -1,3 +1,5 @@
+public import Lint_Place
+
 #if Rule
     internal import Byte
     public import File_System
@@ -86,8 +88,8 @@
 
     extension Lint.Rule.Scope.File {
 
-        public static func isManifest(_ path: Lint.Source.Path) -> Swift::Bool {
-            guard let name = path.underlying.split(separator: "/", omittingEmptySubsequences: true).last else { return false }
+        public static func isManifest(_ path: Path::Path) -> Swift::Bool {
+            guard let name = path.portable.split(separator: "/", omittingEmptySubsequences: true).last else { return false }
             if name == "Package.swift" { return true }
             let prefix = "Package@swift-"
             let suffix = ".swift"
@@ -95,7 +97,7 @@
         }
 
         public static func root(of source: borrowing Lint.Source.Parsed) -> Swift::String? {
-            let relative = source.path.underlying
+            let relative = source.path.portable
             let absolute = Swift::String(source.file.name.id.map { $0 == "\\" ? "/" : $0 })
             guard !relative.isEmpty, isAbsolute(absolute), absolute.hasSuffix("/" + relative) else {
                 return nil

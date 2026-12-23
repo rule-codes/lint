@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Rule.Control {
     public enum Expectation: Hashable, Sendable {
         case clean

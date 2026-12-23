@@ -1,3 +1,5 @@
+import Lint_Place
+
 #if Reporter
     import File_System
     import JSON

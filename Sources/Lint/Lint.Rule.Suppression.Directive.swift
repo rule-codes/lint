@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Rule.Suppression {
 
     public enum Directive: Sendable, Equatable {

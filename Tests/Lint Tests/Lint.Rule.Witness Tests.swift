@@ -1,5 +1,6 @@
 import Byte
 import Lint
+import Lint_Place
 import SwiftParser
 import SwiftSyntax
 import Testing
@@ -37,7 +38,7 @@ extension `Lint.Rule Tests`.Test.Unit {
 
     private func parsedSource(
         _ text: Swift::String,
-        path: Lint.Source.Path = "Sources/Test/Test.swift"
+        path: Path::Path = "Sources/Test/Test.swift"
     ) -> Lint.Source.Parsed {
         let tree = Parser.parse(source: text)
         let converter = SourceLocationConverter(fileName: "Test.swift", tree: tree)

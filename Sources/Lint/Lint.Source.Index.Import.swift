@@ -1,3 +1,4 @@
+public import Lint_Place
 public import Text
 
 extension Lint.Source.Index {

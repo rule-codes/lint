@@ -1,3 +1,5 @@
+import Lint_Place
+
 #if Rule
     internal import Lint
     internal import SwiftParser
@@ -15,7 +17,7 @@
             filename == "Package.swift"
                 || (filename.hasPrefix("Package@swift-") && filename.hasSuffix(".swift"))
         else { return false }
-        guard source.path.underlying.split(separator: "/").filter({ $0 != "." }).count > 1 else { return true }
+        guard source.path.portable.split(separator: "/").filter({ $0 != "." }).count > 1 else { return true }
         return manifestRecognizes(source.tree.description)
     }
 

@@ -1,3 +1,5 @@
+import Lint_Place
+
 #if !os(Windows)
     import Environment
     import File_System

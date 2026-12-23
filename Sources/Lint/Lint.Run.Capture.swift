@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Run {
 
     public enum Capture: Swift.String, Sendable, Hashable, CaseIterable {

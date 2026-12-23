@@ -1,3 +1,5 @@
+public import Lint_Place
+
 #if Rule
     internal import File_System_Test_Support
     public import Lint_Rule
@@ -44,7 +46,7 @@
             Lint.Source.parsed(
                 from: files[relative] ?? "",
                 file: Lint.Source.Name(root + "/" + relative),
-                path: Lint.Source.Path(relative)
+                path: Path::Path(stringLiteral: relative)
             )
         }
     }

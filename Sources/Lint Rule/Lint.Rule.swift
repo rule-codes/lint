@@ -1,3 +1,5 @@
+public import Lint_Place
+
 #if Rule
     public import Lint
     internal import SwiftParser
@@ -9,7 +11,7 @@
                 let tree = Parser.parse(source: control.source)
                 let parsed = Lint.Source.parsed(
                     tree,
-                    file: Lint.Source.Name(control.path.underlying),
+                    file: Lint.Source.Name(control.path.portable),
                     path: control.path,
                     types: Lint.Brand.types(in: tree),
                     index: control.index(tree: tree) { Parser.parse(source: $0) }
