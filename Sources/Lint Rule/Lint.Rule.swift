@@ -1,5 +1,4 @@
 #if Rule
-    internal import Cardinal
     public import Lint
     internal import SwiftParser
 
@@ -18,8 +17,8 @@
                 let observation = observe(parsed, .warning)
                 return Outcome(
                     control: control.id.underlying,
-                    expected: Outcome.Tally(count: Cardinal(UInt(control.expectation.count)), applicability: control.applicability),
-                    actual: Outcome.Tally(count: Cardinal(UInt(observation.findings.count)), applicability: observation.applicability)
+                    expected: Outcome.Tally(findings: control.expectation.count, applicability: control.applicability),
+                    actual: Outcome.Tally(findings: observation.findings.count, applicability: observation.applicability)
                 )
             }
         }

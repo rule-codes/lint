@@ -1,5 +1,4 @@
 #if Rule
-    internal import Cardinal
     public import Lint_Rule
 
     extension Lint.Rule {
@@ -15,11 +14,8 @@
                 outcomes.append(
                     Outcome(
                         control: "\(id.underlying) \(example.name)",
-                        expected: .init(
-                            count: Cardinal(UInt(count)),
-                            applicability: example.outcome == .outside ? .inapplicable : .applicable
-                        ),
-                        actual: .init(count: Cardinal(UInt(observation.findings.count)), applicability: observation.applicability)
+                        expected: .init(findings: count, applicability: example.outcome == .outside ? .inapplicable : .applicable),
+                        actual: .init(findings: observation.findings.count, applicability: observation.applicability)
                     )
                 )
             }

@@ -136,7 +136,7 @@ extension Lint.Scope.Declaration {
         return nil
     }
 
-    fileprivate static func signature(_ clause: FunctionParameterClauseSyntax) -> Swift::String {
+    internal static func signature(_ clause: FunctionParameterClauseSyntax) -> Swift::String {
         var labels = ""
         for parameter in clause.parameters {
             labels += unescaped(parameter.firstName.text) + ":"

@@ -109,11 +109,16 @@
                 check: .detector(sees: "the licence file", repair: .cheap),
                 examples: [.breach("without a licence", at: place, "let package = 1")]
             )
-            let rule = Lint.Rule(definition, suppression: .next, repair: { _ in .unchanged }) { source in
-                source.place.surroundings.license == .absent && !source.index.imports.isEmpty
-                    && source.place.surroundings.documents == ["README.md"]
-                    ? [Lint.Rule.Site(source.tree)] : []
-            }
+            let rule = Lint.Rule(
+                definition,
+                suppression: .next,
+                repair: { _ in .unchanged },
+                sites: { source in
+                    source.place.surroundings.license == .absent && !source.index.imports.isEmpty
+                        && source.place.surroundings.documents == ["README.md"]
+                        ? [Lint.Rule.Site(source.tree)] : []
+                }
+            )
             for outcome in rule.outcomes() { #expect(outcome.holds, "\(outcome)") }
             #expect(rule.suppression == .next)
             #expect(rule.repair(Lint.Source.parsed(from: "let a = 1", file: Lint.Source.Name("Package.swift"))) == .unchanged)

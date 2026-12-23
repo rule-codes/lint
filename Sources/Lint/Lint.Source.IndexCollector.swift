@@ -30,6 +30,9 @@ extension Lint.Source {
         ) {
             let qualified = qualifiedName(name.text, node)
             recordDeclaration(kind, qualified: qualified, name: name.text, generics: generics)
+            index.parameters[qualified, default: []].formUnion(
+                generics?.parameters.map { Lint.Syntax.Identifier.unescaped($0.name.text) } ?? []
+            )
             if qualified == name.text {
                 index.roots.insert(Lint.Syntax.Identifier.unescaped(name.text))
             }
@@ -74,7 +77,19 @@ extension Lint.Source {
             return .visitChildren
         }
 
+        private func recordClass(_ node: ClassDeclSyntax) {
+            let qualified = qualifiedName(node.name.text, Syntax(node))
+            let first = node.inheritanceClause?.inheritedTypes.first.map { Lint.Source.Index.spelling(of: $0.type) }
+            index.classes[qualified, default: []].formUnion(first.map { [$0] } ?? [])
+            for member in Lint.Syntax.Conditional.members(node.memberBlock) {
+                let modifiers = member.decl.asProtocol((any WithModifiersSyntax).self)?.modifiers
+                guard modifiers?.contains(where: { $0.name.tokenKind == .keyword(.override) }) ?? false else { continue }
+                index.overrides[qualified, default: []].formUnion(Lint.Source.Index.signatures(of: member.decl))
+            }
+        }
+
         override func visit(_ node: ClassDeclSyntax) -> SyntaxVisitorContinueKind {
+            recordClass(node)
             record(Syntax(node), kind: .`class`, name: node.name, generics: node.genericParameterClause, inheritance: node.inheritanceClause)
             return .visitChildren
         }
