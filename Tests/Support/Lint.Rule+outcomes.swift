@@ -10,7 +10,7 @@
                 let files = example.place.surroundings.files.merging([path: example.source], uniquingKeysWith: { $1 })
                 let fixture = try Lint.Source.Fixture(files: files)
                 let observation = observe(fixture.parsed(path), .warning)
-                let count = if case .breach(let count) = example.outcome { count } else { 0 }
+                let count = if case .breach(let count) = example.outcome { Int(bitPattern: count) } else { 0 }
                 outcomes.append(
                     Outcome(
                         control: "\(id.underlying) \(example.name)",
