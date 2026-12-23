@@ -36,7 +36,7 @@ extension Lint.Source {
             self.types = types
             self.index = index
             self.place = Lint.Place(
-                path.underlying,
+                path,
                 imports: Lint.Source.imports(in: tree.statements),
                 in: index.repository,
                 beside: Lint.Place.Surroundings(

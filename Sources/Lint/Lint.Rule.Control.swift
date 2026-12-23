@@ -69,7 +69,7 @@ extension Lint.Rule.Control {
         self.init(
             id: ID("\(rule) \(example.name)"),
             source: example.source,
-            path: Lint.Source.Path(example.place.path),
+            path: example.place.path,
             expectation: expectation,
             applicability: example.outcome == .outside ? .inapplicable : .applicable,
             license: example.place.surroundings.license,

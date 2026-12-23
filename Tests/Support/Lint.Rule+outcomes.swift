@@ -7,7 +7,7 @@
         public func outcomesOnDisk() throws(Lint.Source.Fixture.Failure) -> [Outcome] {
             var outcomes: [Outcome] = []
             for example in definition?.examples ?? [] where example.place.surroundings.onDisk {
-                let path = example.place.path
+                let path = example.place.path.underlying
                 let files = example.place.surroundings.files.merging([path: example.source], uniquingKeysWith: { $1 })
                 let fixture = try Lint.Source.Fixture(files: files)
                 let observation = observe(fixture.parsed(path), .warning)

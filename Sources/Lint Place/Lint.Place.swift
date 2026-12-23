@@ -1,12 +1,14 @@
+public import Tagged
+
 extension Lint {
     public struct Place: Hashable, Sendable {
-        public let path: Swift::String
+        public let path: Lint.Source.Path
         public let imports: Swift::Set<Swift::String>
         public let repository: Repository?
         public let surroundings: Surroundings
 
         public init(
-            _ path: Swift::String,
+            _ path: Lint.Source.Path,
             imports: Swift::Set<Swift::String> = [],
             in repository: Repository? = nil,
             beside surroundings: Surroundings = Surroundings()
@@ -20,11 +22,9 @@ extension Lint {
 }
 
 extension Lint.Place {
-    private var directories: Swift::ArraySlice<Swift::Substring> {
-        path.split(separator: "/", omittingEmptySubsequences: true).dropLast()
+    var directories: Swift::ArraySlice<Swift::Substring> {
+        path.underlying.split(separator: "/", omittingEmptySubsequences: true).dropLast()
     }
-
-    public var directory: Swift::String? { directories.first.map { Swift::String($0) } }
 
     public var target: Swift::String? {
         guard let anchor = directories.firstIndex(where: { $0 == "Sources" || $0 == "Tests" }) else { return nil }
