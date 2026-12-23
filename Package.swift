@@ -352,7 +352,6 @@ let package = Package(
             name: "Lint Rule",
             dependencies: [
                 .target(name: "Lint Place"),
-                .product(name: "Byte", package: "byte", condition: .when(traits: ["Rule"])),
                 .target(name: "Lint"),
                 .target(name: "Lint Rule Idiom"),
                 .target(name: "Lint Rule Memory"),
