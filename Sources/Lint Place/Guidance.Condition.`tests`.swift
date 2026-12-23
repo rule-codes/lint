@@ -2,7 +2,7 @@ extension Guidance.Condition<Lint.Place> {
     public static var tests: Self { .directory("Tests") }
 
     public static func directory(_ name: Swift::String) -> Self {
-        .holds(Guidance.Fact("in \(name)/", test: Predicate { $0.directory == name }))
+        .holds(Guidance.Fact("in \(name)/", test: Predicate { $0.directories.first.map { $0 == name } ?? false }))
     }
 
     public static func target(ending suffix: Swift::String) -> Self {
@@ -15,7 +15,7 @@ extension Guidance.Condition<Lint.Place> {
     }
 
     public static func path(containing word: Swift::String) -> Self {
-        .holds(Guidance.Fact("a path with \(word)", test: Predicate { $0.path.contains(word) }))
+        .holds(Guidance.Fact("a path with \(word)", test: Predicate { $0.path.portable.contains(word) }))
     }
 
     public static func imports(

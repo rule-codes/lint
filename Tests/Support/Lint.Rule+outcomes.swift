@@ -6,8 +6,9 @@
         public func outcomesOnDisk() throws(Lint.Source.Fixture.Failure) -> [Outcome] {
             var outcomes: [Outcome] = []
             for example in definition?.examples ?? [] where example.place.surroundings.onDisk {
-                let path = example.place.path
-                let files = example.place.surroundings.files.merging([path: example.source], uniquingKeysWith: { $1 })
+                let path = example.place.path.portable
+                var files = Dictionary(uniqueKeysWithValues: example.place.surroundings.files.map { ($0.key.portable, $0.value) })
+                files[path] = example.source
                 let fixture = try Lint.Source.Fixture(files: files)
                 let observation = observe(fixture.parsed(path), .warning)
                 let count = if case .breach(let count) = example.outcome { Int(bitPattern: count) } else { 0 }

@@ -21,7 +21,7 @@ extension Lint.Run {
         paths: [File.Path],
         capturing capture: Capture,
         configuration: Lint.Configuration,
-        including: (Lint.Source.Path) -> Swift.Bool = { _ in true }
+        including: (Path::Path) -> Swift.Bool = { _ in true }
     ) throws(Error) -> Outcome {
 
         let effective = configuration.rules.effective.entries
@@ -46,7 +46,7 @@ extension Lint.Run {
                     index: index
                 )
                 if Lint.Source.Walker.isGenerated(parsed.tree) { continue }
-                let filePath = try Self.resolve(root: root, relativePath: sourcePath)
+                let filePath = Self.resolve(root: root, relativePath: sourcePath)
                 files.append(filePath)
                 let suppression = Lint.Suppression.scan(
                     tree: parsed.tree,
@@ -139,14 +139,8 @@ extension Lint.Run {
                 }
                 var manager = Source.Manager()
                 let bytes = [Byte](utf8: control.source)
-                let path = control.path.underlying
-                let filePath: File.Path
-                do throws(File.Path.Error) {
-                    filePath = try File.Path(path)
-                } catch {
-                    throw .invalidControlCatalog("control '\(control.id.underlying)' has an invalid path: \(error)")
-                }
-                let fileID = manager.register(fileID: path, filePath: filePath, content: bytes)
+                let path = control.path.portable
+                let fileID = manager.register(fileID: path, filePath: control.path, content: bytes)
                 let file = manager.file(for: fileID)
                 let tree = Parser.parse(source: control.source)
                 let converter = SourceLocationConverter(fileName: path, tree: tree)
@@ -185,42 +179,19 @@ extension Lint.Run {
         return evidence
     }
 
-    fileprivate static func resolve(
-        root: File.Path,
-        relativePath: Lint.Source.Path
-    ) throws(Error) -> File.Path {
-        guard !relativePath.underlying.isEmpty else { return root }
-        do throws(Path::Path.Error) {
-            return root.appending(try File.Path(relativePath.underlying))
-        } catch {
-            throw .fileNotReadable(path: root)
-        }
+    fileprivate static func resolve(root: File.Path, relativePath: Path::Path) -> File.Path {
+        root.components.last?.extension?.string == "swift" ? root : root.appending(relativePath)
     }
 
     fileprivate static func parsedSource(
         root: File.Path,
-        relativePath: Lint.Source.Path,
+        relativePath: Path::Path,
         manager: inout Source.Manager,
         types: Swift.Set<Swift.String>,
         index: Lint.Source.Index = .init()
     ) throws(Error) -> Lint.Source.Parsed {
-        let absoluteString: Swift.String
-        let filePath: File.Path
-        if relativePath.underlying.isEmpty {
-            absoluteString = root.description
-            filePath = root
-        } else {
-
-            let relative: File.Path
-            do throws(Path::Path.Error) {
-                relative = try File.Path(relativePath.underlying)
-            } catch {
-
-                throw .fileNotReadable(path: root)
-            }
-            filePath = root.appending(relative)
-            absoluteString = filePath.description
-        }
+        let filePath: File.Path = Self.resolve(root: root, relativePath: relativePath)
+        let absoluteString = filePath.description
         let file = File(filePath)
         let bytes: [Byte]
         do throws(Either<File.System.Read.Full.Error, Never>) {
@@ -282,12 +253,12 @@ extension Lint.Run {
         for root in paths {
             for sourcePath in Lint.Source.Walker.paths(under: root) {
                 let filePath: File.Path
-                if sourcePath.underlying.isEmpty {
+                if sourcePath.portable.isEmpty {
                     filePath = root
                 } else {
                     let relative: File.Path
                     do throws(File.Path.Error) {
-                        relative = try File.Path(sourcePath.underlying)
+                        relative = try File.Path(sourcePath.portable)
                     } catch {
                         continue
                     }

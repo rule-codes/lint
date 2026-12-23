@@ -30,10 +30,11 @@ extension Lint.Source.Walker {
         pattern("**/*.docc/**"),
     ]
 
-    public static func paths(under root: File.Path) -> [Lint.Source.Path] {
+    public static func paths(under root: File.Path) -> [Path::Path] {
 
         if root.components.last?.extension?.string == "swift" {
-            return [Lint.Source.Path("")]
+            guard let name = Path::Path.Components(root).last else { return [] }
+            return [name]
         }
 
         let directory = File.Directory(root)
@@ -49,7 +50,7 @@ extension Lint.Source.Walker {
 
         let nestedPackageRoots = Swift.Set(Self.nestedPackageRoots(among: files, under: root))
 
-        var results: [Lint.Source.Path] = []
+        var results: [Path::Path] = []
         results.reserveCapacity(files.count)
         for file in files {
             if Self.isInside(file.path, anyOf: nestedPackageRoots) {
@@ -60,9 +61,9 @@ extension Lint.Source.Walker {
             else {
                 continue
             }
-            results.append(Lint.Source.Path(relative))
+            results.append(relative)
         }
-        return results.sorted(by: { $0.underlying < $1.underlying })
+        return results.sorted(by: { $0.portable < $1.portable })
     }
 
     fileprivate static func isInside(_ path: File.Path, anyOf roots: Swift.Set<File.Path>) -> Swift.Bool {

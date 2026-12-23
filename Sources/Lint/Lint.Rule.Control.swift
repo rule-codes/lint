@@ -4,11 +4,11 @@ extension Lint.Rule {
     public struct Control: Hashable, Sendable {
         public let id: ID
         public let source: Swift::String
-        public let path: Lint.Source.Path
+        public let path: Path::Path
         public let expectation: Expectation
         public let applicability: Lint.Rule.Observation.Applicability
         public let license: Lint.Source.Index.License
-        public let files: [Lint.Source.Path: Swift::String]
+        public let files: [Path::Path: Swift::String]
         public let documents: Swift::Set<Swift::String>
         public let packages: Swift::Set<Swift::String>
         public let repository: Lint.Place.Repository?
@@ -17,11 +17,11 @@ extension Lint.Rule {
         public init(
             id: ID,
             source: Swift::String,
-            path: Lint.Source.Path,
+            path: Path::Path,
             expectation: Expectation,
             applicability: Lint.Rule.Observation.Applicability = .applicable,
             license: Lint.Source.Index.License = .unread,
-            files: [Lint.Source.Path: Swift::String] = [:],
+            files: [Path::Path: Swift::String] = [:],
             documents: Swift::Set<Swift::String> = [],
             packages: Swift::Set<Swift::String> = [],
             repository: Lint.Place.Repository? = nil
@@ -69,12 +69,12 @@ extension Lint.Rule.Control {
         self.init(
             id: ID("\(rule) \(example.name)"),
             source: example.source,
-            path: Lint.Source.Path(example.place.path),
+            path: example.place.path,
             expectation: expectation,
             applicability: example.outcome == .outside ? .inapplicable : .applicable,
             license: example.place.surroundings.license,
             files: Dictionary(
-                uniqueKeysWithValues: example.place.surroundings.files.map { (Lint.Source.Path($0.key), $0.value) }
+                uniqueKeysWithValues: example.place.surroundings.files.map { ($0.key, $0.value) }
             ),
             documents: example.place.surroundings.documents,
             packages: example.place.surroundings.packages,

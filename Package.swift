@@ -142,7 +142,8 @@ let package = Package(
         .target(
             name: "Lint Place",
             dependencies: [
-                .product(name: "Guidance", package: "guidance")
+                .product(name: "Guidance", package: "guidance"),
+                .product(name: "Path", package: "path"),
             ]
         ),
         .target(
