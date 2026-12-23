@@ -11,6 +11,11 @@ extension Lint.Rule.Outcome {
             self.count = count
             self.applicability = applicability
         }
+
+        @inlinable
+        public init(findings: Swift::Int, applicability: Lint.Rule.Observation.Applicability) {
+            self.init(count: Cardinal(UInt(findings)), applicability: applicability)
+        }
     }
 }
 
