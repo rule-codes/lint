@@ -131,6 +131,40 @@ extension Lint.Rule {
     )
 }
 
+extension Lint.Rule {
+    fileprivate static let `beside fixture` = Lint.Rule(
+        id: "beside fixture",
+        default: .warning,
+        controls: [
+            .init(
+                id: "beside fixture passes elsewhere",
+                source: "let value = 0",
+                path: "Fixture.swift",
+                expectation: .clean
+            )
+        ],
+        observe: Lint.Rule.measured { source, severity in
+            let here = source.file.name.id.replacing("\\", with: "/")
+            guard here.hasSuffix("/Sources/A/x.swift") else { return [] }
+            let beside: File.Path
+            do throws(File.Path.Error) {
+                beside = try File.Path(here.replacing("/Sources/A/x.swift", with: "/Sources/B/y.swift"))
+            } catch {
+                Issue.record("fixture path unavailable: \(error)")
+                return []
+            }
+            return [
+                Diagnostic.Record(
+                    location: Source.Location(fileID: beside.string, filePath: beside, line: 1, column: 1),
+                    severity: severity,
+                    identifier: "beside fixture",
+                    message: "a file beside this one breaks the rule"
+                )
+            ]
+        }
+    )
+}
+
 extension `Lint.Run Tests`.Test.Integration {
 
     private static func fixtureRoot(
@@ -187,6 +221,24 @@ extension `Lint.Run Tests`.Test.Integration {
         #expect(outcome.findings.count == 1)
         #expect(outcome.files.count == 1)
         #expect(outcome.files.first?.description.replacing("\\", with: "/").hasSuffix("/Sources/A/x.swift") == true)
+    }
+
+    @Test
+    func `a finding placed in a file the run does not include is not reported`() throws {
+        let root = try Self.fixtureRoot()
+        let configuration = Lint.Configuration { .enable(.`beside fixture`) }
+        let whole = try Lint.Run.run(paths: [root], capturing: .all, configuration: configuration)
+        #expect(whole.findings.count == 1)
+        #expect(whole.repairs.map(\.file) == whole.findings.compactMap(\.record.location.file.path))
+        let narrowed = try Lint.Run.run(
+            paths: [root],
+            capturing: .all,
+            configuration: configuration,
+            including: { !$0.underlying.hasPrefix("Sources/B/") }
+        )
+        #expect(narrowed.files.count == 1)
+        #expect(narrowed.findings.isEmpty)
+        #expect(narrowed.repairs.isEmpty)
     }
 
     @Test
