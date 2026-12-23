@@ -18,6 +18,8 @@ extension Lint.Source {
 
         public let index: Lint.Source.Index
 
+        public let place: Lint.Place
+
         @inlinable
         public init(
             file: Source.File,
@@ -33,6 +35,16 @@ extension Lint.Source {
             self.converter = converter
             self.types = types
             self.index = index
+            self.place = Lint.Place(
+                path.underlying,
+                imports: Lint.Source.imports(in: tree.statements),
+                in: index.repository,
+                beside: Lint.Place.Surroundings(
+                    license: index.license,
+                    documents: index.documents,
+                    packages: index.packages
+                )
+            )
         }
     }
 }

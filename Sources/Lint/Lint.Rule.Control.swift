@@ -11,6 +11,7 @@ extension Lint.Rule {
         public let files: [Lint.Source.Path: Swift::String]
         public let documents: Swift::Set<Swift::String>
         public let packages: Swift::Set<Swift::String>
+        public let repository: Lint.Place.Repository?
 
         @inlinable
         public init(
@@ -22,7 +23,8 @@ extension Lint.Rule {
             license: Lint.Source.Index.License = .unread,
             files: [Lint.Source.Path: Swift::String] = [:],
             documents: Swift::Set<Swift::String> = [],
-            packages: Swift::Set<Swift::String> = []
+            packages: Swift::Set<Swift::String> = [],
+            repository: Lint.Place.Repository? = nil
         ) {
             self.id = id
             self.source = source
@@ -33,6 +35,7 @@ extension Lint.Rule {
             self.files = files
             self.documents = documents
             self.packages = packages
+            self.repository = repository
         }
     }
 }
@@ -51,6 +54,31 @@ extension Lint.Rule.Control {
         index.documents = documents
         index.packages = packages
         index.manifest = files["Package.swift"]
+        index.repository = repository
         return index
+    }
+}
+
+extension Lint.Rule.Control {
+    init(_ example: Guidance.Rule<Lint.Place>.Example, of rule: Swift::String) {
+        let expectation: Expectation =
+            switch example.outcome {
+            case .breach(let count): .findings(count)
+            case .passes, .outside, .missed: .clean
+            }
+        self.init(
+            id: ID("\(rule) \(example.name)"),
+            source: example.source,
+            path: Lint.Source.Path(example.place.path),
+            expectation: expectation,
+            applicability: example.outcome == .outside ? .inapplicable : .applicable,
+            license: example.place.surroundings.license,
+            files: Dictionary(
+                uniqueKeysWithValues: example.place.surroundings.files.map { (Lint.Source.Path($0.key), $0.value) }
+            ),
+            documents: example.place.surroundings.documents,
+            packages: example.place.surroundings.packages,
+            repository: example.place.repository
+        )
     }
 }

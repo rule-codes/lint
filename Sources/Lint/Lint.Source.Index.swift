@@ -24,6 +24,8 @@ extension Lint.Source {
 
         public var manifest: Swift::String?
 
+        public var repository: Lint.Place.Repository?
+
         public var roots: Swift::Set<Swift::String>
 
         public var members: [Swift::String: Swift::Set<Swift::String>]
@@ -44,6 +46,7 @@ extension Lint.Source {
             documents: Swift::Set<Swift::String> = [],
             packages: Swift::Set<Swift::String> = [],
             manifest: Swift::String? = nil,
+            repository: Lint.Place.Repository? = nil,
             roots: Swift::Set<Swift::String> = [],
             members: [Swift::String: Swift::Set<Swift::String>] = [:],
             kinds: [Swift::String: Swift::Set<Kind>] = [:],
@@ -59,6 +62,7 @@ extension Lint.Source {
             self.documents = documents
             self.packages = packages
             self.manifest = manifest
+            self.repository = repository
             self.roots = roots
             self.members = members
             self.kinds = kinds
@@ -101,6 +105,7 @@ extension Lint.Source.Index {
         documents.formUnion(other.documents)
         packages.formUnion(other.packages)
         manifest = manifest ?? other.manifest
+        repository = repository ?? other.repository
         roots.formUnion(other.roots)
         members.merge(other.members) { $0.union($1) }
         kinds.merge(other.kinds) { $0.union($1) }

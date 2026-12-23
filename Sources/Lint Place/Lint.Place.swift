@@ -2,10 +2,19 @@ extension Lint {
     public struct Place: Hashable, Sendable {
         public let path: Swift::String
         public let imports: Swift::Set<Swift::String>
+        public let repository: Repository?
+        public let surroundings: Surroundings
 
-        public init(_ path: Swift::String, imports: Swift::Set<Swift::String> = []) {
+        public init(
+            _ path: Swift::String,
+            imports: Swift::Set<Swift::String> = [],
+            in repository: Repository? = nil,
+            beside surroundings: Surroundings = Surroundings()
+        ) {
             self.path = path
             self.imports = imports
+            self.repository = repository
+            self.surroundings = surroundings
         }
     }
 }

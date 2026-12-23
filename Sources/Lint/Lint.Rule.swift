@@ -174,3 +174,60 @@ extension Lint.Rule {
 
     public typealias ID = Tagged<Lint.Rule, Swift::String>
 }
+
+extension Lint.Rule {
+    public init(
+        _ definition: Guidance.Rule<Lint.Place>,
+        default severity: Diagnostic.Severity = .warning,
+        suppression: Suppression = .none,
+        repair: @escaping @Sendable (borrowing Lint.Source.Parsed) -> Repair.Proposal = { _ in .refused(.repairUnavailable) },
+        sites: @escaping @Sendable (borrowing Lint.Source.Parsed) -> [Site]?
+    ) {
+        self.init(
+            definition,
+            default: severity,
+            suppression: suppression,
+            repair: repair,
+            observe: { source, severity in
+                guard let sites = sites(source) else {
+                    return Observation(findings: [], coverage: .measured, applicability: .inapplicable)
+                }
+                var findings: [Diagnostic.Record] = []
+                for site in sites {
+                    findings.append(
+                        source.record(
+                            at: site.position,
+                            severity: severity,
+                            identifier: definition.id,
+                            message: definition.message(site.found, here: site.here, fix: site.fix)
+                        )
+                    )
+                }
+                return Observation(findings: findings, coverage: .measured)
+            }
+        )
+    }
+
+    public init(
+        _ definition: Guidance.Rule<Lint.Place>,
+        default severity: Diagnostic.Severity = .warning,
+        suppression: Suppression = .none,
+        repair: @escaping @Sendable (borrowing Lint.Source.Parsed) -> Repair.Proposal = { _ in .refused(.repairUnavailable) },
+        observe: @escaping @Sendable (borrowing Lint.Source.Parsed, Diagnostic.Severity) -> Observation
+    ) {
+        self.init(
+            id: ID(definition.id),
+            default: severity,
+            suppression: suppression,
+            definition: definition,
+            controls: definition.examples.map { Control($0, of: definition.id) },
+            observe: { source, severity in
+                guard definition.applies(source.place) else {
+                    return Observation(findings: [], coverage: .measured, applicability: .inapplicable)
+                }
+                return observe(source, severity)
+            },
+            repair: repair
+        )
+    }
+}

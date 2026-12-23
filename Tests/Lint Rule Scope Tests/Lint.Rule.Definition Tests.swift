@@ -64,6 +64,62 @@
         }
 
         @Test
+        func `a rule reads the repository it is located in, and an example keeps its own`() {
+            let atom = Lint.Place.Repository("a", kind: "atom")
+            let standard = Lint.Place.Repository("a", kind: "standard")
+            let definition = Guidance.Rule<Lint.Place>(
+                "atom only",
+                statement: "An atom is empty.",
+                reason: nil,
+                basis: .unstated,
+                fix: nil,
+                applies: .holds(Guidance.Fact("in an atom", test: Predicate { $0.repository?.kind == "atom" })),
+                check: .detector(sees: "the file", repair: .cheap),
+                examples: [
+                    .breach("in an atom", at: Lint.Place("Sources/A/A.swift", in: atom), "let a = 1"),
+                    .outside("in a standard", at: Lint.Place("Sources/A/A.swift", in: standard), "let a = 1"),
+                ]
+            )
+            let rule = Lint.Rule(definition) { source in
+                [Lint.Rule.Site(source.tree, here: "`\(source.place.repository?.name ?? "")` is not.")]
+            }
+            #expect(!Self.observe("let a = 1", at: "Sources/A/A.swift", rule).applicability.isApplicable)
+            #expect(!Self.observe("let a = 1", at: "Sources/A/A.swift", rule.located(in: standard)).applicability.isApplicable)
+            let located = rule.located(in: atom)
+            #expect(Self.observe("let a = 1", at: "Sources/A/A.swift", located).findings.map(\.message) == ["[atom only]: An atom is empty. `a` is not."])
+            #expect(located.definition?.id == "atom only")
+            for rule in [rule, located, rule.located(in: standard)] {
+                for outcome in rule.outcomes() { #expect(outcome.holds, "\(outcome)") }
+            }
+        }
+
+        @Test
+        func `an example's surroundings reach its control, and a rule keeps its repair and suppression`() {
+            let place = Lint.Place(
+                "Package.swift",
+                beside: Lint.Place.Surroundings(files: ["Sources/A/A.swift": "import B"], license: .absent, documents: ["README.md"])
+            )
+            let definition = Guidance.Rule<Lint.Place>(
+                "licensed",
+                statement: "A package has a licence.",
+                reason: nil,
+                basis: .unstated,
+                fix: nil,
+                applies: .always,
+                check: .detector(sees: "the licence file", repair: .cheap),
+                examples: [.breach("without a licence", at: place, "let package = 1")]
+            )
+            let rule = Lint.Rule(definition, suppression: .next, repair: { _ in .unchanged }) { source in
+                source.place.surroundings.license == .absent && !source.index.imports.isEmpty
+                    && source.place.surroundings.documents == ["README.md"]
+                    ? [Lint.Rule.Site(source.tree)] : []
+            }
+            for outcome in rule.outcomes() { #expect(outcome.holds, "\(outcome)") }
+            #expect(rule.suppression == .next)
+            #expect(rule.repair(Lint.Source.parsed(from: "let a = 1", file: Lint.Source.Name("Package.swift"))) == .unchanged)
+        }
+
+        @Test
         func `a detector that cannot judge a file makes the rule inapplicable there`() {
             let rule = Lint.Rule(Self.definition) { _ in nil }
             #expect(!Self.observe("import Shop\nlet a = 1", at: "Sources/A/A.swift", rule).applicability.isApplicable)

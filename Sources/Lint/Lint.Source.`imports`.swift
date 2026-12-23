@@ -1,6 +1,7 @@
-internal import SwiftSyntax
+public import SwiftSyntax
 
 extension Lint.Source {
+    @usableFromInline
     static func imports(in statements: CodeBlockItemListSyntax) -> Swift::Set<Swift::String> {
         var modules: Swift::Set<Swift::String> = []
         for statement in statements {
