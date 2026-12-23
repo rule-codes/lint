@@ -166,6 +166,28 @@ import Lint_Place
         }
 
         @Test
+        func `A parameter the Copyable extension leaves noncopyable needs no constraint`() {
+            let source = """
+                public struct Tagged<Tag: ~Copyable & ~Escapable, Value: ~Copyable & ~Escapable>: ~Copyable, ~Escapable {}
+                extension Tagged: Swift.Copyable where Tag: ~Swift.Copyable & ~Escapable, Value: Swift.Copyable & ~Escapable {}
+                extension Tagged: Swift.Error where Tag: ~Copyable & ~Escapable, Value: Swift.Error {}
+                """
+            let findings = `Lint.Rule Tests`.`noncopyable error Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `A parameter the Copyable extension constrains is flagged without its own constraint`() {
+            let source = """
+                struct Tagged<Tag: ~Copyable, Value: ~Copyable>: ~Copyable {}
+                extension Tagged: Copyable where Tag: ~Copyable, Value: Copyable {}
+                extension Tagged: Error where Tag: ~Copyable, Value: ~Copyable {}
+                """
+            let findings = `Lint.Rule Tests`.`noncopyable error Tests`.findings(in: source)
+            #expect(findings.count == 1)
+        }
+
+        @Test
         func `Error conditional on an unrelated constraint is flagged`() {
             let source = """
                 enum Either<Left: ~Copyable, Right: ~Copyable>: ~Copyable {}

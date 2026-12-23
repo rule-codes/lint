@@ -13,7 +13,8 @@ extension Guidance.Rule<Lint.Place> {
             applies: .always,
             check: .detector(
                 sees: "a `~Copyable` type that conforms to `Error` in its declaration or an extension in the same file; a "
-                    + "conformance conditional on every noncopyable parameter being copyable is passed over",
+                    + "conformance conditional on every noncopyable parameter being copyable is passed over, except for a parameter that "
+                    + "the type's own `Copyable` extension leaves `~Copyable`",
                 repair: .cheap
             ),
             examples: [
@@ -35,6 +36,12 @@ extension Guidance.Rule<Lint.Place> {
                     at: "Sources/Coproduct/Coproduct.swift",
                     "struct Coproduct<each Element: ~Copyable>: ~Copyable {}\nextension Coproduct: Swift::Error where repeat each "
                         + "Element: Swift::Error {}"
+                ),
+                .passes(
+                    "phantom parameter",
+                    at: "Sources/Tagged/Tagged.swift",
+                    "struct Tagged<Tag: ~Copyable, Value: ~Copyable>: ~Copyable {}\nextension Tagged: Copyable where Tag: ~Copyable, "
+                        + "Value: Copyable {}\nextension Tagged: Error where Tag: ~Copyable, Value: Error {}"
                 ),
                 .passes("nonerror", at: "Sources/Memory Core/NoncopyableToken.swift", "struct Token: ~Copyable {}"),
             ]
