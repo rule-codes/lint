@@ -108,6 +108,10 @@ extension Lint.Source {
 
         override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
             recordMember(node.name, Syntax(node))
+            let isStatic = node.modifiers.contains { $0.name.text == "static" }
+            if !isStatic, Lint.Source.Index.Environment.isWork(node), let owner = Lint.Source.Index.owner(of: Syntax(node)) {
+                index.environment.working.insert(owner)
+            }
             return .visitChildren
         }
 
@@ -115,7 +119,37 @@ extension Lint.Source {
             for binding in node.bindings {
                 guard let pattern = binding.pattern.as(IdentifierPatternSyntax.self) else { continue }
                 recordMember(pattern.identifier, Syntax(node))
+                recordValue(pattern.identifier, binding, of: node)
             }
+            return .visitChildren
+        }
+
+        private func recordValue(_ name: TokenSyntax, _ binding: PatternBindingSyntax, of node: VariableDeclSyntax) {
+            guard let type = binding.typeAnnotation?.type, node.parent?.is(MemberBlockItemSyntax.self) == true,
+                let owner = Lint.Source.Index.owner(of: Syntax(node))
+            else { return }
+            if Lint.Source.Index.Environment.isValues(owner) {
+                let spelled = Lint.Source.Index.Environment.isWork(type) ? "any" : Lint.Source.Index.Environment.held(type)
+                index.environment.values[Lint.Syntax.Identifier.unescaped(name.text), default: []].insert(spelled)
+                return
+            }
+            let stored = binding.accessorBlock == nil && !node.modifiers.contains { $0.name.text == "static" }
+            guard stored else { return }
+            if Lint.Source.Index.Environment.isWork(type) {
+                index.environment.working.insert(owner)
+            } else {
+                index.environment.holds[owner, default: []].insert(Lint.Source.Index.Environment.held(type))
+            }
+        }
+
+        override func visit(_ node: AttributeSyntax) -> SyntaxVisitorContinueKind {
+            guard Lint.Source.Index.spelling(of: node.attributeName).hasSuffix("Dependency"),
+                case .argumentList(let arguments) = node.arguments, let first = arguments.first?.expression
+            else { return .visitChildren }
+            let name = first.as(KeyPathExprSyntax.self)?.components.last?.component.as(KeyPathPropertyComponentSyntax.self)
+            index.environment.reads.insert(
+                name.map { Lint.Syntax.Identifier.unescaped($0.declName.baseName.text) } ?? Lint.Source.Index.Environment.unnamed
+            )
             return .visitChildren
         }
 

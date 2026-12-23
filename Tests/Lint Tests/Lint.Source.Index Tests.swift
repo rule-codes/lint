@@ -300,3 +300,20 @@ extension `Lint.Source.Index Tests`.Test.Unit {
         #expect(guarded.guards(among: ["Unasked"]).isEmpty)
     }
 }
+
+extension `Lint.Source.Index Tests`.Test.Unit {
+    @Test
+    func `the dependency environment's values, its reads and the types that do work are recorded`() {
+        let index = Lint.Source.Index.of(
+            "extension __Dependency.Values { public var stage: Story.Stage { get { .still } }; var down: Bool { get { false } } }",
+            "extension Story { struct Scene { @Dependency(\\.stage) var stage; @Dependency(Clock.self) var clock } }",
+            "public struct Generator { let fill: () -> Void }",
+            "public struct Database { let worker: Worker?; public func read() async {} }",
+            "extension Story.Stage { func drawn<Failure: Error>(_ body: () throws(Failure) -> Void) throws(Failure) {} }"
+        )
+        #expect(index.environment.values == ["stage": ["Story.Stage"], "down": ["Bool"]])
+        #expect(index.environment.reads == ["stage", "*"])
+        #expect(index.environment.working == ["Generator", "Database"])
+        #expect(index.environment.holds["Database"] == ["Worker"])
+    }
+}

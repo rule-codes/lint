@@ -34,6 +34,8 @@ extension Lint.Source {
 
         public var generics: [Swift::String: [Swift::String]]
 
+        public var environment = Environment()
+
         @inlinable
         public init(
             valueGenerics: Swift::Set<Swift::String> = [],
@@ -110,6 +112,7 @@ extension Lint.Source.Index {
         members.merge(other.members) { $0.union($1) }
         kinds.merge(other.kinds) { $0.union($1) }
         generics.merge(other.generics) { $0.isEmpty ? $1 : $0 }
+        environment.merge(other.environment)
     }
 
     public static func owner(of node: Syntax) -> Swift::String? {
