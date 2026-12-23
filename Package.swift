@@ -339,7 +339,6 @@ let package = Package(
             name: "Lint Rule",
             dependencies: [
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Rule"])),
-                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Rule"])),
                 .target(name: "Lint"),
                 .target(name: "Lint Rule Idiom"),
                 .target(name: "Lint Rule Memory"),
@@ -360,7 +359,6 @@ let package = Package(
             name: "Lint Rule Test Support",
             dependencies: [
                 .target(name: "Lint Rule"),
-                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Rule"])),
                 .product(name: "File System Test Support", package: "file-system", condition: .when(traits: ["Rule"])),
             ],
             path: "Tests/Support"
