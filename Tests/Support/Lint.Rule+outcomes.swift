@@ -5,7 +5,7 @@ public import Lint_Place
 
     extension Lint.Rule {
 
-        public func outcomesOnDisk() throws(Lint.Source.Fixture.Failure) -> [Outcome] {
+        public func outcomes(in _: Lint.Source.Fixture.Type) throws(Lint.Source.Fixture.Failure) -> [Outcome] {
             var outcomes: [Outcome] = []
             for example in definition?.examples ?? [] where example.place.surroundings.onDisk {
                 let path = example.place.path
