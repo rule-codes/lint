@@ -156,33 +156,33 @@ public import Lint_Place
             }
         }
 
-        fileprivate static func edit(_ edit: Lint.Rule.Repair.Edit<Lint.Source.Path, Swift.String>) -> JSON {
+        fileprivate static func edit(_ edit: Lint.Rule.Repair.Edit<Path::Path, Swift.String>) -> JSON {
             switch edit {
             case .rewrite(let path, let contents):
                 JSON.object([
                     ("operation", "rewrite"),
-                    ("path", JSON(stringLiteral: path.underlying)),
+                    ("path", JSON(stringLiteral: path.portable)),
                     ("contents", JSON(stringLiteral: contents)),
                 ])
 
             case .create(let path, let contents):
                 JSON.object([
                     ("operation", "create"),
-                    ("path", JSON(stringLiteral: path.underlying)),
+                    ("path", JSON(stringLiteral: path.portable)),
                     ("contents", JSON(stringLiteral: contents)),
                 ])
 
             case .move(let from, let to):
                 JSON.object([
                     ("operation", "move"),
-                    ("from", JSON(stringLiteral: from.underlying)),
-                    ("to", JSON(stringLiteral: to.underlying)),
+                    ("from", JSON(stringLiteral: from.portable)),
+                    ("to", JSON(stringLiteral: to.portable)),
                 ])
 
             case .delete(let path):
                 JSON.object([
                     ("operation", "delete"),
-                    ("path", JSON(stringLiteral: path.underlying)),
+                    ("path", JSON(stringLiteral: path.portable)),
                 ])
             }
         }

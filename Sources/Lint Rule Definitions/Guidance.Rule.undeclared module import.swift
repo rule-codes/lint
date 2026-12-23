@@ -38,7 +38,7 @@ extension Guidance.Rule<Lint.Place> {
                 Guidance.Fact(
                     "in a file named as a package manifest",
                     test: Predicate { place in
-                        let name = place.path.split(separator: "/").last ?? ""
+                        let name = place.path.portable.split(separator: "/").last ?? ""
                         return name == "Package.swift" || (name.hasPrefix("Package@swift-") && name.hasSuffix(".swift"))
                     }
                 )

@@ -11,7 +11,7 @@ public import Lint_Place
         public static func parsed(
             from source: Swift::String,
             file: Lint.Source.Name = "test.swift",
-            path: Lint.Source.Path? = nil,
+            path: Path::Path? = nil,
             types: Swift::Set<Swift::String> = [],
             index: Lint.Source.Index? = nil
         ) -> Lint.Source.Parsed {
@@ -28,7 +28,7 @@ public import Lint_Place
         internal static func parsed(
             _ tree: SourceFileSyntax,
             file: Lint.Source.Name,
-            path: Lint.Source.Path?,
+            path: Path::Path?,
             types: Swift::Set<Swift::String>,
             index: Lint.Source.Index
         ) -> Lint.Source.Parsed {
@@ -41,7 +41,7 @@ public import Lint_Place
             )
             return Self.Parsed(
                 file: manager.file(for: id),
-                path: path ?? Self.Path(file.text),
+                path: path ?? Path::Path(stringLiteral: file.text),
                 tree: tree,
                 converter: converter,
                 types: types,

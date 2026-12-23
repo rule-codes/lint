@@ -10,9 +10,9 @@ import Testing
             ("nested/Tests/Example Tests/Folder/File.swift", "Example Tests"),
             ("Sources/File.swift", nil),
             ("Package.swift", nil),
-        ] as [(Lint.Source.Path, Swift.String?)]
+        ] as [(Path::Path, Swift.String?)]
     )
-    func `a target is the folder under Sources or Tests`(path: Lint.Source.Path, name: Swift.String?) {
+    func `a target is the folder under Sources or Tests`(path: Path::Path, name: Swift.String?) {
         #expect(Lint.Scope.Target.name(of: path) == name)
     }
 

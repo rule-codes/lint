@@ -46,7 +46,7 @@ public import Lint_Place
             Lint.Source.parsed(
                 from: files[relative] ?? "",
                 file: Lint.Source.Name(root + "/" + relative),
-                path: Lint.Source.Path(relative)
+                path: Path::Path(stringLiteral: relative)
             )
         }
     }

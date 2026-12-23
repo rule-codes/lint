@@ -33,7 +33,7 @@ extension Lint.Filter {
     }
 
     @inlinable
-    public func matches(sourcePath: Lint.Source.Path) -> Swift::Bool {
+    public func matches(sourcePath: Path::Path) -> Swift::Bool {
         if !included.isEmpty, !included.contains(where: { Self.contains(sourcePath, under: $0) }) {
             return false
         }
@@ -41,8 +41,8 @@ extension Lint.Filter {
     }
 
     @usableFromInline
-    internal static func contains(_ sourcePath: Lint.Source.Path, under prefix: Prefix) -> Swift::Bool {
-        let path = sourcePath.underlying
+    internal static func contains(_ sourcePath: Path::Path, under prefix: Prefix) -> Swift::Bool {
+        let path = sourcePath.portable
         let directory = prefix.underlying
         guard !directory.isEmpty, !directory.hasSuffix("/") else { return path.hasPrefix(directory) }
         return path == directory || path.hasPrefix(directory + "/")

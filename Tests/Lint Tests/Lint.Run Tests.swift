@@ -84,6 +84,15 @@ extension `Lint.Run Tests`.Test.`Brand Pre-Pass` {
     }
 
     @Test
+    func `brand owner run on its one file self-suppresses`() throws {
+        let root = try Self.fixtureRoot("brand-prepass-fixture").appending(File.Path("Sources/Owner/Cardinal.swift"))
+        let configuration = Lint.Configuration {
+            .enable(.`brand aware fixture`)
+        }
+        #expect(try Lint.Run.run(paths: [root], configuration: configuration).count == 0)
+    }
+
+    @Test
     func `consumer run without the brand still fires`() throws(Lint.Run.Error) {
 
         let root: File.Path
@@ -216,7 +225,7 @@ extension `Lint.Run Tests`.Test.Integration {
             paths: [root],
             capturing: .all,
             configuration: configuration,
-            including: { !$0.underlying.hasPrefix("Sources/B/") }
+            including: { !$0.portable.hasPrefix("Sources/B/") }
         )
         #expect(outcome.findings.count == 1)
         #expect(outcome.files.count == 1)
@@ -234,7 +243,7 @@ extension `Lint.Run Tests`.Test.Integration {
             paths: [root],
             capturing: .all,
             configuration: configuration,
-            including: { !$0.underlying.hasPrefix("Sources/B/") }
+            including: { !$0.portable.hasPrefix("Sources/B/") }
         )
         #expect(narrowed.files.count == 1)
         #expect(narrowed.findings.isEmpty)

@@ -44,7 +44,7 @@ import Lint_Place
             #expect(Self.rule.controls.map(\.id.underlying).first == "one letter constant")
             #expect(Self.rule.controls.count == Self.definition.examples.count)
             for control in Self.rule.controls {
-                let observation = Self.observe(control.source, at: control.path.underlying)
+                let observation = Self.observe(control.source, at: control.path.portable)
                 #expect(observation.findings.count == control.expectation.count, "\(control.id)")
                 #expect(observation.applicability == control.applicability, "\(control.id)")
             }
@@ -138,9 +138,9 @@ import Lint_Place
             let place = Lint.Source.parsed(from: source, file: Lint.Source.Name("Sources/A B/C/D.swift")).place
             #expect(place.imports == ["A", "B", "D"])
             #expect(place.target == "A B")
-            #expect(place.directory == "Sources")
+            #expect(Guidance.Condition<Lint.Place>.directory("Sources")(place))
             #expect(Lint.Place("Package.swift").target == nil)
-            #expect(Lint.Place("Package.swift").directory == nil)
+            #expect(!Guidance.Condition<Lint.Place>.directory("Package.swift")(Lint.Place("Package.swift")))
         }
 
         @Test
