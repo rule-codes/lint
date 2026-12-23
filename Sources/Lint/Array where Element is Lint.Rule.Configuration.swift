@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Array where Element == Lint.Rule.Configuration {
 
     @inlinable

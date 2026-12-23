@@ -1,4 +1,5 @@
 internal import Cardinal
+public import Lint_Place
 public import SwiftSyntax
 internal import Text
 

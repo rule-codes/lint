@@ -1,5 +1,6 @@
 import Environment
 import Kernel
+import Lint_Place
 import Testing
 
 @testable import Lint

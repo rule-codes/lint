@@ -1,3 +1,5 @@
+public import Lint_Place
+
 #if Reporter
     internal import Cardinal
     internal import File_System

@@ -1,6 +1,7 @@
 internal import Environment
 internal import File_System
 internal import JSON
+public import Lint_Place
 internal import Process
 
 extension Lint.File.Single {

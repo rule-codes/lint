@@ -1,4 +1,5 @@
 internal import Cardinal
+public import Lint_Place
 
 extension Array where Element == Lint.Run.Control.Evidence {
     @inlinable

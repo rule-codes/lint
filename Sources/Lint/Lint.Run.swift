@@ -1,4 +1,5 @@
 public import File_System
+public import Lint_Place
 import SwiftParser
 import SwiftSyntax
 
@@ -32,12 +33,17 @@ extension Lint.Run {
         var observations: [Observation] = []
         var repairs: [Repair.Proposal] = []
         var elsewhere: Swift.Set<Swift.String> = []
+        var unlinted: Swift.Set<File.Path> = []
         let controls = try Self.controls(for: effective)
 
         let (types, index) = Self.packageFacts(under: paths)
         for root in paths {
             let sourcePaths = Lint.Source.Walker.paths(under: root)
-            for sourcePath in sourcePaths where including(sourcePath) {
+            for sourcePath in sourcePaths {
+                guard including(sourcePath) else {
+                    unlinted.insert(Self.resolve(root: root, relativePath: sourcePath))
+                    continue
+                }
                 let parsed = try parsedSource(
                     root: root,
                     relativePath: sourcePath,
@@ -45,7 +51,10 @@ extension Lint.Run {
                     types: types,
                     index: index
                 )
-                if Lint.Source.Walker.isGenerated(parsed.tree) { continue }
+                if Lint.Source.Walker.isGenerated(parsed.tree) {
+                    unlinted.insert(parsed.file.name.path)
+                    continue
+                }
                 let filePath = Self.resolve(root: root, relativePath: sourcePath)
                 files.append(filePath)
                 let suppression = Lint.Suppression.scan(
@@ -104,9 +113,12 @@ extension Lint.Run {
             }
         }
         Self.attribute(elsewhere, observations: &observations, repairs: &repairs)
+        let reported = { (finding: Lint.Finding) -> Swift.Bool in
+            finding.record.location.file.path.map { !unlinted.contains($0) } ?? true
+        }
         return Outcome(
-            findings: findings,
-            suppressed: suppressed,
+            findings: findings.filter(reported),
+            suppressed: suppressed.filter(reported),
             files: files,
             rules: effective.map(\.rule.id),
             observations: observations,

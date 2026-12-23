@@ -1,6 +1,7 @@
 import File_System
 import JSON
 import Lint
+import Lint_Place
 import Path
 import Testing
 

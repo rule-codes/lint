@@ -1,4 +1,5 @@
 import Lint
+import Lint_Place
 import Testing
 
 enum `Lint.Configuration Tests` {}

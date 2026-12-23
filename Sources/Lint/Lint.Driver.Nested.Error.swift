@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Driver.Nested {
 
     public enum Error: Swift.Error, Swift.Sendable {

@@ -1,3 +1,4 @@
+import Lint_Place
 internal import SwiftSyntax
 
 extension Lint.File.Single {

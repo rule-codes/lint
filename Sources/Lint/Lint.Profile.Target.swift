@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Profile {
     public struct Target: Hashable, Sendable {
         public let underlying: Swift.String

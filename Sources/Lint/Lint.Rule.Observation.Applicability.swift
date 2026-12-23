@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Rule.Observation {
     public enum Applicability: Sendable, Hashable {
         case applicable

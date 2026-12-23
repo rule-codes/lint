@@ -1,5 +1,6 @@
 internal import Byte
 public import File_System
+public import Lint_Place
 internal import Version
 
 extension Lint.File.Single {

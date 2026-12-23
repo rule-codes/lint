@@ -1,4 +1,5 @@
 internal import Environment
+public import Lint_Place
 internal import Process
 
 extension Lint.Driver.Dispatch {

@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Scope {
 
     @frozen public enum Target {}

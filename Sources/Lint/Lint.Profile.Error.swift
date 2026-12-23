@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Profile {
     public enum Error: Swift.Error {
         case path(Swift.String)

@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Source {
 
     public struct Name: Sendable, Hashable {

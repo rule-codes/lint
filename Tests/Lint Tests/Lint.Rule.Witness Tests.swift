@@ -1,5 +1,6 @@
 import Byte
 import Lint
+import Lint_Place
 import SwiftParser
 import SwiftSyntax
 import Testing
