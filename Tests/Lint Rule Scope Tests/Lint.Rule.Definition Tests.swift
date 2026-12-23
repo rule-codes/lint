@@ -135,5 +135,19 @@
             #expect(Lint.Place("Package.swift").target == nil)
             #expect(Lint.Place("Package.swift").directory == nil)
         }
+
+        @Test
+        func `an example knows the types its own file declares`() {
+            let rule = Lint.Rule(
+                id: "declared type",
+                default: .warning,
+                controls: [.init(id: "declared type own", source: "enum Own {}", path: "Sources/Own/Own.swift", expectation: .findings(1))],
+                observe: Lint.Rule.measured { source, severity in
+                    source.types.contains("Own")
+                        ? [source.record(at: source.tree, severity: severity, identifier: "declared type", message: "declared")] : []
+                }
+            )
+            #expect(rule.outcomes().map(\.holds) == [true])
+        }
     }
 #endif

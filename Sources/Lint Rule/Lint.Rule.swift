@@ -12,7 +12,7 @@
                     tree,
                     file: Lint.Source.Name(control.path.underlying),
                     path: control.path,
-                    types: [],
+                    types: Lint.Brand.types(in: tree),
                     index: control.index(tree: tree) { Parser.parse(source: $0) }
                 )
                 let observation = observe(parsed, .warning)
