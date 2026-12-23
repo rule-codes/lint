@@ -1,60 +1,18 @@
 #if Rule
     public import Lint
+    internal import Lint_Rule_Definitions
     internal import SwiftSyntax
 
     extension Lint.Rule {
-        public static let `sending return conditional sendable state` = Lint.Rule(
-            id: "sending return conditional sendable state",
-            default: .warning,
-            controls: [
-                .init(
-                    id: "sending return conditional sendable state disconnected",
-                    source: "public final class State<Base> { public func borrow() -> sending Base? { fatalError() } }\nextension State: @unchecked Sendable where Base: Sendable {}",
-                    path: "Sources/Memory Core/SendingConditionalState.swift",
-                    expectation: .findings(1)
-                ),
-                .init(
-                    id: "sending return conditional sendable state plain",
-                    source: "public final class State<Base> { public func borrow() -> Base? { fatalError() } }\nextension State: @unchecked Sendable where Base: Sendable {}",
-                    path: "Sources/Memory Core/PlainConditionalState.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "sending return conditional sendable state ungated",
-                    source: "public final class State<Base> { public func borrow() -> sending Base? { fatalError() } }",
-                    path: "Sources/Memory Core/UngatedSendingState.swift",
-                    expectation: .clean
-                ),
-            ],
-            observe: Lint.Rule.measured { source, severity in
-                let visitor = MemorySendingReturnConditionalSendableVisitor(
-                    source: source.file,
-                    severity: severity,
-                    converter: source.converter
-                )
-                visitor.walk(source.tree)
-                return visitor.resolvedMatches()
-            }
-        )
+        public static let `sending return conditional sendable state` = Lint.Rule(.`sending return conditional sendable state`) { source in
+            let visitor = MemorySendingReturnConditionalSendableVisitor(viewMode: .sourceAccurate)
+            visitor.walk(source.tree)
+            return visitor.resolvedMatches()
+        }
     }
 
-    private let memorySendingReturnConditionalSendableMessage: Swift::String =
-        "[sending return conditional sendable state]: this type's `@unchecked "
-        + "Sendable` conformance is conditional on a generic parameter that "
-        + "this return type mentions under a `sending` specifier. Region "
-        + "isolation re-merges a plain return with `self`'s region at the call "
-        + "site; a `sending`-typed return instead hands out a value "
-        + "disconnected from `self` while this type stays reachable from the "
-        + "original region — the exact race the conditional-Sendable gate "
-        + "exists to prevent. Adding `sending` here is source-compatible with "
-        + "every existing caller, so no test observes the regression; keep the "
-        + "return type plain (per swift-property#7)."
-
     internal final class MemorySendingReturnConditionalSendableVisitor: SyntaxVisitor {
-        let source: Source.File
-        let severity: Diagnostic.Severity
-        let converter: SourceLocationConverter
-        private var matches: [Diagnostic.Record] = []
+        private var matches: [Lint.Rule.Site] = []
 
         private var enclosingTypes: [Swift::String] = []
         private var extensionPushCounts: [Swift::Int] = []
@@ -68,13 +26,6 @@
             let mentionedNames: Swift::Set<Swift::String>
         }
         private var candidates: [Candidate] = []
-
-        init(source: Source.File, severity: Diagnostic.Severity, converter: SourceLocationConverter) {
-            self.source = source
-            self.severity = severity
-            self.converter = converter
-            super.init(viewMode: .sourceAccurate)
-        }
 
         private var currentType: Swift::String { enclosingTypes.joined(separator: ".") }
 
@@ -156,24 +107,11 @@
             )
         }
 
-        internal func resolvedMatches() -> [Diagnostic.Record] {
+        internal func resolvedMatches() -> [Lint.Rule.Site] {
             for candidate in candidates {
                 guard let gated = gatedParamsByPath[candidate.type], !gated.isEmpty else { continue }
                 guard !candidate.mentionedNames.isDisjoint(with: gated) else { continue }
-                let location = converter.location(for: candidate.position)
-                matches.append(
-                    Diagnostic.Record(
-                        location: Source.Location(
-                            fileID: source.name.id,
-                            filePath: source.name.path,
-                            line: Text.Line.Number(UInt(location.line)),
-                            column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                        ),
-                        severity: severity,
-                        identifier: "sending return conditional sendable state",
-                        message: memorySendingReturnConditionalSendableMessage
-                    )
-                )
+                matches.append(Lint.Rule.Site(at: candidate.position))
             }
             return matches
         }

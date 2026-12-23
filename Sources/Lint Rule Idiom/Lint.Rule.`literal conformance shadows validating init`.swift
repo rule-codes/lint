@@ -1,66 +1,23 @@
 #if Rule
     public import Lint
+    internal import Lint_Rule_Definitions
     internal import SwiftSyntax
 
     extension Lint.Rule {
         public static let `literal conformance shadows validating init` = Lint.Rule(
-            id: "literal conformance shadows validating init",
-            default: .warning,
-            controls: [
-                .init(
-                    id: "literal conformance shadows validating init violation",
-                    source: "struct Value: ExpressibleByStringLiteral { init(_ value: some StringProtocol) throws {} }",
-                    path: "Sources/Idiom Core/Value.swift",
-                    expectation: .findings(1)
-                ),
-                .init(
-                    id: "literal conformance shadows validating init lawful",
-                    source: "struct Value { init(_ value: some StringProtocol) throws {} }",
-                    path: "Sources/Idiom Core/Value.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "literal conformance shadows validating init near miss",
-                    source: "struct Value {}\nextension Value: Swift.ExpressibleByStringLiteral {}\nextension Value { init(_ value: some Swift.StringProtocol) throws(Value.Error) {} }",
-                    path: "Sources/Idiom Core/Value.swift",
-                    expectation: .findings(1)
-                ),
-            ],
-            observe: Lint.Rule.measured { source, severity in
-                let visitor = IdiomLiteralConformanceShadowsValidatingInitVisitor(
-                    source: source.file,
-                    severity: severity,
-                    converter: source.converter
-                )
-                visitor.walk(source.tree)
-                return visitor.resolvedMatches()
-            }
-        )
+            .`literal conformance shadows validating init`
+        ) { source in
+            let visitor = IdiomLiteralConformanceShadowsValidatingInitVisitor(viewMode: .sourceAccurate)
+            visitor.walk(source.tree)
+            return visitor.resolvedMatches()
+        }
     }
 
-    @usableFromInline
-    internal let idiomLiteralConformanceShadowsValidatingInitMessage: Swift::String =
-        "[literal conformance shadows validating init]: a type conforming to "
-        + "`ExpressibleByStringLiteral` also declares a throwing "
-        + "`init(_: some StringProtocol)`, so string-literal construction bypasses "
-        + "that validating initializer. Remove the literal conformance."
-
     internal final class IdiomLiteralConformanceShadowsValidatingInitVisitor: SyntaxVisitor {
-        let source: Source.File
-        let severity: Diagnostic.Severity
-        let converter: SourceLocationConverter
-
         private var enclosingTypes: [Swift::String] = []
         private var extensionPushCounts: [Swift::Int] = []
         private var conformancePositions: [Swift::String: AbsolutePosition] = [:]
         private var validatingInitializerPaths: Swift::Set<Swift::String> = []
-
-        init(source: Source.File, severity: Diagnostic.Severity, converter: SourceLocationConverter) {
-            self.source = source
-            self.severity = severity
-            self.converter = converter
-            super.init(viewMode: .sourceAccurate)
-        }
 
         private var currentType: Swift::String { enclosingTypes.joined(separator: ".") }
 
@@ -111,23 +68,12 @@
             return .visitChildren
         }
 
-        internal func resolvedMatches() -> [Diagnostic.Record] {
+        internal func resolvedMatches() -> [Lint.Rule.Site] {
             conformancePositions.keys.sorted().compactMap { path in
                 guard validatingInitializerPaths.contains(path),
                     let position = conformancePositions[path]
                 else { return nil }
-                let location = converter.location(for: position)
-                return Diagnostic.Record(
-                    location: Source.Location(
-                        fileID: source.name.id,
-                        filePath: source.name.path,
-                        line: Text.Line.Number(UInt(location.line)),
-                        column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                    ),
-                    severity: severity,
-                    identifier: "literal conformance shadows validating init",
-                    message: idiomLiteralConformanceShadowsValidatingInitMessage
-                )
+                return Lint.Rule.Site(at: position)
             }
         }
 

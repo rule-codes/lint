@@ -88,19 +88,12 @@
             return pins
         }
 
-        package static func conflicts(
-            source: borrowing Lint.Source.Parsed,
-            severity: Diagnostic.Severity
-        ) -> [Diagnostic.Record] {
-            let pinned = Self.pinned(source: source, severity: severity)
-            return pinned.isEmpty ? Self.twice(source: source, severity: severity) : pinned
+        package static func conflicts(source: borrowing Lint.Source.Parsed) -> [Lint.Rule.Site] {
+            let pinned = Self.pinned(source: source)
+            return pinned.isEmpty ? Self.twice(source: source) : pinned
         }
 
-        static func pinned(
-            source: borrowing Lint.Source.Parsed,
-            severity: Diagnostic.Severity
-        ) -> [Diagnostic.Record] {
-
+        static func pinned(source: borrowing Lint.Source.Parsed) -> [Lint.Rule.Site] {
             let runPath = Swift::String(describing: source.path)
             guard runPath == "Package.swift" || runPath.hasSuffix("/Package.swift") else { return [] }
 
@@ -158,7 +151,7 @@
                 if rootPositions[identity] == nil { rootPositions[identity] = position }
             }
 
-            var records: [Diagnostic.Record] = []
+            var sites: [Lint.Rule.Site] = []
             for (index, manifest) in manifests.enumerated() {
                 for (offset, dependency) in manifest.urls.enumerated() {
                     let identity = Self.identity(location: dependency.url)
@@ -171,47 +164,27 @@
                     {
                         continue
                     }
-                    let position: AbsolutePosition
-                    let spelledBy: Swift::String
+                    var values = ["identity": identity, "pinned": pinned, "url": dependency.url]
                     if index == 0 {
-                        position = rootVisitor.urls[offset].position
-                        spelledBy = "this manifest spells it"
+                        sites.append(Lint.Rule.Site(at: rootVisitor.urls[offset].position, case: "pinned, spelled here", values))
                     } else {
-                        position = rootPositions[identity] ?? source.tree.positionAfterSkippingLeadingTrivia
-                        spelledBy = "`\(manifest.relative):\(dependency.line)` spells it"
+                        values["manifest"] = manifest.relative
+                        values["line"] = "\(dependency.line)"
+                        let position = rootPositions[identity] ?? source.tree.positionAfterSkippingLeadingTrivia
+                        sites.append(Lint.Rule.Site(at: position, case: "pinned, spelled in a dependency", values))
                     }
-                    let location = source.converter.location(for: position)
-                    records.append(
-                        Diagnostic.Record(
-                            location: Source.Location(
-                                fileID: source.file.name.id,
-                                filePath: source.file.name.path,
-                                line: Text.Line.Number(UInt(location.line)),
-                                column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                            ),
-                            severity: severity,
-                            identifier: "conflicting dependency url",
-                            message: Self.conflict + " `\(identity)` is pinned at `\(pinned)`, but \(spelledBy) "
-                                + "`\(dependency.url)`; spell it one way in every manifest of the graph, or move the pin "
-                                + "of the package that spells it differently."
-                        )
-                    )
                 }
             }
-            return records
+            return sites
         }
     }
 
     extension Lint.Rule.Package {
-        static let conflict: Swift::String =
-            "[conflicting dependency url]: one package has one spelling in every manifest of a graph; two spellings make "
-            + "SwiftPM walk every dependency path to reconcile them."
-
-        static func twice(source: borrowing Lint.Source.Parsed, severity: Diagnostic.Severity) -> [Diagnostic.Record] {
+        static func twice(source: borrowing Lint.Source.Parsed) -> [Lint.Rule.Site] {
             let visitor = PackageConflictingDependencyURLVisitor()
             visitor.walk(source.tree)
             var first: [Swift::String: Swift::String] = [:]
-            var records: [Diagnostic.Record] = []
+            var sites: [Lint.Rule.Site] = []
             for dependency in visitor.urls {
                 let identity = Self.identity(location: dependency.url)
                 guard let earlier = first[identity] else {
@@ -219,23 +192,15 @@
                     continue
                 }
                 guard Self.canonical(location: earlier) != Self.canonical(location: dependency.url) else { continue }
-                let location = source.converter.location(for: dependency.position)
-                records.append(
-                    Diagnostic.Record(
-                        location: Source.Location(
-                            fileID: source.file.name.id,
-                            filePath: source.file.name.path,
-                            line: Text.Line.Number(UInt(location.line)),
-                            column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                        ),
-                        severity: severity,
-                        identifier: "conflicting dependency url",
-                        message: Self.conflict + " This manifest spells `\(identity)` as `\(earlier)` and as "
-                            + "`\(dependency.url)`; keep one."
+                sites.append(
+                    Lint.Rule.Site(
+                        at: dependency.position,
+                        case: "spelled twice",
+                        ["identity": identity, "first": earlier, "second": dependency.url]
                     )
                 )
             }
-            return records
+            return sites
         }
     }
 #endif

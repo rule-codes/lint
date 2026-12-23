@@ -3,21 +3,10 @@
     internal import SwiftSyntax
 
     internal final class MemoryErrorNoncopyableVisitor: SyntaxVisitor {
-        let source: Source.File
-        let severity: Diagnostic.Severity
-        let converter: SourceLocationConverter
         let errorConditions: [Swift::String: [GenericWhereClauseSyntax?]]
-        var matches: [Diagnostic.Record] = []
+        var matches: [Lint.Rule.Site] = []
 
-        init(
-            source: Source.File,
-            severity: Diagnostic.Severity,
-            converter: SourceLocationConverter,
-            errorConditions: [Swift::String: [GenericWhereClauseSyntax?]]
-        ) {
-            self.source = source
-            self.severity = severity
-            self.converter = converter
+        init(errorConditions: [Swift::String: [GenericWhereClauseSyntax?]]) {
             self.errorConditions = errorConditions
             super.init(viewMode: .sourceAccurate)
         }
@@ -109,20 +98,7 @@
             guard conformsToError(inheritanceClause: inheritanceClause, name: name, genericParameters: genericParameters)
             else { return }
             guard let inheritanceClause, suppressesCopyable(inheritanceClause) else { return }
-            let location = converter.location(for: name.positionAfterSkippingLeadingTrivia)
-            matches.append(
-                Diagnostic.Record(
-                    location: Source.Location(
-                        fileID: source.name.id,
-                        filePath: source.name.path,
-                        line: Text.Line.Number(UInt(location.line)),
-                        column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                    ),
-                    severity: severity,
-                    identifier: "noncopyable error",
-                    message: memoryErrorNoncopyableMessage
-                )
-            )
+            matches.append(Lint.Rule.Site(name))
         }
 
         override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {

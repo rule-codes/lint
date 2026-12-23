@@ -1,61 +1,20 @@
 #if Rule
     public import Lint
+    internal import Lint_Rule_Definitions
     internal import SwiftSyntax
 
     extension Lint.Rule {
-
-        public static let `unchecked sendable categorization` = Lint.Rule(
-            id: "unchecked sendable categorization",
-            default: .warning,
-            controls: [
-                .init(
-                    id: "unchecked sendable categorization unsafe conformance",
-                    source: "final class Fixture: @unsafe @unchecked Sendable {}",
-                    path: "Controls/UncheckedSendableCategorization.swift",
-                    expectation: .findings(1)
-                )
-            ],
-            observe: Lint.Rule.measured { source, severity in
-                let visitor = MemoryUncheckedSendableCategorizedVisitor(
-                    source: source.file,
-                    severity: severity,
-                    converter: source.converter
-                )
-                visitor.walk(source.tree)
-                return visitor.matches
-            }
-        )
+        public static let `unchecked sendable categorization` = Lint.Rule(.`unchecked sendable categorization`) { source in
+            let visitor = MemoryUncheckedSendableCategorizedVisitor(viewMode: .sourceAccurate)
+            visitor.walk(source.tree)
+            return visitor.matches
+        }
     }
 
-    @usableFromInline
-    internal let `unchecked sendable categorization message`: Swift::String =
-        "[unchecked sendable categorization] [MEM-SAFE-024]: `@unchecked Sendable` "
-        + "MUST NOT be paired with `@unsafe` on the same conformance clause. Per "
-        + "SE-0458, `@unsafe` is scoped to the four memory-safety dimensions "
-        + "(lifetime/bounds/type/initialization); thread safety is the separate "
-        + "fifth dimension carried by `@unchecked Sendable` alone. Drop the "
-        + "`@unsafe` from the conformance clause. If memory-safety unsafety is "
-        + "fundamental to the type, apply `@unsafe` on the type or extension "
-        + "declaration (a different syntactic position) instead. The Category "
-        + "(A/B/C/D) is documentation discipline carried in a `## Safety Invariant` "
-        + "doc-comment or adjacent `// SAFETY:` / `// WHY:` block, NOT a trigger "
-        + "for `@unsafe`."
-
     internal final class MemoryUncheckedSendableCategorizedVisitor: SyntaxVisitor {
-        let source: Source.File
-        let severity: Diagnostic.Severity
-        let converter: SourceLocationConverter
-        var matches: [Diagnostic.Record] = []
-
-        init(source: Source.File, severity: Diagnostic.Severity, converter: SourceLocationConverter) {
-            self.source = source
-            self.severity = severity
-            self.converter = converter
-            super.init(viewMode: .sourceAccurate)
-        }
+        var matches: [Lint.Rule.Site] = []
 
         private func hasUnsafeAttributeOnInherited(_ inherited: InheritedTypeSyntax) -> Bool {
-
             if let attributed = inherited.type.as(AttributedTypeSyntax.self) {
                 for attribute in attributed.attributes {
                     guard let attr = attribute.as(AttributeSyntax.self) else { continue }
@@ -100,20 +59,7 @@
                 guard hasUncheckedAttribute(inherited) else { continue }
 
                 guard hasUnsafeAttributeOnInherited(inherited) else { continue }
-                let location = converter.location(for: inherited.positionAfterSkippingLeadingTrivia)
-                matches.append(
-                    Diagnostic.Record(
-                        location: Source.Location(
-                            fileID: source.name.id,
-                            filePath: source.name.path,
-                            line: Text.Line.Number(UInt(location.line)),
-                            column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                        ),
-                        severity: severity,
-                        identifier: "unchecked sendable categorization",
-                        message: `unchecked sendable categorization message`
-                    )
-                )
+                matches.append(Lint.Rule.Site(inherited))
             }
         }
 

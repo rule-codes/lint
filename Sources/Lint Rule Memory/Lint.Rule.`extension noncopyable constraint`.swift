@@ -1,59 +1,15 @@
 #if Rule
     public import Lint
+    internal import Lint_Rule_Definitions
     internal import SwiftSyntax
 
     extension Lint.Rule {
-        public static let `extension noncopyable constraint` = Lint.Rule(
-            id: "extension noncopyable constraint",
-            default: .warning,
-            controls: [
-                .init(
-                    id: "extension noncopyable constraint copyable implying where",
-                    source: "extension Container where Element: SignedNumeric { consuming func transfer() {} }",
-                    path: "Sources/X/Container+Numeric.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "extension noncopyable constraint same type where",
-                    source: "extension Container where Element == UInt { consuming func transfer() {} }",
-                    path: "Sources/X/Container+UInt.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "extension noncopyable constraint missing",
-                    source: "extension Container<Element> { consuming func transfer() {} }",
-                    path: "Sources/Memory Core/MissingNoncopyableConstraint.swift",
-                    expectation: .findings(1)
-                ),
-                .init(
-                    id: "extension noncopyable constraint explicit",
-                    source: "extension Container where Element: ~Copyable { consuming func transfer() {} }",
-                    path: "Sources/Memory Core/ExplicitNoncopyableConstraint.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "extension noncopyable constraint member parameter",
-                    source: "extension Box<Element> { func inspect(_ value: borrowing some ~Copyable) {} }",
-                    path: "Sources/X/Box+Inspect.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "extension noncopyable constraint no ownership",
-                    source: "extension Container<Element> { func describe() -> String { \"\" } }",
-                    path: "Sources/Memory Core/NoOwnershipSurface.swift",
-                    expectation: .clean
-                ),
-            ],
-            observe: Lint.Rule.measured { source, severity in
-                let visitor = MemoryExtensionNoncopyableConstraintVisitor(
-                    source: source.file,
-                    severity: severity,
-                    converter: source.converter
-                )
-                visitor.walk(source.tree)
-                return visitor.matches
-            }
-        )
+        public static let `extension noncopyable constraint` = Lint.Rule(.`extension noncopyable constraint`) { source in
+            guard !source.file.name.id.contains(" where ") else { return [] }
+            let visitor = MemoryExtensionNoncopyableConstraintVisitor(viewMode: .sourceAccurate)
+            visitor.walk(source.tree)
+            return visitor.matches
+        }
     }
 
     @usableFromInline
@@ -87,26 +43,8 @@
     @usableFromInline
     internal let memoryExtensionConstraintInexpressibleQualifiedTypes: Swift::Set<Swift::String> = []
 
-    @usableFromInline
-    internal let memoryExtensionNoncopyableConstraintMessage: Swift::String =
-        "[extension noncopyable constraint] [MEM-COPY-004]: extensions on `~Copyable`-"
-        + "aware generic types MUST include explicit `where ... ~Copyable` constraints. "
-        + "Without it, the extension is implicitly `where Element: Copyable` and the "
-        + "surface silently shrinks. Add `where Element: ~Copyable` (or the matching "
-        + "constraint name for your type's generic parameter)."
-
     internal final class MemoryExtensionNoncopyableConstraintVisitor: SyntaxVisitor {
-        let source: Source.File
-        let severity: Diagnostic.Severity
-        let converter: SourceLocationConverter
-        var matches: [Diagnostic.Record] = []
-
-        init(source: Source.File, severity: Diagnostic.Severity, converter: SourceLocationConverter) {
-            self.source = source
-            self.severity = severity
-            self.converter = converter
-            super.init(viewMode: .sourceAccurate)
-        }
+        var matches: [Lint.Rule.Site] = []
 
         private func extendedTypeLeafName(_ type: TypeSyntax) -> Swift::String? {
             if let identifier = type.as(IdentifierTypeSyntax.self) {
@@ -155,9 +93,6 @@
         }
 
         override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
-            if source.name.id.contains(" where ") {
-                return .visitChildren
-            }
             if extensionTargetIsSyntacticallyNonGeneric(node) {
                 return .visitChildren
             }
@@ -192,20 +127,7 @@
             guard !memoryExtensionWhereClauseExcludesNoncopyable(node.genericWhereClause) else {
                 return .visitChildren
             }
-            let location = converter.location(for: node.extendedType.positionAfterSkippingLeadingTrivia)
-            matches.append(
-                Diagnostic.Record(
-                    location: Source.Location(
-                        fileID: source.name.id,
-                        filePath: source.name.path,
-                        line: Text.Line.Number(UInt(location.line)),
-                        column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                    ),
-                    severity: severity,
-                    identifier: "extension noncopyable constraint",
-                    message: memoryExtensionNoncopyableConstraintMessage
-                )
-            )
+            matches.append(Lint.Rule.Site(node.extendedType))
             return .visitChildren
         }
     }

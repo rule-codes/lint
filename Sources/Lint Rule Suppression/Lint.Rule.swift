@@ -1,68 +1,25 @@
 #if Rule
     public import Lint
+    internal import Lint_Rule_Definitions
     internal import SwiftSyntax
 
     extension Lint.Rule {
 
-        public static let `malformed suppression directive` = Lint.Rule(
-            id: "malformed suppression directive",
-            default: .warning,
-            controls: [
-                .init(
-                    id: "malformed suppression directive block form",
-                    source: """
-                        // swift-linter:disable unchecked call site
-                        let value = compute()
-                        """,
-                    path: "Controls/MalformedSuppressionDirective.swift",
-                    expectation: .findings(1)
-                )
-            ],
-            observe: Lint.Rule.measured { source, severity in
-                malformed(
-                    tree: source.tree,
-                    file: source.file,
-                    converter: source.converter,
-                    severity: severity
-                )
-            }
-        )
+        public static let `malformed suppression directive` = Lint.Rule(.`malformed suppression directive`) { source in
+            malformed(tree: source.tree)
+        }
     }
-
-    @usableFromInline
-    internal let `malformed suppression directive message`: Swift::String =
-        "[malformed suppression directive] [LINT-SUPPRESS-001]: this `swift-linter:` "
-        + "suppression directive does not match the engine grammar and is silently "
-        + "ignored — the finding it targets is NOT suppressed. Use "
-        + "`// swift-linter:disable:next <rule-id>` or "
-        + "`// swift-linter:disable:line <rule-id>` (no block form and no `enable` "
-        + "form exist)."
 
     private let malformedSuppressionDisableNextPrefix = "// swift-linter:disable:next "
     private let malformedSuppressionDisableLinePrefix = "// swift-linter:disable:line "
 
-    internal func malformed(
-        tree: SourceFileSyntax,
-        file: Source.File,
-        converter: SourceLocationConverter,
-        severity: Diagnostic.Severity
-    ) -> [Diagnostic.Record] {
-        var matches: [Diagnostic.Record] = []
+    internal func malformed(tree: SourceFileSyntax) -> [Lint.Rule.Site] {
+        var matches: [Lint.Rule.Site] = []
         for token in tree.tokens(viewMode: .sourceAccurate) {
-            scanTriviaForMalformedDirectives(
-                token.leadingTrivia,
-                tokenStartPosition: token.position,
-                converter: converter,
-                file: file,
-                severity: severity,
-                into: &matches
-            )
+            scanTriviaForMalformedDirectives(token.leadingTrivia, tokenStartPosition: token.position, into: &matches)
             scanTriviaForMalformedDirectives(
                 token.trailingTrivia,
                 tokenStartPosition: token.endPositionBeforeTrailingTrivia,
-                converter: converter,
-                file: file,
-                severity: severity,
                 into: &matches
             )
         }
@@ -72,10 +29,7 @@
     private func scanTriviaForMalformedDirectives(
         _ trivia: Trivia,
         tokenStartPosition: AbsolutePosition,
-        converter: SourceLocationConverter,
-        file: Source.File,
-        severity: Diagnostic.Severity,
-        into matches: inout [Diagnostic.Record]
+        into matches: inout [Lint.Rule.Site]
     ) {
         var cursor = tokenStartPosition
         for piece in trivia {
@@ -86,20 +40,7 @@
             guard case .lineComment(let text) = piece else { continue }
             guard isMalformedDirective(text) else { continue }
 
-            let location = converter.location(for: pieceStart)
-            matches.append(
-                Diagnostic.Record(
-                    location: Source.Location(
-                        fileID: file.name.id,
-                        filePath: file.name.path,
-                        line: Text.Line.Number(UInt(location.line)),
-                        column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                    ),
-                    severity: severity,
-                    identifier: "malformed suppression directive",
-                    message: `malformed suppression directive message`
-                )
-            )
+            matches.append(Lint.Rule.Site(at: pieceStart))
         }
     }
 

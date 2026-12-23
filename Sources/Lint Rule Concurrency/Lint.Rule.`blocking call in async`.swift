@@ -1,69 +1,17 @@
 #if Rule
     public import Lint
+    internal import Lint_Rule_Definitions
     internal import Lint_Rule_Scope
     internal import SwiftSyntax
 
     extension Lint.Rule {
-        public static let `blocking call in async` = Lint.Rule(
-            id: "blocking call in async",
-            default: .error,
-            controls: [
-                .init(
-                    id: "blocking call in async function",
-                    source: "func fetch() async -> Data { let d = pipe.fileHandleForReading.readDataToEndOfFile(); "
-                        + "process.waitUntilExit(); return d }",
-                    path: "Sources/Concurrency Consumer/Fetch.swift",
-                    expectation: .findings(2)
-                ),
-                .init(
-                    id: "blocking call in async file reads",
-                    source: "func load() async throws -> Data { let a = try Data(contentsOf: url); "
-                        + "let b = try String.init(contentsOf: url, encoding: .utf8); let c = try handle.read(upToCount: 16); "
-                        + "let d = FileManager.default.contents(atPath: path); return a }",
-                    path: "Sources/Concurrency Consumer/Load.swift",
-                    expectation: .findings(4)
-                ),
-                .init(
-                    id: "blocking call in async pool closure",
-                    source: "func fetch() async throws -> Output { "
-                        + "try await Kernel.Thread.Pool.shared.run { try Process.Spawn.run(configuration) } }",
-                    path: "Sources/Concurrency Consumer/Pooled.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "blocking call in async test",
-                    source: "func read() async throws { let d = try Data(contentsOf: url) }",
-                    path: "Tests/Concurrency Consumer Tests/Read Tests.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "blocking call in async synchronous function",
-                    source: "func fetch() -> Data { process.waitUntilExit(); return Data() }",
-                    path: "Sources/Concurrency Consumer/Synchronous.swift",
-                    expectation: .clean
-                ),
-            ],
-            observe: Lint.Rule.measured { source, severity in
-                guard !Lint.Scope.Target.isTest(source.path) else { return [] }
-                let visitor = BlockingCallInAsyncVisitor(
-                    source: source.file,
-                    severity: severity,
-                    converter: source.converter
-                )
-                visitor.walk(source.tree)
-                return visitor.matches
-            }
-        )
+        public static let `blocking call in async` = Lint.Rule(.`blocking call in async`, default: .error) { source in
+            guard !Lint.Scope.Target.isTest(source.path) else { return [] }
+            let visitor = BlockingCallInAsyncVisitor(viewMode: .sourceAccurate)
+            visitor.walk(source.tree)
+            return visitor.matches
+        }
     }
-
-    @usableFromInline
-    internal let blockingCallInAsyncMessage: Swift::String =
-        "[blocking call in async]: a call that blocks its thread runs in an async context. Under "
-        + "NonisolatedNonsendingByDefault an async function runs on its caller's actor, so this blocks the main "
-        + "actor when the caller is a view or a feature; under @concurrent it still holds a thread of the "
-        + "cooperative pool. Fix: hand the blocking work to a thread made for it in a synchronous closure, "
-        + "`try await Kernel.Thread.Pool.shared.run { ... }` (swift-threads), and run tools with "
-        + "`Process.Spawn.run` (swift-process) inside it; or use the API's async form and await it."
 
     internal final class BlockingCallInAsyncVisitor: SyntaxVisitor {
         static let members: Swift::Set<Swift::String> = [
@@ -74,34 +22,11 @@
         static let contents: Swift::Set<Swift::String> = ["contentsOf", "contentsOfFile"]
         static let readers: Swift::Set<Swift::String> = ["Data", "String", "NSData", "NSString"]
 
-        let source: Source.File
-        let severity: Diagnostic.Severity
-        let converter: SourceLocationConverter
-        var matches: [Diagnostic.Record] = []
-
-        init(source: Source.File, severity: Diagnostic.Severity, converter: SourceLocationConverter) {
-            self.source = source
-            self.severity = severity
-            self.converter = converter
-            super.init(viewMode: .sourceAccurate)
-        }
+        var matches: [Lint.Rule.Site] = []
 
         override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
             guard blocks(node), !awaited(node), asynchronous(Syntax(node)) else { return .visitChildren }
-            let location = converter.location(for: node.positionAfterSkippingLeadingTrivia)
-            matches.append(
-                Diagnostic.Record(
-                    location: Source.Location(
-                        fileID: source.name.id,
-                        filePath: source.name.path,
-                        line: Text.Line.Number(UInt(location.line)),
-                        column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                    ),
-                    severity: severity,
-                    identifier: "blocking call in async",
-                    message: blockingCallInAsyncMessage
-                )
-            )
+            matches.append(Lint.Rule.Site(node))
             return .visitChildren
         }
 

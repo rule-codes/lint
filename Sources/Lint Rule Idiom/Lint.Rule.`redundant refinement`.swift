@@ -1,59 +1,20 @@
 #if Rule
     public import Lint
+    internal import Lint_Rule_Definitions
     internal import SwiftSyntax
 
     extension Lint.Rule {
-
-        public static let `redundant refinement` = Lint.Rule(
-            id: "redundant refinement",
-            default: .warning,
-            controls: [
-                .init(
-                    id: "redundant refinement error sendable",
-                    source: "func f<E: Error & Sendable>(_ error: E) {}",
-                    path: "Controls/RedundantRefinement.swift",
-                    expectation: .findings(1)
-                )
-            ],
-            observe: Lint.Rule.measured { source, severity in
-                let visitor = IdiomRedundantRefinementVisitor(
-                    source: source.file,
-                    severity: severity,
-                    converter: source.converter
-                )
-                visitor.walk(source.tree)
-                return visitor.matches
-            }
-        )
-    }
-
-    @usableFromInline
-    internal func redundancy(
-        refining: Swift::String,
-        refined: Swift::String
-    ) -> Swift::String {
-        "[redundant refinement] [API-IMPL-024]: "
-            + "`\(refining) & \(refined)` — `\(refining)` already refines `\(refined)` "
-            + "in the standard library. The `& \(refined)` half is redundant; "
-            + "the compiler enforces `\(refined)` through `\(refining)`. Drop "
-            + "the redundant member."
+        public static let `redundant refinement` = Lint.Rule(.`redundant refinement`) { source in
+            let visitor = IdiomRedundantRefinementVisitor(viewMode: .sourceAccurate)
+            visitor.walk(source.tree)
+            return visitor.matches
+        }
     }
 
     internal final class IdiomRedundantRefinementVisitor: SyntaxVisitor {
-        let source: Source.File
-        let severity: Diagnostic.Severity
-        let converter: SourceLocationConverter
-        var matches: [Diagnostic.Record] = []
-
-        init(source: Source.File, severity: Diagnostic.Severity, converter: SourceLocationConverter) {
-            self.source = source
-            self.severity = severity
-            self.converter = converter
-            super.init(viewMode: .sourceAccurate)
-        }
+        var matches: [Lint.Rule.Site] = []
 
         override func visit(_ node: CompositionTypeSyntax) -> SyntaxVisitorContinueKind {
-
             var leaves: [(name: Swift::String, position: AbsolutePosition)] = []
             for element in node.elements {
                 if let name = leafName(of: element.type) {
@@ -72,22 +33,8 @@
                     let position = leaves[j].position
                     guard !reportedPositions.contains(position) else { continue }
                     reportedPositions.insert(position)
-                    let location = converter.location(for: position)
                     matches.append(
-                        Diagnostic.Record(
-                            location: Source.Location(
-                                fileID: source.name.id,
-                                filePath: source.name.path,
-                                line: Text.Line.Number(UInt(location.line)),
-                                column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                            ),
-                            severity: severity,
-                            identifier: "redundant refinement",
-                            message: redundancy(
-                                refining: refining,
-                                refined: refined
-                            )
-                        )
+                        Lint.Rule.Site(at: position, case: "redundant member", ["refining": refining, "refined": refined])
                     )
                 }
             }

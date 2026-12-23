@@ -1,5 +1,6 @@
 #if Rule
     import Lint
+    import Lint_Rule_Definitions
     import Lint_Rule_Test_Support
     import Testing
 
@@ -33,7 +34,7 @@
             )
             #expect(findings.count == 1)
             #expect(findings.first?.severity == .warning)
-            #expect(findings.first?.message == idiomLiteralConformanceShadowsValidatingInitMessage)
+            #expect(findings.first?.message == Guidance.Rule<Lint.Place>.`literal conformance shadows validating init`.message())
         }
 
         @Test

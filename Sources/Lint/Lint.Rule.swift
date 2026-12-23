@@ -197,9 +197,10 @@ extension Lint.Rule {
                     findings.append(
                         source.record(
                             at: site.position,
-                            severity: severity,
+                            severity: site.severity ?? severity,
                             identifier: definition.id,
-                            message: definition.message(site.found, here: site.here, fix: site.fix)
+                            message: site.named.map { definition.message(case: $0, site.values) }
+                                ?? definition.message(site.found, here: site.here, fix: site.fix)
                         )
                     )
                 }
@@ -220,7 +221,7 @@ extension Lint.Rule {
             default: severity,
             suppression: suppression,
             definition: definition,
-            controls: definition.examples.map { Control($0, of: definition.id) },
+            controls: definition.examples.filter { !$0.place.surroundings.onDisk }.map { Control($0, of: definition.id) },
             observe: { source, severity in
                 guard definition.applies(source.place) else {
                     return Observation(findings: [], coverage: .measured, applicability: .inapplicable)

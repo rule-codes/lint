@@ -1,86 +1,12 @@
 #if Rule
     public import Lint
+    internal import Lint_Rule_Definitions
     internal import SwiftSyntax
 
     extension Lint.Rule {
 
         public static let comment = Lint.Rule(
-            id: "comment",
-            default: .warning,
-            controls: [
-                .init(
-                    id: "comment line",
-                    source: "// Implementation note\nstruct Value {}",
-                    path: "Sources/Core/Value.swift",
-                    expectation: .findings(1)
-                ),
-                .init(
-                    id: "comment documentation",
-                    source: "/// A value.\n/** A block. */\nstruct Value {}",
-                    path: "Sources/Core/Value.swift",
-                    expectation: .findings(2)
-                ),
-                .init(
-                    id: "comment block and trailing",
-                    source: "/* block */\nlet value = 1 // trailing",
-                    path: "Sources/Core/Value.swift",
-                    expectation: .findings(2)
-                ),
-                .init(
-                    id: "comment marker",
-                    source: "// SAFETY: allocated once.\n// TRACKING: rule-codes/Issues#1\nstruct Value {}",
-                    path: "Sources/Core/Value.swift",
-                    expectation: .findings(2)
-                ),
-                .init(
-                    id: "comment test",
-                    source: "// Test note\nstruct Value {}",
-                    path: "Tests/Core Tests/Value Tests.swift",
-                    expectation: .findings(1)
-                ),
-                .init(
-                    id: "comment manifest",
-                    source: "// swift-tools-version: 6.4\n// The package.\nimport PackageDescription",
-                    path: "Package.swift",
-                    expectation: .findings(1)
-                ),
-                .init(
-                    id: "comment directive",
-                    source: "// swift-linter:disable:next comment\nstruct Value {}",
-                    path: "Sources/Core/Value.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "comment directive reason",
-                    source: "func f() {\n    // swift-linter:disable:next do throws for typed catch\n    // REASON: Task.sleep throws untyped\n    try await Task.sleep(for: .seconds(1))\n}",
-                    path: "Sources/Core/Value.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "comment reason without directive",
-                    source: "// REASON: no directive above\nstruct Value {}",
-                    path: "Sources/Core/Value.swift",
-                    expectation: .findings(1)
-                ),
-                .init(
-                    id: "comment reason after a blank line",
-                    source: "// swift-linter:disable:next comment\n\n// REASON: detached\nstruct Value {}",
-                    path: "Sources/Core/Value.swift",
-                    expectation: .findings(1)
-                ),
-                .init(
-                    id: "comment second reason line",
-                    source: "// swift-linter:disable:next comment\n// REASON: one\n// and more\nstruct Value {}",
-                    path: "Sources/Core/Value.swift",
-                    expectation: .findings(1)
-                ),
-                .init(
-                    id: "comment string",
-                    source: "let text = \"// not a comment\"",
-                    path: "Sources/Core/Value.swift",
-                    expectation: .clean
-                ),
-            ],
+            .`comment`,
             observe: Lint.Rule.measured { source, severity in
                 Lint.Rule.Comment.findings(
                     in: source.tree,

@@ -1,54 +1,18 @@
 #if Rule
     public import Lint
+    internal import Lint_Rule_Definitions
     internal import SwiftSyntax
 
     extension Lint.Rule {
-
-        public static let `unchecked sendable noncopyable` = Lint.Rule(
-            id: "unchecked sendable noncopyable",
-            default: .warning,
-            controls: [
-                .init(
-                    id: "unchecked sendable noncopyable unchecked conformance",
-                    source: "struct Reader: ~Copyable, @unchecked Sendable {}",
-                    path: "Controls/UncheckedSendableNoncopyable.swift",
-                    expectation: .findings(1)
-                )
-            ],
-            observe: Lint.Rule.measured { source, severity in
-                let visitor = MemoryUnnecessaryUncheckedSendableNoncopyableVisitor(
-                    source: source.file,
-                    severity: severity,
-                    converter: source.converter
-                )
-                visitor.walk(source.tree)
-                return visitor.matches
-            }
-        )
+        public static let `unchecked sendable noncopyable` = Lint.Rule(.`unchecked sendable noncopyable`) { source in
+            let visitor = MemoryUnnecessaryUncheckedSendableNoncopyableVisitor(viewMode: .sourceAccurate)
+            visitor.walk(source.tree)
+            return visitor.matches
+        }
     }
 
-    @usableFromInline
-    internal let `unchecked sendable noncopyable message`: Swift::String =
-        "[unchecked sendable noncopyable] [MEM-SEND-004]: `~Copyable` "
-        + "structs whose stored properties are all `Sendable` MUST use plain `Sendable`. "
-        + "The compiler synthesises and checks `Sendable` for `~Copyable` structs the "
-        + "same way as for `Copyable` ones — there is no inference gap. `@unchecked "
-        + "Sendable` here is a misleading safety claim. Drop `@unchecked` and let the "
-        + "checker verify. (Structs storing an unsafe pointer, `OpaquePointer`, "
-        + "`Unmanaged`, `AnyObject` or a non-`@Sendable` function are not flagged.)"
-
     internal final class MemoryUnnecessaryUncheckedSendableNoncopyableVisitor: SyntaxVisitor {
-        let source: Source.File
-        let severity: Diagnostic.Severity
-        let converter: SourceLocationConverter
-        var matches: [Diagnostic.Record] = []
-
-        init(source: Source.File, severity: Diagnostic.Severity, converter: SourceLocationConverter) {
-            self.source = source
-            self.severity = severity
-            self.converter = converter
-            super.init(viewMode: .sourceAccurate)
-        }
+        var matches: [Lint.Rule.Site] = []
 
         private func suppressesCopyable(_ inheritanceClause: InheritanceClauseSyntax) -> Bool {
             for inherited in inheritanceClause.inheritedTypes {
@@ -120,20 +84,7 @@
             guard !storesNonSendable(node.memberBlock) else {
                 return .visitChildren
             }
-            let location = converter.location(for: position)
-            matches.append(
-                Diagnostic.Record(
-                    location: Source.Location(
-                        fileID: source.name.id,
-                        filePath: source.name.path,
-                        line: Text.Line.Number(UInt(location.line)),
-                        column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                    ),
-                    severity: severity,
-                    identifier: "unchecked sendable noncopyable",
-                    message: `unchecked sendable noncopyable message`
-                )
-            )
+            matches.append(Lint.Rule.Site(at: position))
             return .visitChildren
         }
     }

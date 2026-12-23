@@ -1,51 +1,15 @@
 #if Rule
     public import Lint
+    internal import Lint_Rule_Definitions
     internal import SwiftSyntax
 
     extension Lint.Rule {
-        public static let `enumerated with subscript` = Lint.Rule(
-            id: "enumerated with subscript",
-            default: .warning,
-            controls: [
-                .init(
-                    id: "enumerated with subscript same receiver",
-                    source: "func scan(items: [Int]) { for (index, _) in items.enumerated() { use(items[index]) } }",
-                    path: "Sources/Idiom Core/EnumeratedSubscript.swift",
-                    expectation: .findings(1)
-                ),
-                .init(
-                    id: "enumerated with subscript element",
-                    source: "func scan(items: [Int]) { for (_, element) in items.enumerated() { use(element) } }",
-                    path: "Sources/Idiom Core/EnumeratedElement.swift",
-                    expectation: .clean
-                ),
-                .init(
-                    id: "enumerated with subscript other receiver",
-                    source: "func scan(items: [Int], other: [Int]) { for (index, _) in items.enumerated() { use(other[index]) } }",
-                    path: "Sources/Idiom Core/EnumeratedOther.swift",
-                    expectation: .clean
-                ),
-            ],
-            observe: Lint.Rule.measured { source, severity in
-                let visitor = IdiomEnumeratedSubscriptVisitor(
-                    source: source.file,
-                    severity: severity,
-                    converter: source.converter
-                )
-                visitor.walk(source.tree)
-                return visitor.matches
-            }
-        )
+        public static let `enumerated with subscript` = Lint.Rule(.`enumerated with subscript`) { source in
+            let visitor = IdiomEnumeratedSubscriptVisitor(viewMode: .sourceAccurate)
+            visitor.walk(source.tree)
+            return visitor.matches
+        }
     }
-
-    @usableFromInline
-    internal let idiomEnumeratedSubscriptMessage: Swift::String =
-        "[enumerated with subscript] [PATTERN-058]: `for (i, _) in "
-        + "<seq>.enumerated() { ... <seq>[i] }` works on Array but silently "
-        + "breaks on custom Collections whose `Index` is not a 0-based offset "
-        + "(byte position, token offset). Prefer iterator-based comparison or "
-        + "`zip(a, b)`. Suppress with a `// swift-linter:disable:next enumerated with subscript` "
-        + "and `// REASON:` continuation for confirmed Array call sites."
 
     internal func idiomLoopIndexName(_ pattern: PatternSyntax) -> Swift::String? {
         guard let tuple = pattern.as(TuplePatternSyntax.self) else { return nil }
@@ -85,17 +49,7 @@
     }
 
     internal final class IdiomEnumeratedSubscriptVisitor: SyntaxVisitor {
-        let source: Source.File
-        let severity: Diagnostic.Severity
-        let converter: SourceLocationConverter
-        var matches: [Diagnostic.Record] = []
-
-        init(source: Source.File, severity: Diagnostic.Severity, converter: SourceLocationConverter) {
-            self.source = source
-            self.severity = severity
-            self.converter = converter
-            super.init(viewMode: .sourceAccurate)
-        }
+        var matches: [Lint.Rule.Site] = []
 
         override func visit(_ node: ForStmtSyntax) -> SyntaxVisitorContinueKind {
             guard let indexName = idiomLoopIndexName(node.pattern) else { return .visitChildren }
@@ -108,20 +62,7 @@
             )
             search.walk(node.body)
             guard !search.hits.isEmpty else { return .visitChildren }
-            let location = converter.location(for: node.forKeyword.positionAfterSkippingLeadingTrivia)
-            matches.append(
-                Diagnostic.Record(
-                    location: Source.Location(
-                        fileID: source.name.id,
-                        filePath: source.name.path,
-                        line: Text.Line.Number(UInt(location.line)),
-                        column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                    ),
-                    severity: severity,
-                    identifier: "enumerated with subscript",
-                    message: idiomEnumeratedSubscriptMessage
-                )
-            )
+            matches.append(Lint.Rule.Site(node.forKeyword))
             return .visitChildren
         }
     }

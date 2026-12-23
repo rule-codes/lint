@@ -3,21 +3,10 @@
     internal import SwiftSyntax
 
     internal final class MemoryStructSendableClassMemberVisitor: SyntaxVisitor {
-        let source: Source.File
-        let severity: Diagnostic.Severity
-        let converter: SourceLocationConverter
         let declaredClassNames: Swift::Set<Swift::String>
-        var matches: [Diagnostic.Record] = []
+        var matches: [Lint.Rule.Site] = []
 
-        init(
-            source: Source.File,
-            severity: Diagnostic.Severity,
-            converter: SourceLocationConverter,
-            declaredClassNames: Swift::Set<Swift::String>
-        ) {
-            self.source = source
-            self.severity = severity
-            self.converter = converter
+        init(declaredClassNames: Swift::Set<Swift::String>) {
             self.declaredClassNames = declaredClassNames
             super.init(viewMode: .sourceAccurate)
         }
@@ -51,22 +40,7 @@
                             )
                     }
                     if isClassType {
-                        let location = converter.location(
-                            for: variable.bindingSpecifier.positionAfterSkippingLeadingTrivia
-                        )
-                        matches.append(
-                            Diagnostic.Record(
-                                location: Source.Location(
-                                    fileID: source.name.id,
-                                    filePath: source.name.path,
-                                    line: Text.Line.Number(UInt(location.line)),
-                                    column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
-                                ),
-                                severity: severity,
-                                identifier: "sendable struct with class member",
-                                message: memoryStructSendableClassMemberMessage
-                            )
-                        )
+                        matches.append(Lint.Rule.Site(variable.bindingSpecifier))
                     }
                 }
             }
