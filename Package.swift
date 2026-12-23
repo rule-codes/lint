@@ -14,6 +14,7 @@ let package = Package(
     products: [
         .library(name: "Lint", targets: ["Lint"]),
         .library(name: "Lint Place", targets: ["Lint Place"]),
+        .library(name: "Lint Reporter", targets: ["Lint Reporter"]),
 
         .library(
             name: "Lint Rule Structure",
@@ -76,7 +77,8 @@ let package = Package(
         ),
     ],
     traits: [
-        .trait(name: "Rule", description: "The ready-made lint rules, and what a package of rules is tested with")
+        .trait(name: "Rule", description: "The ready-made lint rules, and what a package of rules is tested with"),
+        .trait(name: "Reporter", description: "The text, SARIF and structured reports of a run's findings"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/guidance", branch: "main"),
@@ -130,6 +132,9 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/package-manager", branch: "main"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-codes/process", branch: "main"),
+        .package(url: "https://github.com/rule-codes/terminal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/iso-9945", branch: "main", traits: ["Terminal"]),
+        .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Terminal"]),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
     ],
     targets: [
@@ -171,6 +176,39 @@ let package = Package(
                 .product(name: "URI", package: "uri"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "Version", package: "version"),
+            ]
+        ),
+        .target(
+            name: "Lint Reporter",
+            dependencies: [
+                .target(name: "Lint"),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Reporter"])),
+                .product(name: "Environment", package: "environment", condition: .when(traits: ["Reporter"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Reporter"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Reporter"])),
+                .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Reporter"])),
+                .product(
+                    name: "ISO 9945 Kernel Terminal",
+                    package: "iso-9945",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Reporter"])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Terminal",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows], traits: ["Reporter"])
+                ),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Reporter Tests",
+            dependencies: [
+                .target(name: "Lint"),
+                .target(name: "Lint Reporter"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Environment", package: "environment"),
+                .product(name: "File System", package: "file-system"),
+                .product(name: "JSON", package: "json"),
+                .product(name: "Kernel", package: "kernel"),
             ]
         ),
         .testTarget(

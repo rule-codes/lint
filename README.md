@@ -11,6 +11,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.package(url: "https://github.com/rule-codes/lint", branch: "main")`
 - `.product(name: "Lint", package: "lint")`
 - `.product(name: "Lint Place", package: "lint")`
+- `.product(name: "Lint Reporter", package: "lint")`
 - `.product(name: "Lint Rule Structure", package: "lint")`
 - `.product(name: "Lint Rule Memory", package: "lint")`
 - `.product(name: "Lint Rule Testing", package: "lint")`
@@ -28,6 +29,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `Lint` (library)
 - `Lint Place` (library)
+- `Lint Reporter` (library)
 - `Lint Rule Structure` (library)
 - `Lint Rule Memory` (library)
 - `Lint Rule Testing` (library)
@@ -44,6 +46,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ## Traits
 
 - `Rule`
+- `Reporter`
 
 ## Platforms
 
@@ -94,6 +97,10 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Lint.Manifest` (struct)
 - `Lint.Manifest.Coder` (struct)
 - `Lint.Manifest.Rules` (struct)
+- `Lint.Profile` (struct)
+- `Lint.Profile.Applicability` (struct)
+- `Lint.Profile.Error` (enum)
+- `Lint.Profile.Target` (struct)
 - `Lint.Reporter` (enum)
 - `Lint.Rule` (struct)
 - `Lint.Rule.Bundle` (enum)
@@ -151,3 +158,14 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Lint.Syntax.Identifier` (enum)
 - `Lint.Syntax.Scope` (enum)
 - `Lint.Visibility` (enum)
+
+### Lint_Reporter
+
+- `Lint.Reporter.Format` (enum)
+- `Lint.Reporter.Format.Channel` (enum)
+- `Lint.Reporter.Format.Channel.Error` (enum)
+- `Lint.Reporter.SARIF` (enum)
+- `Lint.Reporter.Structured` (enum)
+- `Lint.Reporter.Text` (enum)
+- `Lint.Reporter.Text.Summary` (enum)
+
