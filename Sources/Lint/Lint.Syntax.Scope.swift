@@ -14,24 +14,14 @@ extension Lint.Syntax.Scope {
             if ancestor.is(SourceFileSyntax.self) {
                 return true
             }
-            if ancestor.is(StructDeclSyntax.self)
-                || ancestor.is(ClassDeclSyntax.self)
-                || ancestor.is(EnumDeclSyntax.self)
-                || ancestor.is(ActorDeclSyntax.self)
-                || ancestor.is(ProtocolDeclSyntax.self)
-                || ancestor.is(ExtensionDeclSyntax.self)
-                || ancestor.is(FunctionDeclSyntax.self)
-                || ancestor.is(InitializerDeclSyntax.self)
-                || ancestor.is(DeinitializerDeclSyntax.self)
-                || ancestor.is(SubscriptDeclSyntax.self)
-                || ancestor.is(AccessorDeclSyntax.self)
-                || ancestor.is(AccessorBlockSyntax.self)
-                || ancestor.is(ClosureExprSyntax.self)
-            {
-                return false
-            }
+            if opens(ancestor) { return false }
             current = ancestor.parent
         }
         return false
+    }
+
+    public static func opens(_ node: Syntax) -> Swift::Bool {
+        Lint.Scope.Declaration.isCallable(node) || Lint.Scope.Declaration.type(node) != nil
+            || node.is(ExtensionDeclSyntax.self) || node.is(AccessorBlockSyntax.self) || node.is(ClosureExprSyntax.self)
     }
 }

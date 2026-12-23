@@ -229,3 +229,29 @@ extension `Lint.Visibility Tests`.Test.Effective {
         #expect(firstDeclVisibility(in: source, named: "field") == .public)
     }
 }
+
+extension `Lint.Visibility Tests`.Test.Unit {
+    @Test(arguments: [
+        ("package struct A { func a() {} }", false, false),
+        ("struct A { package func a() {} }", false, true),
+        ("extension A { private public func a() {} }", true, true),
+        ("public extension A { func a() {} }", true, true),
+        ("public extension A { struct B { func a() {} } }", true, true),
+        ("package extension A { func a() {} }", false, true),
+        ("extension A { func a() {} }", false, false),
+        ("func a() {}", false, false),
+    ])
+    func `a declaration has a level by its own modifiers or its extension's`(
+        source: Swift.String,
+        public: Swift.Bool,
+        package: Swift.Bool
+    ) throws {
+        let function = try #require(findNamedDecl(in: Syntax(Parser.parse(source: source)), name: "a"))
+        let modifiers = try #require(function.as(FunctionDeclSyntax.self)).modifiers
+        func declared(_ level: Lint.Visibility) -> Swift.Bool {
+            Lint.Visibility.isDeclared(minimum: level, in: modifiers, orExtensionAround: function)
+        }
+        #expect(declared(.public) == `public`)
+        #expect(declared(.package) == `package`)
+    }
+}

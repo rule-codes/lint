@@ -40,14 +40,7 @@
                 if let proto = parent.as(ProtocolDeclSyntax.self) {
                     return !declaresAssociatedError(proto)
                 }
-                if parent.is(StructDeclSyntax.self)
-                    || parent.is(ClassDeclSyntax.self)
-                    || parent.is(EnumDeclSyntax.self)
-                    || parent.is(ActorDeclSyntax.self)
-                    || parent.is(ExtensionDeclSyntax.self)
-                {
-                    return false
-                }
+                if Lint.Scope.Declaration.implementation(parent) != nil { return false }
                 current = parent.parent
             }
             return false

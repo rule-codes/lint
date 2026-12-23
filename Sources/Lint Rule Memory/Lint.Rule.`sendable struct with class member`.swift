@@ -27,16 +27,8 @@
             var path = node.name.text
             var context: Syntax? = Syntax(node).parent
             while let ctx = context {
-                if let ext = ctx.as(ExtensionDeclSyntax.self) {
-                    path = "\(ext.extendedType.trimmedDescription).\(path)"
-                } else if let cls = ctx.as(ClassDeclSyntax.self) {
-                    path = "\(cls.name.text).\(path)"
-                } else if let str = ctx.as(StructDeclSyntax.self) {
-                    path = "\(str.name.text).\(path)"
-                } else if let enm = ctx.as(EnumDeclSyntax.self) {
-                    path = "\(enm.name.text).\(path)"
-                } else if let act = ctx.as(ActorDeclSyntax.self) {
-                    path = "\(act.name.text).\(path)"
+                if let around = Lint.Scope.Declaration.implementation(ctx) {
+                    path = "\(Lint.Scope.Declaration.written(around)).\(path)"
                 }
                 context = ctx.parent
             }

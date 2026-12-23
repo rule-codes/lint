@@ -122,15 +122,7 @@ extension Lint.Source.Index {
             if let decl = candidate.as(ExtensionDeclSyntax.self) {
                 components.insert(spelling(of: decl.extendedType), at: 0)
                 break
-            } else if let decl = candidate.as(StructDeclSyntax.self) {
-                components.insert(decl.name.text, at: 0)
-            } else if let decl = candidate.as(EnumDeclSyntax.self) {
-                components.insert(decl.name.text, at: 0)
-            } else if let decl = candidate.as(ClassDeclSyntax.self) {
-                components.insert(decl.name.text, at: 0)
-            } else if let decl = candidate.as(ActorDeclSyntax.self) {
-                components.insert(decl.name.text, at: 0)
-            } else if let decl = candidate.as(ProtocolDeclSyntax.self) {
+            } else if let decl = Lint.Scope.Declaration.type(candidate) {
                 components.insert(decl.name.text, at: 0)
             } else if components.isEmpty,
                 candidate.is(CodeBlockSyntax.self) || candidate.is(ClosureExprSyntax.self)

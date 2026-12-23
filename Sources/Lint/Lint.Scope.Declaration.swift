@@ -36,13 +36,50 @@ extension Lint.Scope.Declaration {
     }
 
     public static func component(type node: Syntax) -> Swift::String? {
-        if let decl = node.as(StructDeclSyntax.self) { return unescaped(decl.name.text) }
-        if let decl = node.as(ClassDeclSyntax.self) { return unescaped(decl.name.text) }
-        if let decl = node.as(EnumDeclSyntax.self) { return unescaped(decl.name.text) }
-        if let decl = node.as(ActorDeclSyntax.self) { return unescaped(decl.name.text) }
-        if let decl = node.as(ProtocolDeclSyntax.self) { return unescaped(decl.name.text) }
+        if let decl = Self.type(node) { return unescaped(decl.name.text) }
         if let decl = node.as(ExtensionDeclSyntax.self) { return name(type: decl.extendedType) }
         return nil
+    }
+
+    public static func type(_ node: some SyntaxProtocol) -> (any DeclGroupSyntax & NamedDeclSyntax)? {
+        if let node = node.as(ProtocolDeclSyntax.self) { return node }
+        return nominal(node)
+    }
+
+    public static func nominal(
+        _ node: some SyntaxProtocol
+    ) -> (any DeclGroupSyntax & NamedDeclSyntax & WithGenericParametersSyntax)? {
+        let node = Syntax(node)
+        switch node.kind {
+        case .structDecl: return StructDeclSyntax(node)
+        case .classDecl: return ClassDeclSyntax(node)
+        case .enumDecl: return EnumDeclSyntax(node)
+        case .actorDecl: return ActorDeclSyntax(node)
+        default: return nil
+        }
+    }
+
+    public static func implementation(_ node: some SyntaxProtocol) -> (any DeclGroupSyntax)? {
+        if let node = node.as(ExtensionDeclSyntax.self) { return node }
+        return nominal(node)
+    }
+
+    public static func written(_ declaration: some DeclGroupSyntax) -> Swift::String {
+        if let named = Self.type(declaration) { return named.name.text }
+        return declaration.as(ExtensionDeclSyntax.self)?.extendedType.trimmedDescription ?? ""
+    }
+
+    public static func isCallable(_ node: some SyntaxProtocol) -> Swift::Bool {
+        switch node.kind {
+        case .functionDecl, .initializerDecl, .deinitializerDecl, .subscriptDecl, .accessorDecl: true
+        default: false
+        }
+    }
+
+    public static func parameters(of node: some SyntaxProtocol) -> FunctionParameterListSyntax? {
+        if let function = node.as(FunctionDeclSyntax.self) { return function.signature.parameterClause.parameters }
+        if let initializer = node.as(InitializerDeclSyntax.self) { return initializer.signature.parameterClause.parameters }
+        return node.as(SubscriptDeclSyntax.self)?.parameterClause.parameters
     }
 
     public static func name(type: TypeSyntax) -> Swift::String {

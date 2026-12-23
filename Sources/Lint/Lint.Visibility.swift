@@ -46,27 +46,41 @@ extension Lint.Visibility {
     @inlinable
     public static func declared(in modifiers: DeclModifierListSyntax) -> Lint.Visibility? {
         for modifier in modifiers {
-            switch modifier.name.tokenKind {
-            case .keyword(.public), .keyword(.open):
-                return .public
-
-            case .keyword(.package):
-                return .package
-
-            case .keyword(.internal):
-                return .internal
-
-            case .keyword(.fileprivate):
-                return .fileprivate
-
-            case .keyword(.private):
-                return .private
-
-            default:
-                continue
-            }
+            if let level = level(of: modifier) { return level }
         }
         return nil
+    }
+
+    @inlinable
+    public static func isDeclared(minimum: Lint.Visibility, in modifiers: DeclModifierListSyntax) -> Swift::Bool {
+        modifiers.contains { modifier in level(of: modifier).map { $0 >= minimum } ?? false }
+    }
+
+    @inlinable
+    public static func isDeclared(
+        minimum: Lint.Visibility,
+        in modifiers: DeclModifierListSyntax,
+        orExtensionAround node: Syntax
+    ) -> Swift::Bool {
+        if isDeclared(minimum: minimum, in: modifiers) { return true }
+        var current = node.parent
+        while let candidate = current {
+            if let decl = candidate.as(ExtensionDeclSyntax.self) { return isDeclared(minimum: minimum, in: decl.modifiers) }
+            current = candidate.parent
+        }
+        return false
+    }
+
+    @usableFromInline
+    static func level(of modifier: DeclModifierSyntax) -> Lint.Visibility? {
+        switch modifier.name.tokenKind {
+        case .keyword(.public), .keyword(.open): .public
+        case .keyword(.package): .package
+        case .keyword(.internal): .internal
+        case .keyword(.fileprivate): .fileprivate
+        case .keyword(.private): .private
+        default: nil
+        }
     }
 
     @inlinable
@@ -105,18 +119,12 @@ extension Lint.Visibility {
 
     @usableFromInline
     static func modifiers(of node: Syntax) -> DeclModifierListSyntax? {
-        if let decl = node.as(StructDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(ClassDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(EnumDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(ActorDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(ExtensionDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(ProtocolDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(FunctionDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(InitializerDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(SubscriptDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(VariableDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(TypeAliasDeclSyntax.self) { return decl.modifiers }
-        if let decl = node.as(AssociatedTypeDeclSyntax.self) { return decl.modifiers }
-        return nil
+        switch node.kind {
+        case .structDecl, .classDecl, .enumDecl, .actorDecl, .extensionDecl, .protocolDecl, .functionDecl, .initializerDecl,
+            .subscriptDecl, .variableDecl, .typeAliasDecl, .associatedTypeDecl:
+            node.asProtocol((any WithModifiersSyntax).self)?.modifiers
+
+        default: nil
+        }
     }
 }

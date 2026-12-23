@@ -76,7 +76,7 @@
         }
 
         override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
-            guard sendingConditionalIsPublicOrPackageEffective(Syntax(node), modifiers: node.modifiers)
+            guard Lint.Visibility.isDeclared(minimum: .package, in: node.modifiers, orExtensionAround: Syntax(node))
             else {
                 return .visitChildren
             }
@@ -87,7 +87,7 @@
         }
 
         override func visit(_ node: SubscriptDeclSyntax) -> SyntaxVisitorContinueKind {
-            guard sendingConditionalIsPublicOrPackageEffective(Syntax(node), modifiers: node.modifiers)
+            guard Lint.Visibility.isDeclared(minimum: .package, in: node.modifiers, orExtensionAround: Syntax(node))
             else {
                 return .visitChildren
             }
@@ -152,23 +152,13 @@
         guard let clause else { return false }
         for inherited in clause.inheritedTypes {
             guard let attributed = inherited.type.as(AttributedTypeSyntax.self) else { continue }
-            guard sendingConditionalIsSendableLeaf(attributed.baseType) else { continue }
+            guard Lint.Scope.Declaration.leaf(attributed.baseType) == "Sendable" else { continue }
             for attribute in attributed.attributes {
                 guard let attr = attribute.as(AttributeSyntax.self) else { continue }
                 if attr.attributeName.trimmedDescription == "unchecked" {
                     return true
                 }
             }
-        }
-        return false
-    }
-
-    private func sendingConditionalIsSendableLeaf(_ type: TypeSyntax) -> Swift::Bool {
-        if let identifier = type.as(IdentifierTypeSyntax.self) {
-            return Lint.Syntax.Identifier.unescaped(identifier.name.text) == "Sendable"
-        }
-        if let member = type.as(MemberTypeSyntax.self) {
-            return Lint.Syntax.Identifier.unescaped(member.name.text) == "Sendable"
         }
         return false
     }
@@ -184,37 +174,10 @@
             guard let conformance = requirement.requirement.as(ConformanceRequirementSyntax.self) else {
                 continue
             }
-            guard sendingConditionalIsSendableLeaf(conformance.rightType) else { continue }
+            guard Lint.Scope.Declaration.leaf(conformance.rightType) == "Sendable" else { continue }
             names.insert(Lint.Syntax.Identifier.unescaped(conformance.leftType.trimmedDescription))
         }
         return names
-    }
-
-    private func sendingConditionalIsPublicOrPackageEffective(
-        _ node: Syntax,
-        modifiers: DeclModifierListSyntax
-    ) -> Swift::Bool {
-        if sendingConditionalHasPublicOrPackage(modifiers) {
-            return true
-        }
-        var current: Syntax? = node.parent
-        while let candidate = current {
-            if let ext = candidate.as(ExtensionDeclSyntax.self) {
-                return sendingConditionalHasPublicOrPackage(ext.modifiers)
-            }
-            current = candidate.parent
-        }
-        return false
-    }
-
-    private func sendingConditionalHasPublicOrPackage(_ modifiers: DeclModifierListSyntax) -> Swift::Bool {
-        for modifier in modifiers {
-            switch modifier.name.tokenKind {
-            case .keyword(.public), .keyword(.open), .keyword(.package): return true
-            default: continue
-            }
-        }
-        return false
     }
 
     private func sendingConditionalHasSendingSpecifier(_ type: AttributedTypeSyntax) -> Swift::Bool {

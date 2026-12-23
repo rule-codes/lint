@@ -10,13 +10,7 @@ extension Lint.Source {
             var components = [name]
             var current = node.parent
             while let candidate = current {
-                if let decl = candidate.as(StructDeclSyntax.self) {
-                    components.insert(decl.name.text, at: 0)
-                } else if let decl = candidate.as(EnumDeclSyntax.self) {
-                    components.insert(decl.name.text, at: 0)
-                } else if let decl = candidate.as(ClassDeclSyntax.self) {
-                    components.insert(decl.name.text, at: 0)
-                } else if let decl = candidate.as(ActorDeclSyntax.self) {
+                if let decl = Lint.Scope.Declaration.nominal(candidate) {
                     components.insert(decl.name.text, at: 0)
                 } else if let decl = candidate.as(ExtensionDeclSyntax.self) {
                     components.insert(Lint.Source.Index.spelling(of: decl.extendedType), at: 0)
