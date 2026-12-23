@@ -1,5 +1,6 @@
 public import Cardinal
 public import File_System
+public import Lint_Place
 
 extension Lint.Run {
 

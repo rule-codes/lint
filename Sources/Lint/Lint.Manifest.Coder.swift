@@ -1,5 +1,6 @@
 internal import File_System
 public import JSON
+public import Lint_Place
 
 extension Lint.Manifest {
 

@@ -1,3 +1,5 @@
+import Lint_Place
+
 #if Rule
     import Lint
     import Lint_Rule_Scope

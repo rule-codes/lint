@@ -1,5 +1,6 @@
 internal import Environment
 public import File_System
+public import Lint_Place
 internal import SwiftParser
 internal import SwiftSyntax
 

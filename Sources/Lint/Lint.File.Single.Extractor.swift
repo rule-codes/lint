@@ -1,6 +1,7 @@
 internal import Byte
 public import File_System
 internal import Git
+public import Lint_Place
 public import Package
 public import Package_Manager_Model
 internal import SwiftParser

@@ -1,5 +1,6 @@
 import File_System
 import Lint
+import Lint_Place
 import Path
 import Testing
 

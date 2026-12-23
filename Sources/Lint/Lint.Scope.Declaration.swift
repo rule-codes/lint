@@ -1,3 +1,4 @@
+public import Lint_Place
 public import SwiftSyntax
 
 extension Lint.Scope {

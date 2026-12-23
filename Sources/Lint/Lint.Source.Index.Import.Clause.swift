@@ -1,3 +1,5 @@
+public import Lint_Place
+
 extension Lint.Source.Index.Import {
 
     public struct Clause: Sendable, Hashable {

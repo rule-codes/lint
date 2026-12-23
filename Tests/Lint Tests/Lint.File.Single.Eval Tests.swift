@@ -1,5 +1,6 @@
 import Environment
 import File_System
+import Lint_Place
 import Manifest_Executable
 import Package_Manager_Model
 import Path

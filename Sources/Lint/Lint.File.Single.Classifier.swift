@@ -1,3 +1,4 @@
+public import Lint_Place
 internal import Manifest
 internal import SwiftParser
 internal import SwiftSyntax

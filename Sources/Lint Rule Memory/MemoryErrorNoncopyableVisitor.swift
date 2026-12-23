@@ -1,3 +1,5 @@
+import Lint_Place
+
 #if Rule
     internal import Lint
     internal import SwiftSyntax
