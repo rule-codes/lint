@@ -115,7 +115,7 @@ extension Lint.Scope.Declaration {
         return current.trimmedDescription
     }
 
-    fileprivate static func component(of node: Syntax) -> Swift::String? {
+    public static func component(of node: Syntax) -> Swift::String? {
         if let type = component(type: node) { return type }
         if let decl = node.as(FunctionDeclSyntax.self) {
             return unescaped(decl.name.text) + signature(decl.signature.parameterClause)

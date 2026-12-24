@@ -3,7 +3,7 @@ public import Lint_Place
 #if Rule
     public import Lint
     internal import Lint_Rule_Definitions
-    internal import SwiftSyntax
+    public import SwiftSyntax
 
     extension Lint.Rule {
 
@@ -22,7 +22,7 @@ public import Lint_Place
 
     extension Lint.Rule {
 
-        internal enum Comment {}
+        public enum Comment {}
     }
 
     extension Lint.Rule.Comment {
@@ -98,7 +98,7 @@ public import Lint_Place
             return admitted
         }
 
-        internal static func previousLine(_ pieces: [TriviaPiece], before index: Swift::Int) -> Swift::Int? {
+        public static func previousLine(_ pieces: [TriviaPiece], before index: Swift::Int) -> Swift::Int? {
             var cursor = index - 1
             while cursor >= 0, Self.isSpaceOrTab(pieces[cursor]) { cursor -= 1 }
             guard cursor >= 0 else { return nil }

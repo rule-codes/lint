@@ -3,7 +3,7 @@ public import Lint_Place
 #if Rule
     public import Lint
     internal import Lint_Rule_Definitions
-    internal import SwiftSyntax
+    public import SwiftSyntax
 
     extension Lint.Rule {
         public static let `unchecked sendable categorization` = Lint.Rule(.`unchecked sendable categorization`) { source in
@@ -13,7 +13,7 @@ public import Lint_Place
         }
     }
 
-    internal final class MemoryUncheckedSendableCategorizedVisitor: SyntaxVisitor {
+    public final class MemoryUncheckedSendableCategorizedVisitor: SyntaxVisitor {
         var matches: [Lint.Rule.Site] = []
 
         private func hasUnsafeAttributeOnInherited(_ inherited: InheritedTypeSyntax) -> Bool {
@@ -28,7 +28,7 @@ public import Lint_Place
             return false
         }
 
-        private func hasUncheckedAttribute(_ inherited: InheritedTypeSyntax) -> Bool {
+        public static func hasUncheckedAttribute(_ inherited: InheritedTypeSyntax) -> Bool {
             if let attributed = inherited.type.as(AttributedTypeSyntax.self) {
                 for attribute in attributed.attributes {
                     guard let attr = attribute.as(AttributeSyntax.self) else { continue }
@@ -40,7 +40,7 @@ public import Lint_Place
             return false
         }
 
-        private func isSendableInherited(_ inherited: InheritedTypeSyntax) -> Bool {
+        public static func isSendableInherited(_ inherited: InheritedTypeSyntax) -> Bool {
             var current = inherited.type
             while let attributed = current.as(AttributedTypeSyntax.self) {
                 current = attributed.baseType
@@ -57,31 +57,31 @@ public import Lint_Place
         private func check(_ inheritanceClause: InheritanceClauseSyntax?) {
             guard let inheritanceClause else { return }
             for inherited in inheritanceClause.inheritedTypes {
-                guard isSendableInherited(inherited) else { continue }
-                guard hasUncheckedAttribute(inherited) else { continue }
+                guard Self.isSendableInherited(inherited) else { continue }
+                guard Self.hasUncheckedAttribute(inherited) else { continue }
 
                 guard hasUnsafeAttributeOnInherited(inherited) else { continue }
                 matches.append(Lint.Rule.Site(inherited))
             }
         }
 
-        override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
+        override public func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
             check(node.inheritanceClause)
             return .visitChildren
         }
-        override func visit(_ node: ClassDeclSyntax) -> SyntaxVisitorContinueKind {
+        override public func visit(_ node: ClassDeclSyntax) -> SyntaxVisitorContinueKind {
             check(node.inheritanceClause)
             return .visitChildren
         }
-        override func visit(_ node: EnumDeclSyntax) -> SyntaxVisitorContinueKind {
+        override public func visit(_ node: EnumDeclSyntax) -> SyntaxVisitorContinueKind {
             check(node.inheritanceClause)
             return .visitChildren
         }
-        override func visit(_ node: ActorDeclSyntax) -> SyntaxVisitorContinueKind {
+        override public func visit(_ node: ActorDeclSyntax) -> SyntaxVisitorContinueKind {
             check(node.inheritanceClause)
             return .visitChildren
         }
-        override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
+        override public func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
             check(node.inheritanceClause)
             return .visitChildren
         }

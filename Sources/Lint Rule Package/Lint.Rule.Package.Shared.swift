@@ -1,11 +1,11 @@
-import Lint_Place
+public import Lint_Place
 
 #if Rule
-    internal import Lint
+    public import Lint
     internal import SwiftParser
-    internal import SwiftSyntax
+    public import SwiftSyntax
 
-    internal func manifestIsPackageManifest(
+    public func manifestIsPackageManifest(
         _ source: borrowing Lint.Source.Parsed
     ) -> Swift::Bool {
         let components = source.file.name.id.split(separator: "/", omittingEmptySubsequences: true)
@@ -23,7 +23,7 @@ import Lint_Place
 
     private let manifestTargetTreeNames: Swift::Set<Swift::Substring> = ["Sources", "Plugins"]
 
-    internal func manifestStringLiteralText(_ literal: StringLiteralExprSyntax) -> Swift::String? {
+    public func manifestStringLiteralText(_ literal: StringLiteralExprSyntax) -> Swift::String? {
         guard literal.segments.count == 1,
             let segment = literal.segments.first,
             let stringSegment = segment.as(StringSegmentSyntax.self)

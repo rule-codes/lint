@@ -1,5 +1,5 @@
 public import Lint_Place
-internal import SwiftSyntax
+public import SwiftSyntax
 
 extension Lint.Source.Index {
 
@@ -42,7 +42,7 @@ extension Lint.Source.Index.Environment {
         return type.is(FunctionTypeSyntax.self)
     }
 
-    internal static func held(_ type: TypeSyntax) -> Swift::String {
+    public static func held(_ type: TypeSyntax) -> Swift::String {
         if let optional = type.as(OptionalTypeSyntax.self) { return held(optional.wrappedType) }
         if let array = type.as(ArrayTypeSyntax.self) { return held(array.element) }
         if let attributed = type.as(AttributedTypeSyntax.self) { return held(attributed.baseType) }
