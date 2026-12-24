@@ -73,7 +73,7 @@ import Lint_Place
             source: Swift::String,
             isManifest: Swift::Bool
         ) {
-            #expect(manifestIsPackageManifest(Lint.Source.parsed(from: source, file: Lint.Source.Name(path))) == isManifest)
+            #expect(isPackageManifest(Lint.Source.parsed(from: source, file: Lint.Source.Name(path))) == isManifest)
         }
 
         @Test

@@ -7,7 +7,7 @@ public import Lint_Place
 
     extension Lint.Rule {
         public static let `undeclared module import` = Lint.Rule(.`undeclared module import`, default: .error) { source in
-            guard manifestIsPackageManifest(source) else {
+            guard isPackageManifest(source) else {
                 return nil
             }
             let collector = ManifestDeclaredModuleCollector(viewMode: .sourceAccurate)
@@ -72,7 +72,7 @@ public import Lint_Place
             if let member = node.calledExpression.as(MemberAccessExprSyntax.self),
                 let argument = node.arguments.first(where: { $0.label?.text == "name" }),
                 let literal = argument.expression.as(StringLiteralExprSyntax.self),
-                let name = manifestStringLiteralText(literal),
+                let name = literal.content,
                 member.declName.baseName.text != "package"
             {
                 modules.insert(Self.module(name))
@@ -81,7 +81,7 @@ public import Lint_Place
         }
 
         override func visit(_ node: StringLiteralExprSyntax) -> SyntaxVisitorContinueKind {
-            if node.parent?.as(ArrayElementSyntax.self) != nil, let name = manifestStringLiteralText(node) {
+            if node.parent?.as(ArrayElementSyntax.self) != nil, let name = node.content {
                 modules.insert(Self.module(name))
             }
             return .skipChildren

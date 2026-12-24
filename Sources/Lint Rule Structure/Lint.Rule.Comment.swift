@@ -89,7 +89,7 @@ public import Lint_Place
                     continue
                 }
                 guard text.hasPrefix("// REASON:"),
-                    let previous = Self.previousLine(pieces, before: index),
+                    let previous = Self.line(pieces, before: index),
                     case .lineComment(let prior) = pieces[previous],
                     prior.hasPrefix("// swift-linter:disable:")
                 else { continue }
@@ -98,7 +98,7 @@ public import Lint_Place
             return admitted
         }
 
-        public static func previousLine(_ pieces: [TriviaPiece], before index: Swift::Int) -> Swift::Int? {
+        public static func line(_ pieces: [TriviaPiece], before index: Swift::Int) -> Swift::Int? {
             var cursor = index - 1
             while cursor >= 0, Self.isSpaceOrTab(pieces[cursor]) { cursor -= 1 }
             guard cursor >= 0 else { return nil }

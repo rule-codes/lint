@@ -48,7 +48,7 @@ public import Lint_Place
     public final class MemoryExtensionNoncopyableConstraintVisitor: SyntaxVisitor {
         var matches: [Lint.Rule.Site] = []
 
-        public static func extendedTypeLeafName(_ type: TypeSyntax) -> Swift::String? {
+        public static func leaf(of type: TypeSyntax) -> Swift::String? {
             if let identifier = type.as(IdentifierTypeSyntax.self) {
                 return identifier.name.text
             }
@@ -103,7 +103,7 @@ public import Lint_Place
             {
                 return .visitChildren
             }
-            if let leaf = Self.extendedTypeLeafName(node.extendedType),
+            if let leaf = Self.leaf(of: node.extendedType),
                 memoryExtensionConstraintInexpressibleTypes.contains(leaf)
             {
                 return .visitChildren

@@ -3,9 +3,9 @@ public import Lint_Place
 #if Rule
     public import Lint
     internal import SwiftParser
-    public import SwiftSyntax
+    internal import SwiftSyntax
 
-    public func manifestIsPackageManifest(
+    public func isPackageManifest(
         _ source: borrowing Lint.Source.Parsed
     ) -> Swift::Bool {
         let components = source.file.name.id.split(separator: "/", omittingEmptySubsequences: true)
@@ -22,14 +22,6 @@ public import Lint_Place
     }
 
     private let manifestTargetTreeNames: Swift::Set<Swift::Substring> = ["Sources", "Plugins"]
-
-    public func manifestStringLiteralText(_ literal: StringLiteralExprSyntax) -> Swift::String? {
-        guard literal.segments.count == 1,
-            let segment = literal.segments.first,
-            let stringSegment = segment.as(StringSegmentSyntax.self)
-        else { return nil }
-        return stringSegment.content.text
-    }
 
     private func manifestRecognizes(_ text: Swift::String) -> Swift::Bool {
         let tree = Parser.parse(source: text)
