@@ -159,7 +159,7 @@ extension Lint.Rule {
 
                     case .edits(let childEdits):
                         let paths = Swift::Set(childEdits.flatMap(\.paths))
-                        if let shared = paths.intersection(touched).map(\.portable).min() {
+                        if let shared = paths.intersection(touched).lazy.map(\.portable).min() {
                             return .refused(.ambiguousRepair(shared))
                         }
                         touched.formUnion(paths)
