@@ -3,7 +3,7 @@ public import Lint_Place
 #if Rule
     public import Lint
     internal import Lint_Rule_Definitions
-    internal import SwiftSyntax
+    public import SwiftSyntax
 
     extension Lint.Rule {
         public static let `extension noncopyable constraint` = Lint.Rule(.`extension noncopyable constraint`) { source in
@@ -45,10 +45,10 @@ public import Lint_Place
     @usableFromInline
     internal let memoryExtensionConstraintInexpressibleQualifiedTypes: Swift::Set<Swift::String> = []
 
-    internal final class MemoryExtensionNoncopyableConstraintVisitor: SyntaxVisitor {
+    public final class MemoryExtensionNoncopyableConstraintVisitor: SyntaxVisitor {
         var matches: [Lint.Rule.Site] = []
 
-        private func extendedTypeLeafName(_ type: TypeSyntax) -> Swift::String? {
+        public static func extendedTypeLeafName(_ type: TypeSyntax) -> Swift::String? {
             if let identifier = type.as(IdentifierTypeSyntax.self) {
                 return identifier.name.text
             }
@@ -94,7 +94,7 @@ public import Lint_Place
             return false
         }
 
-        override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
+        override public func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
             if extensionTargetIsSyntacticallyNonGeneric(node) {
                 return .visitChildren
             }
@@ -103,7 +103,7 @@ public import Lint_Place
             {
                 return .visitChildren
             }
-            if let leaf = extendedTypeLeafName(node.extendedType),
+            if let leaf = Self.extendedTypeLeafName(node.extendedType),
                 memoryExtensionConstraintInexpressibleTypes.contains(leaf)
             {
                 return .visitChildren
