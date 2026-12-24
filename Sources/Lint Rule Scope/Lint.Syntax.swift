@@ -6,6 +6,31 @@ public import Lint_Place
 
     extension Lint.Syntax {
 
+        public static func leaf(of type: TypeSyntax) -> Swift::String? {
+            if let identifier = type.as(IdentifierTypeSyntax.self) {
+                return identifier.name.text
+            }
+            if let member = type.as(MemberTypeSyntax.self) {
+                return member.name.text
+            }
+            return nil
+        }
+
+        public static func isSendable(_ inherited: InheritedTypeSyntax) -> Swift::Bool {
+            var current = inherited.type
+            while let attributed = current.as(AttributedTypeSyntax.self) {
+                current = attributed.baseType
+            }
+            return leaf(of: current) == "Sendable"
+        }
+
+        public static func isUnchecked(_ inherited: InheritedTypeSyntax) -> Swift::Bool {
+            guard let attributed = inherited.type.as(AttributedTypeSyntax.self) else { return false }
+            return attributed.attributes.contains { attribute in
+                attribute.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "unchecked"
+            }
+        }
+
         public static func walk(
             in root: some SyntaxProtocol,
             visit: (SwiftSyntax.Syntax) -> SyntaxVisitorContinueKind

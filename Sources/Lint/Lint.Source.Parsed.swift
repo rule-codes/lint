@@ -101,3 +101,11 @@ extension Lint.Source.Parsed {
         return best
     }
 }
+
+extension Lint.Source.Parsed {
+    borrowing func located(in repository: Lint.Place.Repository) -> Self {
+        var index = self.index
+        index.repository = index.repository ?? repository
+        return Self(file: file, path: path, tree: tree, converter: converter, types: types, index: index)
+    }
+}
