@@ -3,7 +3,8 @@ public import Lint_Place
 #if Rule
     public import Lint
     internal import Lint_Rule_Definitions
-    public import SwiftSyntax
+    internal import Lint_Rule_Scope
+    internal import SwiftSyntax
 
     extension Lint.Rule {
         public static let `extension noncopyable constraint` = Lint.Rule(.`extension noncopyable constraint`) { source in
@@ -45,18 +46,8 @@ public import Lint_Place
     @usableFromInline
     internal let memoryExtensionConstraintInexpressibleQualifiedTypes: Swift::Set<Swift::String> = []
 
-    public final class MemoryExtensionNoncopyableConstraintVisitor: SyntaxVisitor {
+    internal final class MemoryExtensionNoncopyableConstraintVisitor: SyntaxVisitor {
         var matches: [Lint.Rule.Site] = []
-
-        public static func extendedTypeLeafName(_ type: TypeSyntax) -> Swift::String? {
-            if let identifier = type.as(IdentifierTypeSyntax.self) {
-                return identifier.name.text
-            }
-            if let member = type.as(MemberTypeSyntax.self) {
-                return member.name.text
-            }
-            return nil
-        }
 
         private func extendedTypeQualifiedName(_ type: TypeSyntax) -> Swift::String? {
             if let identifier = type.as(IdentifierTypeSyntax.self) {
@@ -94,7 +85,7 @@ public import Lint_Place
             return false
         }
 
-        override public func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
+        override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
             if extensionTargetIsSyntacticallyNonGeneric(node) {
                 return .visitChildren
             }
@@ -103,7 +94,7 @@ public import Lint_Place
             {
                 return .visitChildren
             }
-            if let leaf = Self.extendedTypeLeafName(node.extendedType),
+            if let leaf = Lint.Syntax.leaf(of: node.extendedType),
                 memoryExtensionConstraintInexpressibleTypes.contains(leaf)
             {
                 return .visitChildren

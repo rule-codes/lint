@@ -259,6 +259,7 @@ let package = Package(
                 .target(name: "Lint Place"),
                 .target(name: "Lint"),
                 .target(name: "Lint Rule Definitions"),
+                .target(name: "Lint Rule Scope"),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
             ]
         ),
