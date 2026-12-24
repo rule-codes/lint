@@ -1,6 +1,5 @@
-package import Lint_Place
-
 #if Rule
+    package import Lint_Place
     internal import File_System
     package import Lint
     internal import Lint_Rule_Scope

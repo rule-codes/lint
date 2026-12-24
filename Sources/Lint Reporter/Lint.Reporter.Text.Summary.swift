@@ -1,6 +1,5 @@
-public import Lint_Place
-
 #if Reporter
+    public import Lint_Place
     public import Cardinal
     public import Lint
 

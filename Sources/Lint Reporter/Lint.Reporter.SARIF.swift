@@ -1,6 +1,5 @@
-public import Lint_Place
-
 #if Reporter
+    public import Lint_Place
     import JSON
     public import Lint
     public import Terminal

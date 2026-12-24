@@ -1,6 +1,5 @@
-public import Lint_Place
-
 #if Rule
+    public import Lint_Place
     public import Lint
     import Lint_Rule_Concurrency
     import Lint_Rule_Idiom

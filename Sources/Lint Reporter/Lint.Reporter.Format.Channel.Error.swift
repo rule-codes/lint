@@ -1,6 +1,5 @@
-public import Lint_Place
-
 #if Reporter
+    public import Lint_Place
     public import Lint
 
     extension Lint.Reporter.Format.Channel {

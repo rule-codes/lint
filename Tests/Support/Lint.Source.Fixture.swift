@@ -1,6 +1,5 @@
-public import Lint_Place
-
 #if Rule
+    public import Lint_Place
     internal import File_System_Test_Support
     public import Lint_Rule
 
