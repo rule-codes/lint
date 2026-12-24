@@ -1,6 +1,5 @@
-public import Lint_Place
-
 #if Rule
+    public import Lint_Place
     internal import File_System
     public import Lint
     internal import SwiftParser
@@ -9,7 +8,7 @@ public import Lint_Place
 
     extension Lint.Rule.Scope {
 
-        @frozen public struct Index: Sendable, Equatable {
+        @frozen public struct Index: Sendable, Hashable {
 
             public var views: Swift::Set<Swift::String> = []
 
