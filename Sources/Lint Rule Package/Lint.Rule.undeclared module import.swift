@@ -30,7 +30,7 @@
                     guard !path.portable.split(separator: "/").contains(where: { $0 == "Fixtures" || $0 == "fixtures" })
                     else { continue }
                     let module = Swift::String(entry.module.prefix { $0 != "." })
-                    guard !module.hasPrefix("_"), module.contains("_"),
+                    guard !module.hasPrefix("_"), module.contains("_"), module != "wasi_pthread",
                         !collector.modules.contains(module),
                         reported.insert(module).inserted
                     else { continue }

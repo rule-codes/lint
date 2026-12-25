@@ -45,7 +45,7 @@ extension Guidance.Rule<Lint.Place> {
             ),
             check: .detector(
                 sees: "the imports under `Sources` and `Tests` against the names in the package manifest; single-word modules, "
-                    + "fixtures, `Tests/Allocations` and nested packages are passed over",
+                    + "the toolchain's own `wasi_pthread`, fixtures, `Tests/Allocations` and nested packages are passed over",
                 repair: .cheap
             ),
             examples: [
@@ -76,7 +76,7 @@ extension Guidance.Rule<Lint.Place> {
                     at: Lint.Place(
                         "Package.swift",
                         beside: Lint.Place.Surroundings(files: [
-                            "Sources/Kernel File/Kernel.File.Move.swift": "import Darwin\nimport _Concurrency\nimport Synchronization"
+                            "Sources/Kernel File/Kernel.File.Move.swift": "import Darwin\nimport _Concurrency\nimport Synchronization\nimport wasi_pthread"
                         ])
                     ),
                     manifest
