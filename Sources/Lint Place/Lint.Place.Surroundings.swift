@@ -1,25 +1,18 @@
 public import Path
+import Product_Macro
 
 extension Lint.Place {
+    @Memberwise
     public struct Surroundings: Hashable, Sendable {
+        @Default([:])
         public let files: [Path::Path: Swift::String]
+        @Default(License.unread)
         public let license: License
+        @Default([])
         public let documents: Swift::Set<Swift::String>
+        @Default([])
         public let packages: Swift::Set<Swift::String>
+        @Default(false)
         public let onDisk: Swift::Bool
-
-        public init(
-            files: [Path::Path: Swift::String] = [:],
-            license: License = .unread,
-            documents: Swift::Set<Swift::String> = [],
-            packages: Swift::Set<Swift::String> = [],
-            onDisk: Swift::Bool = false
-        ) {
-            self.files = files
-            self.license = license
-            self.documents = documents
-            self.packages = packages
-            self.onDisk = onDisk
-        }
     }
 }

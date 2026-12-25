@@ -137,6 +137,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iso-9945", branch: "main", traits: ["Terminal"]),
         .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Terminal"]),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -144,6 +145,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Guidance", package: "guidance"),
                 .product(name: "Path", package: "path"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .target(
