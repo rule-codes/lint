@@ -84,7 +84,7 @@
         public static func line(for finding: Lint.Finding) -> Swift.String {
             let record = finding.record
             let location = record.location
-            let pathOrID = location.file.path?.string ?? location.file.id
+            let pathOrID = location.file.path?.portable ?? location.file.id
             let prefix = "\(pathOrID):\(location.line):\(location.column): "
             let severity = "\(record.severity.wire.token): "
             let body = "\(record.identifier): \(record.message)"

@@ -14,7 +14,7 @@ import Testing
                 .init(id: "elsewhere fixture positive", source: "struct Fixture {}", path: "Fixture.swift", expectation: .clean)
             ],
             observe: { source, severity in
-                let path = source.file.name.path.string
+                let path = source.file.name.path.portable
                 guard path.hasSuffix("/x.swift") else {
                     return Lint.Rule.Observation(findings: [], coverage: .measured, applicability: .inapplicable)
                 }
@@ -37,8 +37,8 @@ import Testing
             capturing: .all,
             configuration: Lint.Configuration { Lint.Rule.Configuration.enable(rule) }
         )
-        let applicable = outcome.observations.filter { $0.applicability == .applicable }.map(\.file.string)
-        let repaired = outcome.repairs.map(\.file.string)
+        let applicable = outcome.observations.filter { $0.applicability == .applicable }.map(\.file.portable)
+        let repaired = outcome.repairs.map(\.file.portable)
         #expect(outcome.findings.count == 1)
         #expect(applicable.contains { $0.hasSuffix("B/y.swift") })
         #expect(repaired.count == 1)
@@ -52,7 +52,7 @@ import Testing
                 Lint.Rule.Configuration.enable(Self.rule(id: "warning fixture", severity: .warning))
             }
         )
-        #expect(both.repairs.filter { $0.rule == "elsewhere fixture" }.map(\.file.string) == repaired)
+        #expect(both.repairs.filter { $0.rule == "elsewhere fixture" }.map(\.file.portable) == repaired)
         #expect(both.repairs.filter { $0.rule == "warning fixture" }.count == both.files.count)
     }
 

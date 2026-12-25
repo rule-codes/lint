@@ -65,7 +65,7 @@ extension Lint.Driver.Nested {
         executable: Swift.String,
         arguments: [Swift.String]
     ) -> [Swift.String] {
-        ["swift", "run", "--package-path", lintPackagePath.string, executable] + arguments
+        ["swift", "run", "--package-path", lintPackagePath.portable, executable] + arguments
     }
 
     internal static func invalidateStaleResolution(

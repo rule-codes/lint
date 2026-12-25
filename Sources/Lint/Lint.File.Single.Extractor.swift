@@ -301,9 +301,9 @@ extension Lint.File.Single.Extractor {
     ) -> Swift.String {
 
         if path.string == "." {
-            return consumerPackageRoot.components.last?.string ?? consumerPackageRoot.string
+            return consumerPackageRoot.components.last?.string ?? consumerPackageRoot.portable
         }
-        return path.components.last?.string ?? path.string
+        return path.components.last?.string ?? path.portable
     }
 
     internal static func name(at url: URI) -> Swift.String {

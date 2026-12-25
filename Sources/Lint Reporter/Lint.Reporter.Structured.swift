@@ -23,7 +23,7 @@
             let summary = outcome.summary
             return JSON.object([
                 ("schema", 2),
-                ("files", .array(outcome.files.map { JSON(stringLiteral: $0.description) })),
+                ("files", .array(outcome.files.map { JSON(stringLiteral: $0.portable) })),
                 (
                     "activeRules",
                     .array(outcome.rules.map { JSON(stringLiteral: $0.underlying) })
@@ -89,7 +89,7 @@
 
         fileprivate static func observation(_ observation: Lint.Run.Observation) -> JSON {
             JSON.object([
-                ("file", JSON(stringLiteral: observation.file.description)),
+                ("file", JSON(stringLiteral: observation.file.portable)),
                 ("rule", JSON(stringLiteral: observation.rule.underlying)),
                 ("applicable", JSON(booleanLiteral: observation.applicability.isApplicable)),
                 ("coverage", coverage(observation.coverage)),
@@ -120,7 +120,7 @@
                 ("column", JSON(integerLiteral: Int(bitPattern: record.location.column))),
             ]
             if let path = record.location.file.path {
-                fields.append(("filePath", JSON(stringLiteral: path.string)))
+                fields.append(("filePath", JSON(stringLiteral: path.portable)))
             }
             if let visibility = finding.visibility {
                 fields.append(("visibility", JSON(stringLiteral: visibility.token)))
@@ -130,7 +130,7 @@
 
         fileprivate static func repairProposal(_ proposal: Lint.Run.Repair.Proposal) -> JSON {
             JSON.object([
-                ("file", JSON(stringLiteral: proposal.file.description)),
+                ("file", JSON(stringLiteral: proposal.file.portable)),
                 ("rule", JSON(stringLiteral: proposal.rule.underlying)),
                 ("proposal", repair(proposal.proposal)),
             ])

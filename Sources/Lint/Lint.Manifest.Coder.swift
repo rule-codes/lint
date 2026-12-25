@@ -53,7 +53,7 @@ extension Lint.Manifest.Coder: JSON.Coding {
             (
                 output.rules.enabled.map(\.underlying),
                 output.rules.disabled.map(\.underlying),
-                output.excluded.map(\.description)
+                output.excluded.map(\.portable)
             ),
             into: &buffer
         )
