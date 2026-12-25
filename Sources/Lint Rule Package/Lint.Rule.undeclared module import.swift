@@ -2,6 +2,7 @@
     public import Lint_Place
     public import Lint
     internal import Lint_Rule_Definitions
+    internal import Package
     internal import SwiftSyntax
 
     extension Lint.Rule {
@@ -74,20 +75,16 @@
                 let name = literal.content,
                 member.declName.baseName.text != "package"
             {
-                modules.insert(Self.module(name))
+                modules.insert(Package::Package.Module(of: name).name)
             }
             return .visitChildren
         }
 
         override func visit(_ node: StringLiteralExprSyntax) -> SyntaxVisitorContinueKind {
             if node.parent?.as(ArrayElementSyntax.self) != nil, let name = node.content {
-                modules.insert(Self.module(name))
+                modules.insert(Package::Package.Module(of: name).name)
             }
             return .skipChildren
-        }
-
-        private static func module(_ name: Swift::String) -> Swift::String {
-            Swift::String(name.map { $0 == " " || $0 == "-" ? "_" : $0 })
         }
     }
 #endif

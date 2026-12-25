@@ -333,6 +333,7 @@ let package = Package(
                 .target(name: "Lint"),
                 .target(name: "Lint Rule Definitions"),
                 .target(name: "Lint Rule Scope"),
+                .product(name: "Package", package: "package", condition: .when(traits: ["Rule"])),
                 .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
             ]
@@ -433,6 +434,7 @@ let package = Package(
                 .target(name: "Lint Rule Package"),
                 .target(name: "Lint Rule Scope"),
                 .target(name: "Lint Rule Test Support"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
             ]
         ),
 
