@@ -86,6 +86,17 @@ extension `Lint.Source.Walker Tests`.Test.Unit {
     }
 
     @Test
+    func `a file the caller owns stays, also beneath the manifest of a nested package`() throws(Path::Path.Error) {
+        let root = try `Lint.Source.Walker Tests`.Test.fixtureRoot()
+        let alone = Swift.Set(Lint.Source.Walker.paths(under: root).map(\.portable))
+        let owned: Path::Path = "Experiments/inner/Package.swift"
+        let paths = Swift.Set(Lint.Source.Walker.paths(under: root, owning: [owned]).map(\.portable))
+
+        #expect(paths.subtracting(alone) == ["Experiments/inner/Package.swift"])
+        #expect(alone.isSubset(of: paths))
+    }
+
+    @Test
     func `an explicitly selected documentation root keeps its relative Swift inputs`() throws(Path::Path.Error) {
         let fixture = try `Lint.Source.Walker Tests`.Test.fixtureRoot()
         let directory: File.Path = "Sources/Outer/Outer.docc"

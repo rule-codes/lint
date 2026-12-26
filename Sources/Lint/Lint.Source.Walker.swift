@@ -31,7 +31,7 @@ extension Lint.Source.Walker {
         pattern("**/*.docc/**"),
     ]
 
-    public static func paths(under root: File.Path) -> [Path::Path] {
+    public static func paths(under root: File.Path, owning owned: Swift.Set<Path::Path> = []) -> [Path::Path] {
 
         if root.components.last?.extension?.string == "swift" {
             guard let name = Path::Path.Components(root).last else { return [] }
@@ -54,11 +54,9 @@ extension Lint.Source.Walker {
         var results: [Path::Path] = []
         results.reserveCapacity(files.count)
         for file in files {
-            if Self.isInside(file.path, anyOf: nestedPackageRoots) {
-                continue
-            }
             guard let relative = file.path.relative(to: root),
-                !Self.isDocumentation(relative)
+                !Self.isDocumentation(relative),
+                owned.contains(relative) || !Self.isInside(file.path, anyOf: nestedPackageRoots)
             else {
                 continue
             }

@@ -21,6 +21,7 @@ extension Lint.Run {
     public static func run(
         paths: [File.Path],
         capturing capture: Capture,
+        owning owned: Swift.Set<Path::Path> = [],
         configuration: Lint.Configuration,
         including: (Path::Path) -> Swift.Bool = { _ in true }
     ) throws(Error) -> Outcome {
@@ -36,9 +37,9 @@ extension Lint.Run {
         var unlinted: Swift.Set<File.Path> = []
         let controls = try Self.controls(for: effective)
 
-        let (types, index) = Self.packageFacts(under: paths)
+        let (types, index) = Self.packageFacts(under: paths, owning: owned)
         for root in paths {
-            let sourcePaths = Lint.Source.Walker.paths(under: root)
+            let sourcePaths = Lint.Source.Walker.paths(under: root, owning: owned)
             for sourcePath in sourcePaths {
                 guard including(sourcePath) else {
                     unlinted.insert(Self.resolve(root: root, relativePath: sourcePath))
@@ -251,7 +252,8 @@ extension Lint.Run {
     }
 
     fileprivate static func packageFacts(
-        under paths: [File.Path]
+        under paths: [File.Path],
+        owning owned: Swift.Set<Path::Path>
     ) -> (types: Swift.Set<Swift.String>, index: Lint.Source.Index) {
         var names: Swift.Set<Swift.String> = []
         var index = Lint.Source.Index()
@@ -263,7 +265,7 @@ extension Lint.Run {
             index.packages.formUnion(Lint.Source.Walker.packages(under: root))
         }
         for root in paths {
-            for sourcePath in Lint.Source.Walker.paths(under: root) {
+            for sourcePath in Lint.Source.Walker.paths(under: root, owning: owned) {
                 let file = File(Self.resolve(root: root, relativePath: sourcePath))
                 let bytes: [Byte]
                 do throws(Either<File.System.Read.Full.Error, Never>) {
