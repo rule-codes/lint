@@ -509,3 +509,20 @@ extension `Lint.Run Tests`.Test.`Edge Case` {
         #expect(outcome.observations.map(\.coverage) == [.measured, .measured])
     }
 }
+
+extension `Lint.Run Tests`.Test.`Edge Case` {
+    @Test
+    func `a finding placed in a generated file is not reported`() throws {
+        let root = try Self.folder([
+            "generated.swift": [Byte](utf8: "// swift-format-ignore-file\nlet a = 1"), "x.swift": [Byte](utf8: "let b = 1"),
+        ])
+        defer { File.Path.Temporary.remove(root) }
+        func findings(in name: File.Path) throws(Lint.Run.Error) -> Swift.Int {
+            let target = root.appending(name)
+            let rule = Self.placed(path: { _ in target }, line: 1)
+            return try Lint.Run.run(paths: [root], configuration: Lint.Configuration { .enable(rule) }).count
+        }
+        #expect(try findings(in: "x.swift") == 1)
+        #expect(try findings(in: "generated.swift") == 0)
+    }
+}

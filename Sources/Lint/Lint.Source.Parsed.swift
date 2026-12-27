@@ -53,10 +53,8 @@ extension Lint.Source {
 extension Lint.Source.Parsed {
 
     internal borrowing func visibility(at location: Source.Location) -> Lint.Visibility {
-        guard let position = absolutePosition(for: location), let node = deepestNode(containing: position) else {
-            return .internal
-        }
-        return Lint.Visibility.effective(of: node)
+        guard let position = absolutePosition(for: location) else { return .internal }
+        return Lint.Visibility.effective(of: deepestNode(containing: position))
     }
 
     private borrowing func absolutePosition(for location: Source.Location) -> AbsolutePosition? {
@@ -71,31 +69,14 @@ extension Lint.Source.Parsed {
         )
     }
 
-    private borrowing func deepestNode(containing position: AbsolutePosition) -> Syntax? {
-        let root = Syntax(tree)
-        guard root.positionAfterSkippingLeadingTrivia <= position,
-            position < root.endPosition
-        else {
-            return nil
+    private borrowing func deepestNode(containing position: AbsolutePosition) -> Syntax {
+        var node = Syntax(tree)
+        while let child = node.children(viewMode: .sourceAccurate).first(where: {
+            $0.positionAfterSkippingLeadingTrivia <= position && position < $0.endPosition
+        }) {
+            node = child
         }
-        var best: Syntax = root
-        var cursor: Syntax = root
-
-        while true {
-            var descended = false
-            for child in cursor.children(viewMode: .sourceAccurate) {
-                if child.positionAfterSkippingLeadingTrivia <= position,
-                    position < child.endPosition
-                {
-                    cursor = child
-                    best = child
-                    descended = true
-                    break
-                }
-            }
-            if !descended { break }
-        }
-        return best
+        return node
     }
 }
 

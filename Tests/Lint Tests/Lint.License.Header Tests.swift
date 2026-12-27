@@ -134,6 +134,7 @@ extension Lint.License.Header.Test.`Edge Case` {
                 .complete(.init(start: 1, count: 2, text: "\t// Copyright A\n  // LICENSED UNDER B"))
             ),
             ("let a = 1\n\t// Note", .absent),
+            ("// swift-tools-version: 6.4 // See the license\nlet a = 1", .absent),
             ("let a = 1\nlet b = \"copyright\"", .absent),
             ("", .absent),
         ] as [(Swift::String, Lint.License.Header.Recognition)]

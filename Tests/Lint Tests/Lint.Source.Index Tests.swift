@@ -33,6 +33,7 @@ extension `Lint.Source.Index Tests`.Test.Unit {
         #expect(index.isValueGeneric("Bitset.Static"))
         #expect(index.isValueGeneric("Static"))
         #expect(!index.isValueGeneric("Bitset"))
+        #expect(index.valueGenerics == ["Bitset.Static", "Static"])
     }
 
     @Test
@@ -62,8 +63,10 @@ extension `Lint.Source.Index Tests`.Test.Unit {
         let index = Lint.Source.Index.of(
             "public enum Watercolor {}",
             "extension Watercolor { public struct Plane {} }",
-            "public struct `Story` { public struct Inner {} }"
+            "public struct `Story` { public struct Inner {} }",
+            "public protocol `Drawable` {}"
         )
+        #expect(index.roots.contains("Drawable"))
         #expect(index.roots.contains("Watercolor"))
         #expect(index.roots.contains("Story"))
         #expect(!index.roots.contains("Plane"))
@@ -106,6 +109,12 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
     }
 
     @Test
+    func `an extension of a nested type conforms it under its name and its qualified name`() {
+        let index = Lint.Source.Index.of("extension Effect.Exit: Handled {}")
+        #expect(index.conformances == ["Effect.Exit": ["Handled"], "Exit": ["Handled"]])
+    }
+
+    @Test
     func `a type without conformances witnesses nothing`() {
         let index = Lint.Source.Index.of(
             "public protocol Keyed { associatedtype Key }",
@@ -141,9 +150,10 @@ extension `Lint.Source.Index Tests`.Test.Unit {
 
 extension `Lint.Source.Index Tests`.Test.Unit {
     @Test
-    func `nested package folders survive a merge`() {
-        var index = Lint.Source.Index(packages: ["example-app"])
-        index.merge(Lint.Source.Index(packages: ["example-server"]))
+    func `documents and nested package folders survive a merge`() {
+        var index = Lint.Source.Index(documents: ["README.md"], packages: ["example-app"])
+        index.merge(Lint.Source.Index(documents: ["NOTES.md"], packages: ["example-server"]))
+        #expect(index.documents == ["README.md", "NOTES.md"])
         #expect(index.packages == ["example-app", "example-server"])
     }
 }

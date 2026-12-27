@@ -42,10 +42,7 @@ extension Lint.License.Header {
                 rest = nil
             }
             let trimmed = line.drop(while: { $0 == " " || $0 == "\t" })
-            if index == 0, Self.isToolsDirective(trimmed) {
-                blocks.append((index, [line]))
-                continue
-            }
+            if index == 0, Self.isToolsDirective(trimmed) { continue }
             if !reachedCode, trimmed.hasPrefix("//") {
                 if current == nil { current = (index, []) }
                 current?.lines.append(line)

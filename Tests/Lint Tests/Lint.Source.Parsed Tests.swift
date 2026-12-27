@@ -27,6 +27,14 @@ import Testing
     }
 
     @Test
+    func `the first and the last line of a source have their declaration's visibility`() {
+        let source = Lint.Source.Parsed.fixture("public func a() {}\npublic func b() {}")
+        for line: Text.Line.Number in [1, 2] {
+            #expect(source.visibility(at: Source.Location(fileID: "Test.swift", filePath: nil, line: line, column: 1)) == .public)
+        }
+    }
+
+    @Test
     func `a source keeps the repository it knows, and takes one where it knows none`() {
         let first = Lint.Place.Repository("first", kind: "atom")
         let second = Lint.Place.Repository("second", kind: "atom")
