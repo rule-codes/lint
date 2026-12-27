@@ -205,6 +205,7 @@ extension `Lint.Suppression Tests`.Test.`Engine Integration` {
         let configuration = Lint.Configuration {
             .enable(.`suppression fixture`)
         }
+        defer { File.Path.Temporary.remove(root) }
         let findings = try Lint.Run.run(paths: [root], configuration: configuration)
         #expect(findings.count == 1)
     }
@@ -223,6 +224,7 @@ extension `Lint.Suppression Tests`.Test.`Engine Integration` {
         let configuration = Lint.Configuration {
             .enable(.`suppression fixture`)
         }
+        defer { File.Path.Temporary.remove(root) }
         let outcome = try Lint.Run.run(paths: [root], capturing: .all, configuration: configuration)
         #expect(outcome.findings.isEmpty)
         #expect(outcome.suppressed.count == 1)
@@ -241,6 +243,7 @@ extension `Lint.Suppression Tests`.Test.`Engine Integration` {
         let configuration = Lint.Configuration {
             .enable(.`suppression fixture`)
         }
+        defer { File.Path.Temporary.remove(root) }
         let outcome = try Lint.Run.run(paths: [root], capturing: .all, configuration: configuration)
         #expect(outcome.findings.isEmpty)
         #expect(outcome.suppressed.count == 1)
@@ -260,6 +263,7 @@ extension `Lint.Suppression Tests`.Test.`Engine Integration` {
         let configuration = Lint.Configuration {
             .enable(.`suppression fixture`)
         }
+        defer { File.Path.Temporary.remove(root) }
         let findings = try Lint.Run.run(paths: [root], configuration: configuration)
         #expect(findings.count == 1)
     }
@@ -280,6 +284,7 @@ extension `Lint.Suppression Tests`.Test.`Engine Integration` {
         ) {
             .enable(.`suppression fixture`)
         }
+        defer { File.Path.Temporary.remove(root) }
         let findings = try Lint.Run.run(paths: [root], configuration: configuration)
         #expect(findings.isEmpty)
     }
@@ -311,6 +316,7 @@ extension `Lint.Suppression Tests`.Test.`Engine Integration` {
         let configuration = Lint.Configuration {
             .enable(.`suppression fixture`)
         }
+        defer { File.Path.Temporary.remove(root) }
         let findings = try Lint.Run.run(paths: [root], configuration: configuration)
         #expect(findings.count == 1)
         #expect(findings.first?.visibility == .private)
@@ -329,6 +335,7 @@ extension `Lint.Suppression Tests`.Test.`Engine Integration` {
         let configuration = Lint.Configuration {
             .enable(.`suppression fixture`)
         }
+        defer { File.Path.Temporary.remove(root) }
         let findings = try Lint.Run.run(paths: [root], configuration: configuration)
         #expect(findings.count == 1)
         #expect(findings.first?.visibility == .internal)

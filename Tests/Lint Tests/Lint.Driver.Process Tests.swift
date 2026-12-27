@@ -10,7 +10,7 @@ import Lint_Place
     @testable import Lint
 
     @Suite(.serialized)
-    struct `Lint.Driver.Process Tests` {
+    final class `Lint.Driver.Process Tests` {
 
         private let root: File.Path
 
@@ -19,6 +19,8 @@ import Lint_Place
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             root = try File.Path(folder.resolvingSymlinksInPath().path)
         }
+
+        deinit { File.Path.Temporary.remove(root) }
 
         private func write(_ text: Swift.String, to name: Swift.String) throws -> File.Path {
             let url = URL(fileURLWithPath: root.string).appendingPathComponent(name)
