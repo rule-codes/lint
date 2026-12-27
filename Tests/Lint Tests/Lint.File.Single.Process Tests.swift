@@ -81,6 +81,20 @@ import Lint_Place
         }
 
         @Test(.hang)
+        func `a Lint.swift without a header that enables a rule is refused by its path`() throws {
+            _ = try write("", to: "Lint.swift")
+            let manifest = #"echo '{"enabled":["one"],"disabled":[],"excluded":[]}' > "$5""#
+            #expect {
+                try self.withSwift(manifest, adding: ["SWIFT_LINTER_PATH": "\(self.root.string)/linter"]) {
+                    try Lint.Driver.configuration(at: self.root)
+                }
+            } throws: { error in
+                guard case Lint.Driver.Error.resolutionFailed(let description) = error else { return false }
+                return description.hasPrefix("\(self.root.string)/Lint.swift enables rules (one)")
+            }
+        }
+
+        @Test(.hang)
         func `the parent of a Lint.swift reaches the evaluation, and its manifest goes when the run ends`() throws {
             let parent = try write("", to: "parent/Lint.swift")
             let evaluated = try File.Path.Temporary.deterministic(
@@ -132,11 +146,13 @@ import Lint_Place
         }
 
         @Test(.hang)
-        func `an evaluation runs its own package through swift`() throws {
+        func `an evaluation runs its own package through swift, resolved anew`() throws {
             _ = try write(Self.empty, to: "Lint.swift")
+            _ = try write("{ }", to: ".swift-lint/eval/Package.resolved")
             let body = """
                 grep -q rule-codes/linter "$3/Package.swift" || exit 1
                 grep -q Lint.run "$3/Sources/$4/main.swift" || exit 2
+                [ ! -e "$3/Package.resolved" ] || exit 3
                 [ "$1 $2 $4 $5" = 'run --package-path Lint Eval Sources' ] && exit 10
                 """
             let status = try withSwift(body) { try Lint.File.Single.dispatch(at: root, arguments: ["Sources"]) }
@@ -224,6 +240,22 @@ import Lint_Place
                 let status = try withEnvironment(values) { try Lint.File.Single.dispatch(at: root, arguments: []) }
                 #expect(status == expected)
             }
+        }
+
+        @Test(.hang)
+        func `the selection a runner reads goes when its run ends`() throws {
+            let runner = try script("grep -q one \"$\(Lint.File.Single.Channel.selection.variable)\" && exit 13", named: "runner")
+            let status = try Lint.File.Single.Runner.run(
+                binary: runner.string,
+                consumerPackageRoot: root,
+                arguments: [],
+                selection: Lint.Manifest(disabled: ["one"]),
+                bundle: "alpha",
+                nonce: "run"
+            )
+            #expect(status == 13)
+            let state = Lint.File.Single.State.directory(consumerPackageRoot: root)
+            #expect(!File(state / "selection-manifest-run.json").stat.exists)
         }
 
         @Test(.hang)
