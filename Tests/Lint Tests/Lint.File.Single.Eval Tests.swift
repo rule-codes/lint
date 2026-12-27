@@ -179,6 +179,7 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
         #expect(linter.source == .path(try Path::Path(validating: root)))
         #expect(linter.name == Package.Name(Lint.File.Single.Eval.pathIdentity(identified)))
         #expect(linter.products == ["Linter"])
+        #expect(linter.traits == ["Runner"])
 
         let configuration = Lint.File.Single.Eval.configuration(
             consumerPackageRoot: consumer,
@@ -210,8 +211,9 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
     @Test
     func `Without a linter path the eval manifest depends on the published engine`() throws {
         let linter = try Lint.File.Single.Eval.publishedEngineDependency(branch: Lint.File.Single.Eval.branch(of: nil))
-        #expect(linter.name == "linter")
+        #expect(linter.name == "lint")
         #expect(linter.products == ["Linter"])
+        #expect(linter.traits == ["Runner"])
         #expect(linter.source != .path(try Path::Path(validating: Self.root())))
     }
 }

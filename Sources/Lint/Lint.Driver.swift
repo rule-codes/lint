@@ -43,7 +43,7 @@ extension Lint.Driver {
 
         guard let dependencies = manifestDependencies() else {
             throw .resolutionFailed(
-                description: "SWIFT_LINTER_PATH is not set to a valid swift-linter checkout; \(manifestFilename) in \(manifestDirectory) cannot be resolved"
+                description: "SWIFT_LINTER_PATH is not set to a valid checkout of rule-codes/lint; \(manifestFilename) in \(manifestDirectory) cannot be resolved"
             )
         }
         var consumerEnabled: Set<Lint.Rule.ID> = []
@@ -130,9 +130,10 @@ extension Lint.Driver {
             ),
             Manifest::Manifest.Dependency(
                 path: linter,
-                name: "linter",
+                name: Lint.File.Single.Eval.pathIdentity(linter),
                 product: "Linter",
-                imports: ["Linter"]
+                imports: ["Linter"],
+                traits: ["Runner"]
             ),
         ]
     }

@@ -76,10 +76,13 @@ let package = Package(
             name: "Lint Rule",
             targets: ["Lint Rule"]
         ),
+
+        .library(name: "Linter", targets: ["Linter"]),
     ],
     traits: [
         .trait(name: "Rule", description: "The ready-made lint rules, and what a package of rules is tested with"),
         .trait(name: "Reporter", description: "The text, SARIF and structured reports of a run's findings"),
+        .trait(name: "Runner", description: "The runner that a Lint.swift or a runner package runs"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/guidance", branch: "main"),
@@ -193,20 +196,20 @@ let package = Package(
             dependencies: [
                 .target(name: "Lint Place"),
                 .target(name: "Lint"),
-                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Reporter"])),
-                .product(name: "Environment", package: "environment", condition: .when(traits: ["Reporter"])),
-                .product(name: "File System", package: "file-system", condition: .when(traits: ["Reporter"])),
-                .product(name: "JSON", package: "json", condition: .when(traits: ["Reporter"])),
-                .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Reporter"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Reporter", "Runner"])),
+                .product(name: "Environment", package: "environment", condition: .when(traits: ["Reporter", "Runner"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Reporter", "Runner"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Reporter", "Runner"])),
+                .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Reporter", "Runner"])),
                 .product(
                     name: "ISO 9945 Kernel Terminal",
                     package: "iso-9945",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Reporter"])
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Reporter", "Runner"])
                 ),
                 .product(
                     name: "Microsoft Windows 32 Kernel Terminal",
                     package: "microsoft-windows-32",
-                    condition: .when(platforms: [.windows], traits: ["Reporter"])
+                    condition: .when(platforms: [.windows], traits: ["Reporter", "Runner"])
                 ),
             ]
         ),
@@ -222,7 +225,7 @@ let package = Package(
                 .product(name: "JSON", package: "json"),
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
-                .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Reporter"])),
+                .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Reporter", "Runner"])),
             ]
         ),
         .testTarget(
@@ -249,6 +252,82 @@ let package = Package(
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
             ],
             path: "Tests/Lint Tests"
+        ),
+
+        .target(
+            name: "Linter",
+            dependencies: [
+                .target(name: "Lint"),
+                .target(name: "Lint Place"),
+                .target(name: "Lint Reporter"),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Runner"])),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Runner"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Runner"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Runner"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Runner"])),
+                .product(name: "Package Manager Model", package: "package-manager", condition: .when(traits: ["Runner"])),
+                .product(name: "URI", package: "uri", condition: .when(traits: ["Runner"])),
+                .product(name: "Process", package: "process", condition: .when(traits: ["Runner"])),
+                .product(name: "Process Current", package: "process", condition: .when(traits: ["Runner"])),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions", condition: .when(traits: ["Runner"])),
+                .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Runner"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Runner"])),
+                .product(name: "Version", package: "version", condition: .when(traits: ["Runner"])),
+            ]
+        ),
+        .executableTarget(
+            name: "swift-linter-report-fixture",
+            dependencies: [
+                .target(name: "Linter")
+            ],
+            path: "Tests/Fixtures/report-format-executable"
+        ),
+        .executableTarget(
+            name: "swift-linter-invalid-control-fixture",
+            dependencies: [
+                .target(name: "Linter")
+            ],
+            path: "Tests/Fixtures/report-format-invalid-executable"
+        ),
+        .executableTarget(
+            name: "swift-linter-dependencies-fixture",
+            dependencies: [
+                .target(name: "Linter"),
+                .product(name: "Package Manager Model", package: "package-manager", condition: .when(traits: ["Runner"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Runner"])),
+            ],
+            path: "Tests/Fixtures/dependencies-executable"
+        ),
+        .executableTarget(
+            name: "swift-linter-bundle-fixture",
+            dependencies: [
+                .target(name: "Linter")
+            ],
+            path: "Tests/Fixtures/bundle-channel-executable"
+        ),
+        .executableTarget(
+            name: "swift-linter-bundle-empty-fixture",
+            dependencies: [
+                .target(name: "Linter")
+            ],
+            path: "Tests/Fixtures/bundle-channel-empty-executable"
+        ),
+        .testTarget(
+            name: "Linter Tests",
+            dependencies: [
+                .target(name: "Linter"),
+                .target(name: "Lint"),
+                .target(name: "Lint Place"),
+                .target(name: "Lint Reporter"),
+                .product(name: "Environment", package: "environment", condition: .when(traits: ["Runner"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Runner"])),
+                .product(name: "Process", package: "process", condition: .when(traits: ["Runner"])),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Runner"])),
+                .product(name: "Package Manager Model", package: "package-manager", condition: .when(traits: ["Runner"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Runner"])),
+                .product(name: "URI", package: "uri", condition: .when(traits: ["Runner"])),
+                .product(name: "Version", package: "version", condition: .when(traits: ["Runner"])),
+            ]
         ),
 
         .target(

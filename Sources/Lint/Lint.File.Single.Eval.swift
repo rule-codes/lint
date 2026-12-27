@@ -19,7 +19,7 @@ extension Lint.File.Single {
 extension Lint.File.Single.Eval {
 
     private static let engineDependencyURL: URI =
-        URI(unchecked: "https://github.com/rule-codes/linter")
+        URI(unchecked: "https://github.com/rule-codes/lint")
 
     internal static func run(
         consumerPackageRoot: File.Path,
@@ -124,12 +124,13 @@ extension Lint.File.Single.Eval {
         Package.Dependency(
             source: .path(path),
             name: Package.Name(Self.pathIdentity(path)),
-            products: ["Linter"]
+            products: ["Linter"],
+            traits: ["Runner"]
         )
     }
 
     internal static func pathIdentity(_ path: File.Path) -> Swift.String {
-        path.components.last?.string ?? "linter"
+        path.components.last?.string ?? "lint"
     }
 
     internal static func configuration(
@@ -203,8 +204,9 @@ extension Lint.File.Single.Eval {
     internal static func publishedEngineDependency(branch: Git.Branch) -> Package.Dependency {
         Package.Dependency(
             source: .url(Self.engineDependencyURL, branch: branch),
-            name: "linter",
-            products: ["Linter"]
+            name: "lint",
+            products: ["Linter"],
+            traits: ["Runner"]
         )
     }
 
@@ -232,7 +234,8 @@ extension Lint.File.Single.Eval {
                 path: linter,
                 name: Self.pathIdentity(linter),
                 product: "Linter",
-                imports: ["Linter"]
+                imports: ["Linter"],
+                traits: ["Runner"]
             ),
         ]
         let parentChain: [Lint.Manifest]

@@ -197,13 +197,14 @@ import Lint_Place
             }
 
             private func standIns() throws {
-                func package(_ name: Swift.String, _ product: Swift.String, dependencies: Swift.String = "", products: Swift.String = "") -> Swift.String {
+                func package(_ name: Swift.String, _ product: Swift.String, dependencies: Swift.String = "", products: Swift.String = "", traits: Swift.String = "") -> Swift.String {
                     """
-                    // swift-tools-version: 6.0
+                    // swift-tools-version: 6.1
                     import PackageDescription
                     let package = Package(
                         name: "\(name)",
                         products: [.library(name: "\(product)", targets: ["\(product)"])],
+                        traits: [\(traits)],
                         dependencies: [\(dependencies)],
                         targets: [.target(name: "\(product)", dependencies: [\(products)])]
                     )
@@ -251,7 +252,8 @@ import Lint_Place
                         "linter",
                         "Linter",
                         dependencies: ".package(path: \"../json\")",
-                        products: ".product(name: \"JSON\", package: \"json\")"
+                        products: ".product(name: \"JSON\", package: \"json\")",
+                        traits: ".trait(name: \"Runner\")"
                     ),
                     to: "linter/Package.swift"
                 )

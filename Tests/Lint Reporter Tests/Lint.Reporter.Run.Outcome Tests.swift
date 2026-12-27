@@ -1,6 +1,6 @@
 import Lint_Place
 
-#if Reporter
+#if Reporter || Runner
     import File_System
     import JSON
     import Lint_Reporter

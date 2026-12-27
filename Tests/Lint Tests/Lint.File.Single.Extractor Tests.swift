@@ -206,7 +206,7 @@ extension `Lint.File.Single.Extractor Tests`.Test.Name {
     func `a root without a last component is named by its path`() {
         #expect(Lint.File.Single.Extractor.name(at: "/", consumerPackageRoot: "/tmp/consumer") == "/")
         #expect(Lint.File.Single.Extractor.name(at: ".", consumerPackageRoot: "/") == "/")
-        #expect(Lint.File.Single.Eval.pathIdentity("/") == "linter")
+        #expect(Lint.File.Single.Eval.pathIdentity("/") == "lint")
     }
 }
 

@@ -1,4 +1,4 @@
-#if Reporter
+#if Reporter || Runner
     public import Lint_Place
     public import Lint
     public import Terminal

@@ -150,7 +150,7 @@ import Lint_Place
             _ = try write(Self.empty, to: "Lint.swift")
             _ = try write("{ }", to: ".swift-lint/eval/Package.resolved")
             let body = """
-                grep -q rule-codes/linter "$3/Package.swift" || exit 1
+                grep -q 'rule-codes/lint", branch: "main", traits: \\["Runner"\\]' "$3/Package.swift" || exit 1
                 grep -q Lint.run "$3/Sources/$4/main.swift" || exit 2
                 [ ! -e "$3/Package.resolved" ] || exit 3
                 [ "$1 $2 $4 $5" = 'run --package-path Lint Eval Sources' ] && exit 10

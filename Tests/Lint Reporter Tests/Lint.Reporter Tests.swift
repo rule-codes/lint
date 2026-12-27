@@ -1,6 +1,6 @@
 import Lint_Place
 
-#if Reporter
+#if Reporter || Runner
     import Lint_Reporter
     import Testing
 
