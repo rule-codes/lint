@@ -113,5 +113,20 @@ import Lint_Place
             #expect(Lint.Reporter.Text.line(for: finding).hasPrefix("Module/Foo.swift:10:5: "))
             #expect(Lint.Reporter.SARIF.report(for: [finding]).contains("Module/Foo.swift"))
         }
+
+        @Test
+        func `the largest line and column are reported as they are`() {
+            let finding = Lint.Finding(
+                record: Diagnostic.Record(
+                    location: Source.Location(fileID: "Module/Foo.swift", line: 18_446_744_073_709_551_615, column: 18_446_744_073_709_551_615),
+                    severity: .warning,
+                    identifier: "fixture rule",
+                    message: "fixture message"
+                )
+            )
+            let report = Lint.Reporter.SARIF.report(for: [finding])
+            #expect(report.contains(#""startLine": 18446744073709551615"#))
+            #expect(report.contains(#""startColumn": 18446744073709551615"#))
+        }
     }
 #endif

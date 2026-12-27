@@ -10,7 +10,7 @@ extension `Lint.Driver.Nested Tests` {
     @Suite struct Test {
 
         private static func makeTemporaryRoot(key: Swift.String) throws -> File.Path {
-            let root = try File.Path.Temporary.deterministic(
+            let root = try File.Path.Temporary.unique(
                 prefix: "swift-manifests-nested-package-test-",
                 key: key,
                 suffix: ""

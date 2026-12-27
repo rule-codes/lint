@@ -92,4 +92,73 @@ import Lint_Place
             #expect(findings.first?.message.contains("`Other_Module`") == true)
         }
     }
+
+    extension `Lint.Rule.Package.Manifest Tests` {
+        @Test
+        func `what a manifest computes is left out of what it lists`() {
+            let manifest = Self.manifest(
+                #"""
+                name: "a",
+                traits: [.default(enabledTraits: ["A"]), .trait(name: "A", enabledTraits: ["B"]), .trait(name: "B", enabledTraits: ["A"]), .other(name: "C"), .trait(name: name)],
+                dependencies: [
+                    .package(path: "../b"),
+                    .package(url: "https://github.com/x/C", from: "1.0.0"),
+                    .package(url: "https://github.com/x/D", from: "1.0.0", traits: ["One", .trait(name: "Two"), computed]),
+                    .package(url: "https://github.com/x/E", from: "1.0.0", traits: [.defaults, "One"]),
+                ],
+                products: [.library(name: "A", targets: ["A"])],
+                targets: [
+                    .target(name: "A", dependencies: ["B", computed, .plugin(name: "P"), .product(name: "C", package: "C")]),
+                    .target(name: "B", dependencies: ["A"]),
+                    .target(name: "\(computed)"),
+                    .testTarget(name: "T", dependencies: ["A"]),
+                ]
+                """#
+            )
+            #expect(manifest.enabled([]) == ["A", "B"])
+            #expect(manifest.implications == ["A": ["B"], "B": ["A"]])
+            #expect(manifest.requests.keys.sorted() == ["c", "d", "e"])
+            #expect(manifest.requests["c"]?.defaults == true)
+            #expect(manifest.requests["d"]?.defaults == false)
+            #expect(manifest.requests["d"]?.traits == ["One", "Two"])
+            #expect(manifest.requests["e"]?.defaults == true)
+            #expect(manifest.requests["e"]?.traits == ["One"])
+            #expect(manifest.targets.keys.sorted() == ["A", "B"])
+            #expect(manifest.targets["A"]?.count == 2)
+            #expect(manifest.loads("c", enabled: []) == true)
+            #expect(manifest.loads("p", enabled: []) == false)
+        }
+
+        @Test
+        func `a package is read inside another call`() {
+            let manifest = Lint.Rule.Package.Manifest(
+                Parser.parse(source: #"let package = checked(Package(targets: [.target(name: "A")]))"#)
+            )
+            #expect(manifest.targets.keys.sorted() == ["A"])
+        }
+
+        @Test
+        func `a source without a name is no manifest`() {
+            let isManifest = isPackageManifest(Lint.Source.parsed(from: "import PackageDescription", file: ""))
+            #expect(!isManifest)
+        }
+
+        @Test
+        func `a manifest name among the sources is not judged`() {
+            let source = Lint.Source.parsed(from: "import PackageDescription", file: "Sources/A/Package.swift")
+            #expect(Lint.Rule.`undeclared module import`.observe(source, .error).applicability == .inapplicable)
+        }
+
+        @Test
+        func `a computed target name declares no module`() {
+            var index = Lint.Source.Index()
+            index.imports["Sources/A/A.swift"] = [.init(module: "Other_Module", clauses: [], line: 1)]
+            let source = Lint.Source.parsed(
+                from: #"let package = Package(name: "a", targets: [.target(name: "Other \(word)")])"#,
+                file: "Package.swift",
+                index: index
+            )
+            #expect(Lint.Rule.`undeclared module import`.observe(source, .error).findings.count == 1)
+        }
+    }
 #endif

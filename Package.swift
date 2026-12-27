@@ -221,6 +221,8 @@ let package = Package(
                 .product(name: "File System", package: "file-system"),
                 .product(name: "JSON", package: "json"),
                 .product(name: "Kernel", package: "kernel"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
+                .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Reporter"])),
             ]
         ),
         .testTarget(
@@ -233,12 +235,15 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Environment", package: "environment"),
                 .product(name: "File System", package: "file-system"),
+                .product(name: "Glob", package: "glob"),
                 .product(name: "JSON", package: "json"),
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Manifest Executable", package: "manifest-executable"),
                 .product(name: "Package", package: "package"),
                 .product(name: "Package Manager Model", package: "package-manager"),
                 .product(name: "Path", package: "path"),
+                .product(name: "Process", package: "process"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
             ],
@@ -331,7 +336,6 @@ let package = Package(
             name: "Lint Rule Package",
             dependencies: [
                 .target(name: "Lint Place"),
-                .product(name: "File System", package: "file-system", condition: .when(traits: ["Rule"])),
                 .target(name: "Lint"),
                 .target(name: "Lint Rule Definitions"),
                 .target(name: "Lint Rule Scope"),
@@ -387,6 +391,7 @@ let package = Package(
             name: "Lint Rule Structure Tests",
             dependencies: [
                 .target(name: "Lint Place"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
                 .target(name: "Lint Rule Structure"),
                 .target(name: "Lint Rule Test Support"),
                 .target(name: "Lint"),
@@ -502,6 +507,7 @@ let package = Package(
                 .target(name: "Lint Rule Scope"),
                 .target(name: "Lint Rule Test Support"),
                 .target(name: "Lint"),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Rule"])),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
             ]
         ),

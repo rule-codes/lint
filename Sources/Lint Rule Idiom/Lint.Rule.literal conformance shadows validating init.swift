@@ -16,7 +16,6 @@
 
     internal final class IdiomLiteralConformanceShadowsValidatingInitVisitor: SyntaxVisitor {
         private var enclosingTypes: [Swift::String] = []
-        private var extensionPushCounts: [Swift::Int] = []
         private var conformancePositions: [Swift::String: AbsolutePosition] = [:]
         private var validatingInitializerPaths: Swift::Set<Swift::String> = []
 
@@ -52,16 +51,12 @@
 
         override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
             let components = qualifiedPathComponents(node.extendedType) ?? ["<unknown>"]
-            enclosingTypes.append(contentsOf: components)
-            extensionPushCounts.append(components.count)
+            enclosingTypes.append(components.joined(separator: "."))
             recordConformance(node.inheritanceClause)
             return .visitChildren
         }
 
-        override func visitPost(_: ExtensionDeclSyntax) {
-            let count = extensionPushCounts.removeLast()
-            enclosingTypes.removeLast(count)
-        }
+        override func visitPost(_: ExtensionDeclSyntax) { _ = enclosingTypes.popLast() }
 
         override func visit(_ node: InitializerDeclSyntax) -> SyntaxVisitorContinueKind {
             guard isThrowingStringProtocolInitializer(node) else { return .visitChildren }

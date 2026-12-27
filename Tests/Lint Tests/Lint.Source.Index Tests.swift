@@ -1,8 +1,9 @@
-import Lint
 import Lint_Place
 import SwiftParser
 import SwiftSyntax
 import Testing
+
+@testable import Lint
 
 enum `Lint.Source.Index Tests` {}
 
@@ -357,5 +358,14 @@ extension `Lint.Source.Index Tests`.Test.Unit {
         #expect(!index.isGenericParameter("Downstream", enclosing: "Publishers.MapError.Inner"))
         #expect(!index.isGenericParameter("Input", enclosing: "Publishers.MapError.Inner"))
         #expect(!index.isGenericParameter("Failure", enclosing: "Publishers.MapError"))
+    }
+}
+
+extension `Lint.Source.Index Tests`.Test.Unit {
+    @Test(arguments: [
+        ("A", "A"), ("A.B", "B"), ("A.B.C", "C"), (".B", "B"), ("A.B..", "B"), ("...", "..."), (".", "."), ("", ""),
+    ])
+    func `the leaf of a type is its last name, and a type without a name is its own leaf`(type: Swift::String, leaf: Swift::String) {
+        #expect(Lint.Source.Index.leaf(of: type) == leaf)
     }
 }

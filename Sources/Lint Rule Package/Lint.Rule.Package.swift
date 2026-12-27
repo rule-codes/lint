@@ -1,6 +1,5 @@
 #if Rule
     package import Lint_Place
-    internal import File_System
     package import Lint
     internal import Lint_Rule_Scope
     internal import SwiftParser
@@ -21,14 +20,11 @@
             if let scheme = location.firstRange(of: "://") {
                 location = Swift::String(location[scheme.upperBound...])
             }
-            let host = location.prefix(while: { $0 != "/" })
-            if let at = host.lastIndex(of: "@") {
-                location = Swift::String(location[location.index(after: at)...])
-            }
-            if let colon = location.prefix(while: { $0 != "/" }).firstIndex(of: ":") {
-                location.replaceSubrange(colon...colon, with: "/")
-            }
-            return location
+            let authority = location.prefix(while: { $0 != "/" })
+            let path = location.drop(while: { $0 != "/" })
+            let host = if let at = authority.lastIndex(of: "@") { authority[at...].dropFirst() } else { authority }
+            guard let colon = host.firstIndex(of: ":") else { return Swift::String(host + path) }
+            return Swift::String(host[..<colon]) + "/" + host[colon...].dropFirst() + path
         }
 
         package static func identity(location spelling: Swift::String) -> Swift::String {
@@ -39,25 +35,15 @@
         package static func pins(
             _ text: Swift::String
         ) -> [Swift::String: Swift::String] {
-            let characters = Swift::Array(text)
             var strings: [(value: Swift::String, isKey: Swift::Bool)] = []
-            var index = 0
-            while index < characters.count {
-                guard characters[index] == "\"" else {
-                    index += 1
-                    continue
-                }
-                index += 1
+            var rest = text[...]
+            while let character = rest.popFirst() {
+                guard character == "\"" else { continue }
                 var value = ""
-                while index < characters.count, characters[index] != "\"" {
-                    if characters[index] == "\\", index + 1 < characters.count { index += 1 }
-                    value.append(characters[index])
-                    index += 1
+                while let character = rest.popFirst(), character != "\"" {
+                    value.append(character == "\\" ? rest.popFirst() ?? character : character)
                 }
-                index += 1
-                var next = index
-                while next < characters.count, characters[next].isWhitespace { next += 1 }
-                strings.append((value, next < characters.count && characters[next] == ":"))
+                strings.append((value, rest.drop(while: \.isWhitespace).first == ":"))
             }
 
             var pins: [Swift::String: Swift::String] = [:]
@@ -108,25 +94,19 @@
             let rootVisitor = PackageConflictingDependencyURLVisitor()
             rootVisitor.walk(source.tree)
 
-            typealias Spelling = (url: Swift::String, line: Swift::Int)
+            typealias Spelling = (url: Swift::String, line: Swift::Int, position: AbsolutePosition)
             let rootSpellings: [Spelling] = rootVisitor.urls.map { dependency in
-                (dependency.url, source.converter.location(for: dependency.position).line)
+                (dependency.url, source.converter.location(for: dependency.position).line, dependency.position)
             }
             var manifests: [(relative: Swift::String, identity: Swift::String?, model: Lint.Rule.Package.Manifest, urls: [Spelling])] = [
                 ("Package.swift", nil, Lint.Rule.Package.Manifest(source.tree), rootSpellings)
             ]
 
             var directories: [Swift::String: Swift::String] = [:]
-            do {
-                let checkouts = try File.Directory(validating: root + "/.build/checkouts")
-                for name in Lint.Rule.Scope.File.entries(in: checkouts) {
-                    directories[name.lowercased()] = name
-                }
-            } catch {
-                directories = [:]
+            for name in Lint.Rule.Scope.File.entries(at: root + "/.build/checkouts") {
+                directories[name.lowercased()] = name
             }
-            for identity in pins.keys.sorted() {
-                guard let location = pins[identity] else { continue }
+            for (identity, location) in pins.sorted(by: { $0.key < $1.key }) {
                 let candidates = [Self.identity(location: location), identity]
                 guard let directory = candidates.lazy.compactMap({ directories[$0] }).first else { continue }
                 let relative = ".build/checkouts/" + directory + "/Package.swift"
@@ -136,7 +116,7 @@
                 let visitor = PackageConflictingDependencyURLVisitor()
                 visitor.walk(tree)
                 let spellings: [Spelling] = visitor.urls.map { dependency in
-                    (dependency.url, converter.location(for: dependency.position).line)
+                    (dependency.url, converter.location(for: dependency.position).line, dependency.position)
                 }
                 manifests.append((relative, identity, Lint.Rule.Package.Manifest(tree), spellings))
             }
@@ -154,7 +134,7 @@
 
             var sites: [Lint.Rule.Site] = []
             for (index, manifest) in manifests.enumerated() {
-                for (offset, dependency) in manifest.urls.enumerated() {
+                for dependency in manifest.urls {
                     let identity = Self.identity(location: dependency.url)
                     guard let pinned = pins[identity],
                         Self.canonical(location: dependency.url)
@@ -167,7 +147,7 @@
                     }
                     var values = ["identity": identity, "pinned": pinned, "url": dependency.url]
                     if index == 0 {
-                        sites.append(Lint.Rule.Site(at: rootVisitor.urls[offset].position, case: "pinned, spelled here", values))
+                        sites.append(Lint.Rule.Site(at: dependency.position, case: "pinned, spelled here", values))
                     } else {
                         values["manifest"] = manifest.relative
                         values["line"] = "\(dependency.line)"

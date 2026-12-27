@@ -1,6 +1,5 @@
 #if Rule
     public import Lint_Place
-    internal import File_System
     public import Lint
     internal import SwiftParser
     public import SwiftSyntax
@@ -74,14 +73,7 @@
         fileprivate static func cached(root: Swift::String) -> Self {
             if let hit = cache.withLock({ $0[root] }) { return hit }
             var index = Self()
-            let directory: File.Directory
-            do {
-                directory = try File.Directory(validating: root)
-            } catch {
-                return index
-            }
-            for path in Lint.Rule.Scope.File.sources(under: directory) {
-                guard let text = Lint.Rule.Scope.File.text(at: path) else { continue }
+            for text in Lint.Rule.Scope.File.sources(at: root).lazy.compactMap(Lint.Rule.Scope.File.text(at:)) {
                 index.merge(Self(tree: Parser.parse(source: text)))
             }
             cache.withLock { $0[root] = index }
@@ -141,20 +133,21 @@
                 attributes: AttributeListSyntax,
                 isClass: Swift::Bool
             ) {
-                guard let name = Lint.Scope.Declaration.qualified(type: Syntax(node)) else { return }
-                if Lint.Rule.Scope.Index.conforms(inheritance, to: Lint.Rule.Scope.Index.protocols.view)
-                    || Lint.Rule.Scope.Index.attributed(attributes, Lint.Rule.Scope.Index.macros)
-                {
-                    index.views.insert(name)
-                }
-                if Lint.Rule.Scope.Index.conforms(inheritance, to: Lint.Rule.Scope.Index.protocols.representable) {
-                    index.representables.insert(name)
-                }
-                if isClass, Lint.Rule.Scope.Index.attributed(attributes, ["Observable"]) {
-                    index.observables.insert(name)
-                }
-                if Lint.Rule.Scope.Index.attributed(attributes, ["Feature"]) {
-                    index.features.insert(name)
+                if let name = Lint.Scope.Declaration.qualified(type: Syntax(node)) {
+                    if Lint.Rule.Scope.Index.conforms(inheritance, to: Lint.Rule.Scope.Index.protocols.view)
+                        || Lint.Rule.Scope.Index.attributed(attributes, Lint.Rule.Scope.Index.macros)
+                    {
+                        index.views.insert(name)
+                    }
+                    if Lint.Rule.Scope.Index.conforms(inheritance, to: Lint.Rule.Scope.Index.protocols.representable) {
+                        index.representables.insert(name)
+                    }
+                    if isClass, Lint.Rule.Scope.Index.attributed(attributes, ["Observable"]) {
+                        index.observables.insert(name)
+                    }
+                    if Lint.Rule.Scope.Index.attributed(attributes, ["Feature"]) {
+                        index.features.insert(name)
+                    }
                 }
             }
 

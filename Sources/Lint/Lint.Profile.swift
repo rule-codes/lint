@@ -144,7 +144,7 @@ extension Lint.Profile {
         guard available.count == rules.count, Set(available.keys) == Set(rules) else {
             throw .rules("profile does not equal the complete baked bundle inventory")
         }
-        let applicability = Dictionary(uniqueKeysWithValues: applicability.map { ($0.rule, $0) })
+        let applicability = Dictionary(applicability.map { ($0.rule, $0) }, uniquingKeysWith: { first, _ in first })
         var selected: [Lint.Rule.Configuration] = []
         selected.reserveCapacity(rules.count)
         for rule in rules {

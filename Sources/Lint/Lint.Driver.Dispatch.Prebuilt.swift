@@ -25,16 +25,10 @@ extension Lint.Driver.Dispatch.Prebuilt {
             arguments: arguments,
             environment: environment
         )
-        let status: Process.Status
         do throws(Process.Error) {
-            status = try Process.Spawn.run(configuration).status
+            return try Process.Spawn.run(configuration).status.code
         } catch {
             throw .spawnFailed(executable: executable, description: "\(error)")
-        }
-        return switch status {
-        case .exited(let code): code
-        case .signaled(let signal): -signal
-        case .stopped(let signal): -signal
         }
     }
 }

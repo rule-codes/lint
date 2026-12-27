@@ -3,6 +3,7 @@ import Lint_Place
 #if Rule
     import Lint
     import Lint_Rule_Test_Support
+    import SwiftSyntax
     import Testing
 
     @testable import Lint_Rule_Structure
@@ -63,6 +64,28 @@ import Lint_Place
         func `the tools version line is admitted only as written by SwiftPM`() {
             #expect(`Lint.Rule Tests`.`comment Tests`.lines(in: "// swift-tools-version: 6.4\nlet x = 1").isEmpty)
             #expect(`Lint.Rule Tests`.`comment Tests`.lines(in: "// tools version 6.4\nlet x = 1") == ["1"])
+        }
+    }
+
+    extension `Lint.Rule Tests`.`comment Tests`.Unit {
+        @Test
+        func `the piece on the line above is found through indentation, never through a blank line`() {
+            #expect(Lint.Rule.Comment.line([.lineComment("// A"), .newlines(1), .spaces(4), .lineComment("// B")], before: 3) == 0)
+            #expect(Lint.Rule.Comment.line([.lineComment("// A"), .tabs(1), .carriageReturnLineFeeds(1), .lineComment("// B")], before: 3) == 0)
+            #expect(Lint.Rule.Comment.line([.lineComment("// A"), .newlines(2), .lineComment("// B")], before: 2) == nil)
+            #expect(Lint.Rule.Comment.line([.newlines(1), .lineComment("// B")], before: 1) == nil)
+        }
+    }
+
+    extension `Lint.Rule Tests`.`comment Tests`.`Edge Case` {
+        @Test(arguments: [Int.min, -1, 0])
+        func `no piece stands above the first place or one before it`(index: Int) {
+            #expect(Lint.Rule.Comment.line([.lineComment("// A"), .newlines(1)], before: index) == nil)
+        }
+
+        @Test(arguments: [2, 3, Int.max])
+        func `every piece stands above a place past the last one`(index: Int) {
+            #expect(Lint.Rule.Comment.line([.lineComment("// A"), .newlines(1)], before: index) == 0)
         }
     }
 #endif

@@ -61,4 +61,15 @@ import Lint_Place
             for outcome in rule.outcomes() { #expect(outcome.holds, "\(outcome)") }
         }
     }
+
+    extension `Guidance.Rule.universal Tests` {
+        @Test(
+            arguments: [
+                ("Package.swift", true), ("Example/Package@swift-6.3.swift", true), ("Package@swift-6.3.txt", false), ("File.swift", false), ("/", false),
+            ] as [(Lint.Place, Bool)]
+        )
+        func `undeclared imports are looked for in a manifest of any tools version`(place: Lint.Place, applies: Bool) {
+            #expect(Guidance.Rule<Lint.Place>.`undeclared module import`.applies(place) == applies)
+        }
+    }
 #endif

@@ -1,4 +1,5 @@
 import File_System
+import Glob
 import Lint_Place
 import Testing
 
@@ -210,5 +211,19 @@ extension `Lint.Source.Walker Tests`.Test.Integration {
         #expect(paths.allSatisfy { !$0.replacing("\\", with: "/").contains("/Experiments/headerless/") })
         #expect(paths.allSatisfy { !$0.replacing("\\", with: "/").contains("/Experiments/conditional/") })
         #expect(paths.allSatisfy { !$0.replacing("\\", with: "/").contains("/Outer.docc/") })
+    }
+}
+
+extension `Lint.Source.Walker Tests`.Test.Unit {
+    @Test
+    func `every pattern of the walk is what its text says`() throws(Glob.Error) {
+        let patterns = Lint.Source.Walker.included + Lint.Source.Walker.excluded + Lint.Source.Walker.documentation + [Lint.Source.Walker.manifests]
+        for pattern in patterns { #expect(try Glob.Pattern(pattern.raw) == pattern) }
+        #expect(
+            patterns.map(\.raw) == [
+                "**/*.swift", "**/.build/**", "**/.swiftpm/**", "**/.benchmarks/**", "**/DerivedData/**", "**/Carthage/**", "**/Pods/**", "**/*.docc/**",
+                "**/*.md", "**/Package.swift",
+            ]
+        )
     }
 }

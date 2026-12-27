@@ -418,3 +418,33 @@ extension `Lint.Suppression Tests`.Test.`Engine Integration` {
         #expect(try Self.outcome(reasoned, policy: .both)?.findings.isEmpty == true)
     }
 }
+
+extension `Lint.Suppression Tests`.Test.Scanner {
+    @Test
+    func `REASON lines join under the newest directive and stop at the first other comment`() {
+        let map = Self.scanSource(
+            """
+            // swift-linter:disable:next rule one
+            // swift-linter:disable:next rule two
+            // REASON: first
+            // REASON:   second
+            // Note
+            // REASON: third
+            let x = 1
+            """
+        )
+        #expect(map.entries.map(\.reason) == [nil, "first second"])
+    }
+
+    @Test
+    func `a REASON line after a directive with no code below it changes no other directive`() {
+        let map = Self.scanSource(
+            """
+            // swift-linter:disable:line rule one
+            // Note
+            // REASON: for nothing
+            """
+        )
+        #expect(map.entries.map(\.reason) == [nil])
+    }
+}

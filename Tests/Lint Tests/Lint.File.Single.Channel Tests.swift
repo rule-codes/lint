@@ -18,7 +18,7 @@ extension `Lint.File.Single.Channel Tests` {
 extension `Lint.File.Single.Channel Tests`.Test {
     private static func freshRoot(key: Swift.String) -> File.Path? {
         do throws(File.Path.Error) {
-            return try File.Path.Temporary.deterministic(prefix: "lint-channel-root-", key: key, suffix: "")
+            return try File.Path.Temporary.unique(prefix: "lint-channel-root-", key: key, suffix: "")
         } catch {
             Issue.record("temporary root unavailable: \(error)")
             return nil
@@ -28,7 +28,7 @@ extension `Lint.File.Single.Channel Tests`.Test {
     private static func writeFixture(key: Swift.String, content: Swift.String) -> File.Path? {
         let path: File.Path
         do throws(File.Path.Error) {
-            path = try File.Path.Temporary.deterministic(
+            path = try File.Path.Temporary.unique(
                 prefix: "lint-channel-file-",
                 key: key,
                 suffix: ".json"
@@ -82,6 +82,7 @@ extension `Lint.File.Single.Channel Tests`.Test {
     @Test
     func `A SET-but-malformed manifest HARD-ERRORS as unparseable`() {
         guard let path = Self.writeFixture(key: "malformed", content: "this is not valid json {{{") else { return }
+        defer { File.Path.Temporary.remove(path) }
         let channel = Lint.File.Single.Channel.parent
         do throws(Lint.File.Single.Channel.Error) {
             _ = try channel.resolve(raw: path.string)
@@ -100,6 +101,7 @@ extension `Lint.File.Single.Channel Tests`.Test {
     @Test
     func `Write then resolve round-trips the manifest`() throws(Lint.File.Single.Channel.Error) {
         guard let root = Self.freshRoot(key: "roundtrip") else { return }
+        defer { File.Path.Temporary.remove(root) }
         let manifest = Lint.Manifest(disabled: ["raw value access", "int public parameter"])
         let written = try Lint.File.Single.Channel.selection.write(
             manifest,
@@ -114,6 +116,7 @@ extension `Lint.File.Single.Channel Tests`.Test {
     func `A manifest file in the channel's JSON reads as its rules and paths`() throws(Lint.File.Single.Channel.Error) {
         let content = #"{"enabled":["raw value access"],"disabled":["int public parameter"],"excluded":["/tmp/skipped"]}"#
         guard let path = Self.writeFixture(key: "fixture-text", content: content) else { return }
+        defer { File.Path.Temporary.remove(path) }
         let read = try Lint.File.Single.Channel.parent.resolve(raw: path.string)
         #expect(
             read
@@ -128,6 +131,7 @@ extension `Lint.File.Single.Channel Tests`.Test {
     @Test
     func `A manifest is written as the channel's JSON`() throws {
         guard let root = Self.freshRoot(key: "fixture-write") else { return }
+        defer { File.Path.Temporary.remove(root) }
         let manifest = Lint.Manifest(
             enabled: ["raw value access"],
             disabled: ["int public parameter"],
@@ -169,7 +173,7 @@ extension `Lint.File.Single.Channel Tests`.Test.Unit {
     {
         let root: File.Path
         do throws(File.Path.Error) {
-            root = try File.Path.Temporary.deterministic(
+            root = try File.Path.Temporary.unique(
                 prefix: "lint-channel-root-",
                 key: "discard",
                 suffix: ""
@@ -178,6 +182,7 @@ extension `Lint.File.Single.Channel Tests`.Test.Unit {
             Issue.record("temporary root unavailable: \(error)")
             return
         }
+        defer { File.Path.Temporary.remove(root) }
         let written = try Lint.File.Single.Channel.selection.write(
             Lint.Manifest(disabled: ["raw value access"]),
             consumerPackageRoot: root,
@@ -194,7 +199,7 @@ extension `Lint.File.Single.Channel Tests`.Test.`Edge Case` {
     func `The shared un-nonced manifest is kept`() throws(Lint.File.Single.Channel.Error) {
         let root: File.Path
         do throws(File.Path.Error) {
-            root = try File.Path.Temporary.deterministic(
+            root = try File.Path.Temporary.unique(
                 prefix: "lint-channel-root-",
                 key: "keep-shared",
                 suffix: ""
@@ -203,6 +208,7 @@ extension `Lint.File.Single.Channel Tests`.Test.`Edge Case` {
             Issue.record("temporary root unavailable: \(error)")
             return
         }
+        defer { File.Path.Temporary.remove(root) }
         let written = try Lint.File.Single.Channel.selection.write(
             Lint.Manifest(disabled: ["raw value access"]),
             consumerPackageRoot: root,

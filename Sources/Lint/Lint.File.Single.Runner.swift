@@ -47,19 +47,13 @@ extension Lint.File.Single.Runner {
             arguments: invocation,
             environment: environment
         )
-        let status: Process.Status
         do throws(Process.Error) {
-            status = try Process.Spawn.run(spawnConfiguration).status
+            return try Process.Spawn.run(spawnConfiguration).status.code
         } catch {
             throw .spawnFailed(
                 consumerPackageRoot: consumerPackageRoot,
                 description: "standard-runner spawn failed: \(error)"
             )
-        }
-        switch status {
-        case .exited(let code): return code
-        case .signaled(let signal): return -signal
-        case .stopped(let signal): return -signal
         }
     }
 

@@ -17,12 +17,13 @@ extension `Lint.File.Single.State Tests` {
 
 extension `Lint.File.Single.State Tests`.Test {
     private static func freshRoot(key: Swift.String) throws(File.Path.Error) -> File.Path {
-        try File.Path.Temporary.deterministic(prefix: "lint-state-root-", key: key, suffix: "")
+        try File.Path.Temporary.unique(prefix: "lint-state-root-", key: key, suffix: "")
     }
 
     @Test
     func `Creating the state directory stamps it self-ignoring`() throws {
         let root: File.Path = try Self.freshRoot(key: "stamp")
+        defer { File.Path.Temporary.remove(root) }
         let directory: File.Path = try Lint.File.Single.State.create(consumerPackageRoot: root)
 
         #expect(directory == Lint.File.Single.State.directory(consumerPackageRoot: root))
@@ -33,6 +34,7 @@ extension `Lint.File.Single.State Tests`.Test {
     @Test
     func `Creation is idempotent, so a directory predating the stamp acquires it`() throws {
         let root: File.Path = try Self.freshRoot(key: "idempotent")
+        defer { File.Path.Temporary.remove(root) }
 
         let directory: File.Path = Lint.File.Single.State.directory(consumerPackageRoot: root)
         try File.Directory(directory).create.recursive()
@@ -47,6 +49,7 @@ extension `Lint.File.Single.State Tests`.Test {
     @Test
     func `A channel write stamps the directory it writes into`() throws {
         let root: File.Path = try Self.freshRoot(key: "channel")
+        defer { File.Path.Temporary.remove(root) }
         let channel: Lint.File.Single.Channel = .selection
 
         let target: File.Path = try channel.write(

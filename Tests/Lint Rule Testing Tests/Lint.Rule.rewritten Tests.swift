@@ -36,4 +36,16 @@ import Lint_Place
             #expect(Lint.Rule.`mock factory zero collision`.observe(source, .warning).findings.count == 1)
         }
     }
+
+    extension `Lint.Rule.rewritten Tests` {
+        @Test
+        func `a source whose name is no path keeps the name and stands where an unnamed source does`() {
+            let unnamed = Lint.Source.parsed(from: "", file: "")
+            #expect(unnamed.file.name.id.isEmpty)
+            #expect(unnamed.path == "test.swift")
+            let placed = Lint.Source.parsed(from: "", file: "", path: "Sources/A/A.swift")
+            #expect(placed.path == "Sources/A/A.swift")
+            #expect(placed.file.name.path == "Sources/A/A.swift")
+        }
+    }
 #endif

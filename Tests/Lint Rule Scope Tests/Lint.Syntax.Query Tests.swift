@@ -98,4 +98,19 @@ import Lint_Place
             #expect(!Lint.Syntax.contains(ClosureExprSyntax.self, in: source.tree))
         }
     }
+
+    extension `Lint.Syntax.Query Tests` {
+        @Test(arguments: [("Sendable", "Sendable"), ("Swift.Sendable", "Sendable"), ("Array<Int>", "Array"), ("(Int, Int)", nil), ("[Int]", nil)])
+        func `the leaf of a type is its last name, and a type without a name has none`(type: Swift::String, leaf: Swift::String?) {
+            let source = Lint.Source.parsed(from: "let a: \(type)")
+            let annotation = Lint.Syntax.first(TypeAnnotationSyntax.self, in: source.tree)
+            #expect(annotation.map { Lint.Syntax.leaf(of: $0.type) } == .some(leaf))
+        }
+
+        @Test
+        func `the first match ends the search`() {
+            let source = Lint.Source.parsed(from: "func a() {}\nfunc b() {}")
+            #expect(Lint.Syntax.first(FunctionDeclSyntax.self, in: source.tree)?.name.text == "a")
+        }
+    }
 #endif

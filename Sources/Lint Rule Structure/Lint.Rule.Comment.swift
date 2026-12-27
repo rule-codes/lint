@@ -49,8 +49,8 @@
                     location: Source.Location(
                         fileID: file.name.id,
                         filePath: file.name.path,
-                        line: Text.Line.Number(UInt(location.line)),
-                        column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
+                        line: Text.Line.Number(location.line.magnitude),
+                        column: Text.Line.Column(_unchecked: Cardinal(location.column.magnitude))
                     ),
                     severity: severity,
                     identifier: "comment",
@@ -88,8 +88,7 @@
                     continue
                 }
                 guard text.hasPrefix("// REASON:"),
-                    let previous = Self.line(pieces, before: index),
-                    case .lineComment(let prior) = pieces[previous],
+                    case .lineComment(let prior)? = Self.preceding(pieces, before: index).last,
                     prior.hasPrefix("// swift-linter:disable:")
                 else { continue }
                 admitted.insert(index)
@@ -98,15 +97,21 @@
         }
 
         public static func line(_ pieces: [TriviaPiece], before index: Swift::Int) -> Swift::Int? {
-            var cursor = index - 1
-            while cursor >= 0, Self.isSpaceOrTab(pieces[cursor]) { cursor -= 1 }
-            guard cursor >= 0 else { return nil }
-            switch pieces[cursor] {
-            case .newlines(1), .carriageReturnLineFeeds(1): cursor -= 1
-            default: return nil
+            Self.preceding(pieces, before: index).indices.last
+        }
+
+        internal static func preceding(_ pieces: [TriviaPiece], before index: Swift::Int) -> Swift::ArraySlice<TriviaPiece> {
+            let above = Self.withoutIndentation(pieces.prefix(Swift::max(0, index)))
+            switch above.last {
+            case .newlines(1), .carriageReturnLineFeeds(1): return Self.withoutIndentation(above.dropLast())
+            default: return []
             }
-            while cursor >= 0, Self.isSpaceOrTab(pieces[cursor]) { cursor -= 1 }
-            return cursor >= 0 ? cursor : nil
+        }
+
+        internal static func withoutIndentation(_ pieces: Swift::ArraySlice<TriviaPiece>) -> Swift::ArraySlice<TriviaPiece> {
+            var rest = pieces
+            while let last = rest.last, Self.isSpaceOrTab(last) { rest = rest.dropLast() }
+            return rest
         }
 
         internal static func isSpaceOrTab(_ piece: TriviaPiece) -> Swift::Bool {
