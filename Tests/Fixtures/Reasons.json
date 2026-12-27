@@ -15,7 +15,7 @@
   },
   {
     "place": "Sources/Lint Rule Structure/Lint.Rule.Comment.swift admitted index",
-    "digest": "93964027af1817cc-c8e565ce8da382c4",
+    "digest": "93964027af1817cc-399e243c32544e53",
     "claim": "safe",
     "reason": "`pieces.indices.contains(previous)` stands before the access in the same guard, and pieces is a parameter that does not change.",
     "writer": 9965
