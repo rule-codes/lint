@@ -25,13 +25,13 @@ extension `Lint.Brand Tests`.Test {
         let tree = Parser.parse(source: text)
         let converter = SourceLocationConverter(fileName: "Test.swift", tree: tree)
         var manager = Source.Manager()
-        let id = manager.register(
+        let registered = manager.register(
             fileID: "TestModule/Test.swift",
             filePath: "Test.swift",
             content: text.utf8.map(Byte.init(bitPattern:))
         )
         return Lint.Source.Parsed(
-            file: manager.file(for: id),
+            file: registered,
             path: "Sources/Test/Test.swift",
             tree: tree,
             converter: converter,

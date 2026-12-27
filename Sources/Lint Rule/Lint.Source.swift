@@ -35,13 +35,13 @@
             let named = Self.path(of: file)
             let place = path ?? named ?? "test.swift"
             var manager = Source.Manager()
-            let id = manager.register(
+            let registered = manager.register(
                 fileID: file.text,
                 filePath: named ?? place,
                 content: []
             )
             return Self.Parsed(
-                file: manager.file(for: id),
+                file: registered,
                 path: place,
                 tree: tree,
                 converter: converter,

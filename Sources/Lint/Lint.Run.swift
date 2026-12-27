@@ -153,8 +153,7 @@ extension Lint.Run {
                 var manager = Source.Manager()
                 let bytes = [Byte](utf8: control.source)
                 let path = control.path.portable
-                let fileID = manager.register(fileID: path, filePath: control.path, content: bytes)
-                let file = manager.file(for: fileID)
+                let file = manager.register(fileID: path, filePath: control.path, content: bytes)
                 let tree = Parser.parse(source: control.source)
                 let converter = SourceLocationConverter(fileName: path, tree: tree)
                 let parsed = Lint.Source.Parsed(
@@ -220,8 +219,7 @@ extension Lint.Run {
         guard let text = Swift.String(validating: bytes, as: UTF8.self) else {
             throw .nonUTF8(path: filePath)
         }
-        let id = manager.register(fileID: absoluteString, filePath: filePath, content: bytes)
-        let sourceFile = manager.file(for: id)
+        let sourceFile = manager.register(fileID: absoluteString, filePath: filePath, content: bytes)
         let tree = Parser.parse(source: text)
         let converter = SourceLocationConverter(fileName: absoluteString, tree: tree)
         return Lint.Source.Parsed(
