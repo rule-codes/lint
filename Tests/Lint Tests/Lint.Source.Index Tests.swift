@@ -359,3 +359,34 @@ extension `Lint.Source.Index Tests`.Test.Unit {
         #expect(!index.isGenericParameter("Failure", enclosing: "Publishers.MapError"))
     }
 }
+
+extension `Lint.Source.Index Tests`.Test.Unit {
+    @Test
+    func `a merge joins the generic parameters, superclasses, overrides and held names of one name`() {
+        var index = Lint.Source.Index(parameters: ["f": ["T"]], classes: ["C": ["A"]], overrides: ["C": ["one"]])
+        index.environment.values = ["key": ["a"]]
+        index.environment.holds = ["type": ["x"]]
+        var other = Lint.Source.Index(parameters: ["f": ["U"]], classes: ["C": ["B"]], overrides: ["C": ["two"]])
+        other.environment.values = ["key": ["b"]]
+        other.environment.holds = ["type": ["y"]]
+        index.merge(other)
+        #expect(index.parameters == ["f": ["T", "U"]])
+        #expect(index.classes == ["C": ["A", "B"]])
+        #expect(index.overrides == ["C": ["one", "two"]])
+        #expect(index.environment.values == ["key": ["a", "b"]])
+        #expect(index.environment.holds == ["type": ["x", "y"]])
+    }
+
+    @Test
+    func `a member is signed by its name, its labels and whether it belongs to the type`() {
+        let tree = Parser.parse(
+            source: "class C { class func make(from text: String) {}; subscript(_ i: Int, at j: Int) -> Int { 0 }; static var one = 1, two = 2; var three = 3 }"
+        )
+        let members = tree.statements.first?.item.as(ClassDeclSyntax.self)?.memberBlock.members.map(\.decl) ?? []
+        #expect(
+            members.map { Lint.Source.Index.signatures(of: $0) } == [
+                ["static make(from:)"], ["subscript(_:at:)"], ["static one", "static two"], ["three"],
+            ]
+        )
+    }
+}

@@ -221,6 +221,7 @@ let package = Package(
                 .product(name: "File System", package: "file-system"),
                 .product(name: "JSON", package: "json"),
                 .product(name: "Kernel", package: "kernel"),
+                .product(name: "Terminal", package: "terminal"),
             ]
         ),
         .testTarget(
