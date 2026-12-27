@@ -62,15 +62,10 @@ extension Lint.File.Single.Channel {
         } catch {
             throw .writeFailed(variable: variable, description: "compose manifest path: \(error)")
         }
-        var bytes: [Swift.UInt8] = []
-        do throws(JSON.Error) {
+        do {
+            var bytes: [Swift.UInt8] = []
             try Lint.Manifest.coder.serialize(manifest, into: &bytes)
-        } catch {
-            throw .writeFailed(variable: variable, description: "encode manifest: \(error)")
-        }
-        let json = Swift.String(decoding: bytes, as: UTF8.self)
-        do throws(File.System.Write.Atomic.Error) {
-            try File(target).write.atomic(json)
+            try File(target).write.atomic(Swift.String(decoding: bytes, as: UTF8.self))
         } catch {
             throw .writeFailed(variable: variable, description: "write \(target.string): \(error)")
         }

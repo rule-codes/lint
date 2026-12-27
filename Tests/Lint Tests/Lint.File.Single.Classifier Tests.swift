@@ -423,3 +423,46 @@ extension `Lint.File.Single.Classifier Tests`.Test {
         #expect(isEvalFallback(Lint.File.Single.Classifier.classify(source: source, baked: [])))
     }
 }
+
+extension `Lint.File.Single.Classifier Tests`.Test {
+
+    @Test(arguments: [
+        "Lint.run(dependencies: [])",
+        "Lint.run(dependencies: [], rules: chosen)",
+    ])
+    func `A run call without a rule closure falls back to eval and says so`(call: Swift.String) {
+        #expect(
+            Lint.File.Single.Classifier.classify(source: call, baked: Self.baked)
+                == .evalFallback(reason: "`Lint.run(...)` carries no rule-activation closure")
+        )
+    }
+
+    @Test(arguments: [
+        #"excluding(ids: ["one"])"#,
+        #"excluding("one")"#,
+        #"excluding(rules: ["one"], ["two"])"#,
+        #"excluding(rules: ["one"]) { true }"#,
+        "excluding(rules: chosen)",
+        #"excluding(rules: ["one \(name)"])"#,
+        "excluding(rules: [Lint.Rule.one.name])",
+        "excluding(rules: [Lint.Rule.\n.id])",
+        #"including(rules: ["one"])"#,
+    ])
+    func `Exclusions that are not a plain list of rule names fall back to eval`(call: Swift.String) {
+        let source = "Lint.run(dependencies: []) { Lint.Rule.Bundle.alpha.\(call) }"
+        #expect(isEvalFallback(Lint.File.Single.Classifier.classify(source: source, baked: Self.baked)))
+    }
+
+    @Test(arguments: [
+        ("Linter.Lint.run(dependencies: []) { Lint.Rule.Bundle.alpha }", true),
+        ("run(dependencies: []) { Lint.Rule.Bundle.alpha }", true),
+        ("setup\nprepare()\nLint.run(dependencies: []) { Lint.Rule.Bundle.alpha }", true),
+        ("Other.run(dependencies: []) { Lint.Rule.Bundle.alpha }", false),
+        ("Lint.check(dependencies: []) { Lint.Rule.Bundle.alpha }", false),
+        ("runners[0](dependencies: []) { Lint.Rule.Bundle.alpha }", false),
+    ])
+    func `The run call is found by its name, behind other statements too`(source: Swift.String, found: Swift.Bool) {
+        let classification = Lint.File.Single.Classifier.classify(source: source, baked: Self.baked)
+        #expect(classification == (found ? .fastPathStandardBundle(bundle: "alpha") : .evalFallback(reason: "no top-level `Lint.run(...)` call expression")))
+    }
+}

@@ -24,4 +24,11 @@ import Testing
         #expect(members.map(\.key) == ["enabled", "disabled", "excluded"])
         #expect(members.allSatisfy { $0.shape == .array(.string) })
     }
+
+    @Test
+    func `an excluded text that is no path is refused`() {
+        #expect(throws: JSON.Error.typeMismatch(expected: "File.Path string", got: "invalid path: ")) {
+            try Lint.Manifest.coder.parse(#"{"enabled":[],"disabled":[],"excluded":[""]}"#)
+        }
+    }
 }

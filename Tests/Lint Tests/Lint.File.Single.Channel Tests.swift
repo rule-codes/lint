@@ -1,5 +1,6 @@
 import File_System
 import Lint_Place
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Lint
@@ -216,5 +217,51 @@ extension `Lint.File.Single.Channel Tests`.Test.`Edge Case` {
         )
         Lint.File.Single.Channel.discard(written, nonce: "")
         #expect(File(written).stat.exists)
+    }
+}
+
+extension `Lint.File.Single.Channel Tests`.Test.`Edge Case` {
+    private static func refused(root: File.Path, nonce: Swift.String) -> Swift.String? {
+        do throws(Lint.File.Single.Channel.Error) {
+            _ = try Lint.File.Single.Channel.selection.write(Lint.Manifest(), consumerPackageRoot: root, nonce: nonce)
+            return nil
+        } catch {
+            guard case .writeFailed("SWIFT_LINTER_SELECTION_MANIFEST", let description) = error else { return nil }
+            return description
+        }
+    }
+
+    @Test
+    func `A manifest that cannot be written is refused with the step that failed`() throws {
+        let root = try File.Path.Temporary.unique(prefix: "lint-channel-root-", key: "blocked", suffix: "")
+        defer { File.Path.Temporary.remove(root) }
+        let state = Lint.File.Single.State.directory(consumerPackageRoot: root)
+        #expect(Self.refused(root: root, nonce: "a\0b")?.hasPrefix("compose manifest path") == true)
+        let target = state / "selection-manifest-taken.json"
+        try File.Directory(target / "inner").create.recursive()
+        #expect(Self.refused(root: root, nonce: "taken")?.hasPrefix("write \(target.string)") == true)
+        File.Path.Temporary.remove(state)
+        try File(state).write.atomic("a file, not a folder")
+        #expect(Self.refused(root: root, nonce: "run")?.hasPrefix("create state directory") == true)
+    }
+
+    @Test(.hang)
+    func `Discarding never fails, whatever stands at the path`() throws {
+        let root = try File.Path.Temporary.unique(prefix: "lint-channel-root-", key: "discard-folder", suffix: "")
+        defer { File.Path.Temporary.remove(root) }
+        try File.Directory(root / "folder" / "inner").create.recursive()
+        Lint.File.Single.Channel.discard(root / "folder", nonce: "run")
+        #expect(File.System.Stat.isDirectory(at: root / "folder" / "inner"))
+        Lint.File.Single.Channel.discard(nil, nonce: "run")
+    }
+
+    @Test
+    func `A variable that holds no path is refused as one`() {
+        #expect {
+            try Lint.File.Single.Channel.parent.resolve(raw: "")
+        } throws: { error in
+            guard case Lint.File.Single.Channel.Error.invalidPath("SWIFT_LINTER_PARENT_MANIFEST", "", _) = error else { return false }
+            return true
+        }
     }
 }

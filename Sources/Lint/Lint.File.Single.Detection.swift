@@ -15,7 +15,6 @@ extension Lint.File.Single.Detection {
     public static func detect(at consumerPackageRoot: File.Path) -> File.Path? {
         let candidate: File.Path = consumerPackageRoot / "Lint.swift"
 
-        guard File.System.Stat.isFile(at: candidate) else { return nil }
         let source: Swift.String
         do throws(File.System.Read.Full.Error) {
             source = try Lint.File.Single.contents(of: candidate)
@@ -26,39 +25,24 @@ extension Lint.File.Single.Detection {
     }
 
     internal static func hasMagicComment(in source: Swift.String) -> Swift.Bool {
-        Self.parseMagicCommentToolsVersion(in: source) != nil
+        let lines = source.split(maxSplits: 30, omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        for line in lines.prefix(30) where line.contains(Self.header) {
+            return Self.isToolsVersion(line.drop { $0 != ":" }.dropFirst())
+        }
+        return false
     }
 
-    fileprivate static func parseMagicCommentToolsVersion(
-        in source: Swift.String
-    ) -> Version.Tools? {
-        var lineCount = 0
-        for line in source.split(maxSplits: 30, omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
-            if line.contains(Self.header) {
-                let parts = line.split(
-                    separator: ":",
-                    maxSplits: 1,
-                    omittingEmptySubsequences: false
-                )
-                guard parts.count == 2 else { return nil }
-                var versionSlice = parts[1]
-                while let first = versionSlice.first, first == " " || first == "\t" {
-                    versionSlice = versionSlice.dropFirst()
-                }
-                while let last = versionSlice.last, last == " " || last == "\t" {
-                    versionSlice = versionSlice.dropLast()
-                }
-                var input = ArraySlice([Byte](utf8: Swift.String(versionSlice)))
-                do throws(Version.Tools.Parser.Error) {
-                    let tools = try Version.Tools.parser.parse(&input)
-                    return input.isEmpty ? tools : nil
-                } catch {
-                    return nil
-                }
-            }
-            lineCount += 1
-            if lineCount >= 30 { break }
+    fileprivate static func isToolsVersion(_ text: Swift.Substring) -> Swift.Bool {
+        var version = text.drop { $0 == " " || $0 == "\t" }
+        while let last = version.last, last == " " || last == "\t" {
+            version = version.dropLast()
         }
-        return nil
+        var input = ArraySlice([Byte](utf8: Swift.String(version)))
+        do throws(Version.Tools.Parser.Error) {
+            _ = try Version.Tools.parser.parse(&input)
+        } catch {
+            return false
+        }
+        return input.isEmpty
     }
 }

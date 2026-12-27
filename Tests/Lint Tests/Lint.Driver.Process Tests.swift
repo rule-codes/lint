@@ -12,7 +12,7 @@ import Lint_Place
     @Suite(.serialized)
     final class `Lint.Driver.Process Tests` {
 
-        private let root: File.Path
+        let root: File.Path
 
         init() throws {
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lint-driver-\(UUID().uuidString)")
@@ -22,25 +22,30 @@ import Lint_Place
 
         deinit { File.Path.Temporary.remove(root) }
 
-        private func write(_ text: Swift.String, to name: Swift.String) throws -> File.Path {
+        func write(_ text: Swift.String, to name: Swift.String) throws -> File.Path {
             let url = URL(fileURLWithPath: root.string).appendingPathComponent(name)
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try text.write(to: url, atomically: true, encoding: .utf8)
             return try File.Path(url.path)
         }
 
-        private func script(_ body: Swift.String, named name: Swift.String) throws -> File.Path {
+        func script(_ body: Swift.String, named name: Swift.String) throws -> File.Path {
             let path = try write("#!/bin/sh\n\(body)\n", to: name)
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path.string)
             return path
         }
 
-        private func withEnvironment<Value>(_ values: [Swift.String: Swift.String], _ body: () throws -> Value) throws -> Value {
+        func withEnvironment<Value>(_ values: [Swift.String: Swift.String], _ body: () throws -> Value) throws -> Value {
+            let previous = Environment.Snapshot.current().values
             for (name, value) in values { try Environment.write(name, to: value) }
             defer {
                 for name in values.keys {
                     do throws(Kernel.Environment.Error) {
-                        try Environment.write.unset(name)
+                        if let value = previous[name] {
+                            try Environment.write(name, to: value)
+                        } else {
+                            try Environment.write.unset(name)
+                        }
                     } catch {
                         Issue.record("environment cleanup failed: \(error)")
                     }

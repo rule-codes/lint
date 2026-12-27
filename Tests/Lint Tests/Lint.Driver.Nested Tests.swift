@@ -205,3 +205,41 @@ extension `Lint.Driver.Nested Tests`.Test {
         #expect(invocation == ["swift", "run", "--package-path", "/consumer/Lint", "Lint Runner"])
     }
 }
+
+extension `Lint.Driver.Nested Tests`.Test {
+    @Test
+    func `a root that is no path has no nested package, and dispatch refuses it`() {
+        #expect(!Lint.Driver.Nested.detect(at: "/tmp/a\0b"))
+        #expect {
+            try Lint.Driver.Nested.dispatch(at: "/tmp/a\0b", arguments: [])
+        } throws: { error in
+            guard case Lint.Driver.Nested.Error.spawnFailed("/tmp/a\0b", _) = error else { return false }
+            return true
+        }
+    }
+
+    @Test
+    func `an argument that no process can take is refused before anything runs`() throws {
+        let root = try Self.makeTemporaryRoot(key: "dispatchArgument")
+        defer { File.Path.Temporary.remove(root) }
+        #expect {
+            try Lint.Driver.Nested.dispatch(at: root.string, arguments: ["a\0b"])
+        } throws: { error in
+            guard case Lint.Driver.Nested.Error.spawnFailed(root.string, _) = error else { return false }
+            return true
+        }
+    }
+
+    @Test
+    func `a resolution that cannot be removed is told`() throws {
+        let root = try Self.makeTemporaryRoot(key: "invalidateBlocked")
+        defer { File.Path.Temporary.remove(root) }
+        try File.Directory(root / "Lint" / "Package.resolved" / "inner").create.recursive()
+        #expect {
+            try Lint.Driver.Nested.dispatch(at: root.string, arguments: [])
+        } throws: { error in
+            guard case Lint.Driver.Nested.Error.staleResolutionInvalidationFailed(root.string, let description) = error else { return false }
+            return description.contains("Package.resolved")
+        }
+    }
+}

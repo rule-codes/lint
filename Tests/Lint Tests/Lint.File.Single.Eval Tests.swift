@@ -209,7 +209,7 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
 
     @Test
     func `Without a linter path the eval manifest depends on the published engine`() throws {
-        let linter = try Lint.File.Single.Eval.linterDependency(path: nil)
+        let linter = try Lint.File.Single.Eval.publishedEngineDependency(branch: Lint.File.Single.Eval.branch(of: nil))
         #expect(linter.name == "linter")
         #expect(linter.products == ["Linter"])
         #expect(linter.source != .path(try Path::Path(validating: Self.root())))
@@ -224,5 +224,46 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
         #if os(Windows)
             #expect(Lint.File.Single.Eval.pathIdentity("D:\\a\\swift-linter\\swift-linter") == "swift-linter")
         #endif
+    }
+}
+
+extension `Lint.File.Single Tests`.Test.Eval.Unit {
+    @Test
+    func `the published engine is taken at the branch that is asked for, and else at main`() throws {
+        func engine(_ branch: Swift.String?) throws -> Package.Dependency {
+            try Lint.File.Single.Eval.publishedEngineDependency(branch: Lint.File.Single.Eval.branch(of: branch))
+        }
+        #expect(try engine(nil) == engine("main"))
+        #expect(try engine("next") != engine("main"))
+    }
+}
+
+extension `Lint.File.Single Tests`.Test.Eval.`Edge Case` {
+    @Test
+    func `a linter path or branch that is none is refused with its name`() throws {
+        #expect(throws: Lint.File.Single.Error.materializationFailed(reason: "SWIFT_LINTER_BRANCH `a..b` is not a Git branch name")) {
+            try Lint.File.Single.Eval.branch(of: "a..b")
+        }
+        #expect(try Lint.File.Single.Eval.path(of: nil) == nil)
+        #expect(try Lint.File.Single.Eval.path(of: "/work/linter") == "/work/linter")
+        #expect {
+            try Lint.File.Single.Eval.path(of: "")
+        } throws: { error in
+            guard case Lint.File.Single.Error.materializationFailed(let reason) = error else { return false }
+            return reason.hasPrefix("SWIFT_LINTER_PATH `` is not a valid path")
+        }
+    }
+
+    @Test
+    func `a resolution that cannot be removed is told, not passed over`() throws {
+        let evalRoot: File.Path = try Self.freshEvalRoot(key: "blocked")
+        defer { File.Path.Temporary.remove(evalRoot) }
+        try File.Directory(evalRoot / "Package.resolved" / "inner").create.recursive()
+        #expect {
+            try Lint.File.Single.Eval.invalidate(resolutionAt: evalRoot)
+        } throws: { error in
+            guard case Lint.File.Single.Error.materializationFailed(let reason) = error else { return false }
+            return reason.contains("invalidate stale eval resolution")
+        }
     }
 }

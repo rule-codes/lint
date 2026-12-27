@@ -69,3 +69,26 @@ extension `Lint.File.Single.State Tests`.Test {
         #expect(marker == "*\n")
     }
 }
+
+extension `Lint.File.Single.State Tests`.Test.`Edge Case` {
+    @Test
+    func `a state directory that cannot be made or stamped is refused with the path at fault`() throws {
+        let root = try File.Path.Temporary.unique(prefix: "lint-state-root-", key: "blocked", suffix: "")
+        defer { File.Path.Temporary.remove(root) }
+        let directory = Lint.File.Single.State.directory(consumerPackageRoot: root)
+        func refused() -> File.Path? {
+            do throws(Lint.File.Single.State.Error) {
+                _ = try Lint.File.Single.State.create(consumerPackageRoot: root)
+                return nil
+            } catch {
+                guard case .creationFailed(let path, _) = error else { return nil }
+                return path
+            }
+        }
+        try File.Directory(directory / ".gitignore" / "inner").create.recursive()
+        #expect(refused() == directory / ".gitignore")
+        File.Path.Temporary.remove(directory)
+        try File(directory).write.atomic("a file, not a folder")
+        #expect(refused() == directory)
+    }
+}

@@ -37,16 +37,22 @@ extension Lint.File.Single.Eval {
                 consumerPackageRoot: consumerPackageRoot
             )
 
+        let linter: File.Path? = try Self.path(of: Environment.read("SWIFT_LINTER_PATH"))
         let parentManifestPath: File.Path? = try Self.resolveParentChain(
             consumerSource: source,
+            linter: linter,
             consumerPackageRoot: consumerPackageRoot,
             nonce: nonce
         )
         defer { Lint.File.Single.Channel.discard(parentManifestPath, nonce: nonce) }
 
-        let dependencies: [Package.Dependency] =
-            [try Self.linterDependency(path: try Self.path(of: Environment.read("SWIFT_LINTER_PATH")))]
-            + extractedDependencies
+        let engine: Package.Dependency =
+            if let linter {
+                Self.linterDependency(path: linter)
+            } else {
+                Self.publishedEngineDependency(branch: try Self.branch(of: Environment.read("SWIFT_LINTER_BRANCH")))
+            }
+        let dependencies: [Package.Dependency] = [engine] + extractedDependencies
 
         let environment: [Swift.String: Swift.String] = Self.environment(
             inheriting: Environment.Snapshot.current(),
@@ -114,13 +120,8 @@ extension Lint.File.Single.Eval {
         }
     }
 
-    internal static func linterDependency(
-        path: Path::Path?
-    ) throws(Lint.File.Single.Error) -> Package.Dependency {
-        guard let path else {
-            return try Self.publishedEngineDependency()
-        }
-        return Package.Dependency(
+    internal static func linterDependency(path: Path::Path) -> Package.Dependency {
+        Package.Dependency(
             source: .path(path),
             name: Package.Name(Self.pathIdentity(path)),
             products: ["Linter"]
@@ -188,15 +189,19 @@ extension Lint.File.Single.Eval {
         return environment.values
     }
 
-    private static func publishedEngineDependency() throws(Lint.File.Single.Error) -> Package.Dependency {
-        let name: Swift.String = Environment.read("SWIFT_LINTER_BRANCH") ?? "main"
-        let branch: Git.Branch
+    internal static func branch(
+        of variable: Swift.String?
+    ) throws(Lint.File.Single.Error) -> Git.Branch {
+        let name: Swift.String = variable ?? "main"
         do throws(Git.Branch.Error) {
-            branch = try Git.Branch(name)
+            return try Git.Branch(name)
         } catch {
             throw .materializationFailed(reason: "SWIFT_LINTER_BRANCH `\(name)` is not a Git branch name")
         }
-        return Package.Dependency(
+    }
+
+    internal static func publishedEngineDependency(branch: Git.Branch) -> Package.Dependency {
+        Package.Dependency(
             source: .url(Self.engineDependencyURL, branch: branch),
             name: "linter",
             products: ["Linter"]
@@ -205,18 +210,11 @@ extension Lint.File.Single.Eval {
 
     private static func resolveParentChain(
         consumerSource: Swift.String,
+        linter: File.Path?,
         consumerPackageRoot: File.Path,
         nonce: Swift.String
     ) throws(Lint.File.Single.Error) -> File.Path? {
-        guard let linterPath: Swift.String = Environment.read("SWIFT_LINTER_PATH") else {
-            return nil
-        }
-        let linter: File.Path
-        do throws(Path::Path.Error) {
-            linter = try File.Path(linterPath)
-        } catch {
-            return nil
-        }
+        guard let linter else { return nil }
         let parentDependencies: [Manifest.Dependency] = [
             Manifest.Dependency(
                 path: Lint.Driver.Manifest.checkout(File.Path.Component(unchecked: "json"), beside: linter),

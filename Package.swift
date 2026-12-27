@@ -241,6 +241,7 @@ let package = Package(
                 .product(name: "Manifest Executable", package: "manifest-executable"),
                 .product(name: "Package", package: "package"),
                 .product(name: "Package Manager Model", package: "package-manager"),
+                .product(name: "URI", package: "uri"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Process", package: "process"),
                 .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),

@@ -4,6 +4,7 @@ import Package
 import Package_Manager_Model
 import Path
 import Testing
+import URI
 
 @testable import Lint
 
@@ -184,6 +185,9 @@ extension `Lint.File.Single.Extractor Tests`.Test {
         (#".package(path: root, products: ["Rules"])"#, "expected string literal"),
         (#".package(path: "../\(name)", products: ["Rules"])"#, "no interpolation"),
         (#".package(path: "../rules", products: names)"#, "expected array literal"),
+        (#".package(path: "", products: ["Rules"])"#, "carries an invalid path"),
+        (#".package(url: "https://exa mple.com/rules", from: "1.0.0", products: ["Rules"])"#, "carries an invalid URI"),
+        (#".package(url: "https://example.com/rules", "1.0.0"..."2.0.0", products: ["Rules"])"#, "expected string literal"),
         (#".target(name: "Rules")"#, "expected `.package(...)` call"),
         ("rules", "is not a function call"),
     ])
@@ -203,5 +207,29 @@ extension `Lint.File.Single.Extractor Tests`.Test.Name {
         #expect(Lint.File.Single.Extractor.name(at: "/", consumerPackageRoot: "/tmp/consumer") == "/")
         #expect(Lint.File.Single.Extractor.name(at: ".", consumerPackageRoot: "/") == "/")
         #expect(Lint.File.Single.Eval.pathIdentity("/") == "linter")
+    }
+}
+
+extension `Lint.File.Single.Extractor Tests`.Test.Name {
+    @Test
+    func `a URL without a slash is its own name`() throws {
+        #expect(try Lint.File.Single.Extractor.name(at: URI("rules.git")) == "rules")
+        #expect(try Lint.File.Single.Extractor.name(at: URI("https://example.com/rules.git//")) == "rules")
+    }
+}
+
+extension `Lint.File.Single.Extractor Tests`.Test.`Edge Case` {
+    @Test(arguments: [
+        ("import Linter", "no top-level Lint.run(...) call"),
+        ("Lint.run { .enable(.rule) }", "has no `dependencies:` argument"),
+        ("Lint.run(dependencies: shared) {}", "is not a literal array; got `shared`"),
+    ])
+    func `a source without a literal list of dependencies is refused with its reason`(source: Swift.String, reason: Swift.String) {
+        #expect {
+            try Lint.File.Single.Extractor.dependencies(from: source, sourcePath: "/tmp/Lint.swift", consumerPackageRoot: "/tmp/consumer")
+        } throws: { error in
+            guard case Lint.File.Single.Error.dependenciesNotFound("/tmp/Lint.swift", let description) = error else { return false }
+            return description.contains(reason)
+        }
     }
 }
