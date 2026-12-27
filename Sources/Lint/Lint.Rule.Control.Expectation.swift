@@ -1,9 +1,10 @@
+public import Cardinal
 public import Lint_Place
 
 extension Lint.Rule.Control {
     public enum Expectation: Hashable, Sendable {
         case clean
-        case findings(Swift::Int)
+        case findings(Cardinal)
     }
 }
 
@@ -12,7 +13,7 @@ extension Lint.Rule.Control.Expectation {
     public var count: Swift::Int {
         switch self {
         case .clean: 0
-        case .findings(let count): count
+        case .findings(let count): Swift::Int(clamping: count)
         }
     }
 }

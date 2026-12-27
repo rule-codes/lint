@@ -10,6 +10,7 @@ extension `Lint.Source.Walker Tests`.Test.Integration {
     func `documents(under:) lists every markdown file, catalogs included, outside build state`() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("walker-documents-\(UUID().uuidString)")
         let root = try File.Path(directory.path)
+        defer { File.Path.Temporary.remove(root) }
         let files = [
             "README.md", "Docs/Diagnostics.md", "Sources/Core/Core.docc/Core.md",
             ".build/checkouts/dependency/README.md", "Sources/Core/Value.swift",
@@ -28,6 +29,7 @@ extension `Lint.Source.Walker Tests`.Test.Integration {
     func `packages(under:) lists each folder holding a nested package manifest, outside build state`() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("walker-packages-\(UUID().uuidString)")
         let root = try File.Path(directory.path)
+        defer { File.Path.Temporary.remove(root) }
         let files = [
             "Package.swift": "let package = Package(name: \"Root\")",
             "example-app/Package.swift": "let package = Package(name: \"App\")",

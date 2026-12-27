@@ -1,0 +1,9 @@
+[
+  {
+    "place": "Sources/Lint Place/Lint.Place+ExpressibleByStringLiteral.swift init call",
+    "digest": "0918d129b3ab8956-ca314e39657e3259",
+    "claim": "precondition",
+    "reason": "ExpressibleByStringLiteral fixes the signature: its initializer can neither throw nor return nothing. The literal must be a path, so not empty and without a control character; a text that is not known when it is written goes through Path's throwing initializer and Lint.Place(_:). The exit test `an empty literal is no place` holds the boundary.",
+    "writer": 9638
+  }
+]

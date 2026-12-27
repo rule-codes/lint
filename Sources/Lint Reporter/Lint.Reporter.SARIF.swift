@@ -39,7 +39,7 @@
 
         public static func report(for findings: [Lint.Finding]) -> Swift.String {
             let document = sarifLog(for: findings)
-            return document.serialize(layout: true ? .indented : .compacted)
+            return document.serialize(layout: .indented)
         }
 
         fileprivate static func sarifLog(for findings: [Lint.Finding]) -> JSON {
@@ -76,12 +76,8 @@
                             "physicalLocation": [
                                 "artifactLocation": ["uri": JSON(stringLiteral: pathOrID)],
                                 "region": [
-                                    "startLine": JSON(
-                                        integerLiteral: Int(record.location.line.underlying)
-                                    ),
-                                    "startColumn": JSON(
-                                        integerLiteral: Int(bitPattern: record.location.column)
-                                    ),
+                                    "startLine": JSON.number(record.location.line.underlying),
+                                    "startColumn": JSON.number(record.location.column.underlying.rawValue),
                                 ],
                             ]
                         ]

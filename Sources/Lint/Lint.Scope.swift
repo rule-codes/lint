@@ -38,8 +38,8 @@ extension Lint.Scope {
             location: Source.Location(
                 fileID: source.file.name.id,
                 filePath: source.file.name.path,
-                line: Text.Line.Number(UInt(location.line)),
-                column: Text.Line.Column(_unchecked: Cardinal(UInt(location.column)))
+                line: Text.Line.Number(location.line.magnitude),
+                column: Text.Line.Column(_unchecked: Cardinal(location.column.magnitude))
             ),
             severity: severity,
             identifier: identifier,

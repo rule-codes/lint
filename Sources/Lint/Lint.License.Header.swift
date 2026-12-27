@@ -24,13 +24,15 @@ extension Lint.License.Header {
 
     public static func recognize(in source: Swift::String) -> Recognition {
         var rest: Swift::Substring? = Swift::Substring(source)
-        var index = 0
-        var blocks: [(start: Swift::Int, lines: [Swift::Substring])] = []
-        var current: (start: Swift::Int, lines: [Swift::Substring])?
+        var next: UInt = 0
+        var blocks: [(start: UInt, lines: [Swift::Substring])] = []
+        var current: (start: UInt, lines: [Swift::Substring])?
         var reachedCode = false
         var laterLicenseMarker = false
 
         while let remaining = rest {
+            let index = next
+            next += 1
             let line: Swift::Substring
             if let end = remaining.firstIndex(of: "\n") {
                 line = remaining[..<end]
@@ -39,7 +41,6 @@ extension Lint.License.Header {
                 line = remaining
                 rest = nil
             }
-            defer { index += 1 }
             let trimmed = line.drop(while: { $0 == " " || $0 == "\t" })
             if index == 0, Self.isToolsDirective(trimmed) {
                 blocks.append((index, [line]))
@@ -82,7 +83,7 @@ extension Lint.License.Header {
             guard mentionsGrant else { return .refused(.missingLicenseGrant) }
             guard recognized == nil else { return .refused(.interleaved) }
             recognized = Lint.License.Header(
-                start: Cardinal(UInt(block.start)),
+                start: Cardinal(block.start),
                 count: Cardinal(UInt(block.lines.count)),
                 text: text
             )
@@ -104,11 +105,11 @@ extension Lint.License.Header {
 
     public func removing(from source: Swift::String) -> Swift::String? {
         let lines = source.split(separator: "\n", omittingEmptySubsequences: false)
-        guard start + count <= Cardinal(UInt(lines.count)) else {
-            return nil
-        }
+        guard start <= Cardinal(UInt(lines.count)) else { return nil }
+        let rest = lines.dropFirst(start)
+        guard count <= Cardinal(UInt(rest.count)) else { return nil }
         var result = Swift::Array(lines.prefix(start))
-        var suffix = lines.dropFirst(start + count)
+        var suffix = rest.dropFirst(count)
         while suffix.first?.drop(while: { $0 == " " || $0 == "\t" }).isEmpty == true {
             suffix = suffix.dropFirst()
         }

@@ -87,7 +87,7 @@ extension Lint.Suppression {
     ) {
         var cursor = tokenStartPosition
 
-        var pendingReasonIndex: Swift.Int? = nil
+        var awaitsReason = false
 
         for piece in trivia {
             let pieceStart = cursor
@@ -115,56 +115,46 @@ extension Lint.Suppression {
                     converter: converter
                 )
                 if let suppressedLine {
-                    let newIndex = entries.count
                     entries.append(
                         Self.Entry(
-                            line: Text.Line.Number(UInt(suppressedLine)),
+                            line: Text.Line.Number(suppressedLine.magnitude),
                             rule: ruleID,
                             reason: nil,
                             directive: .next
                         )
                     )
-                    pendingReasonIndex = newIndex
-                } else {
-                    pendingReasonIndex = nil
                 }
+                awaitsReason = suppressedLine != nil
             } else if text.hasPrefix(Self.disableLinePrefix) {
                 let suffix = Swift.String(text.dropFirst(Self.disableLinePrefix.count))
                 let ruleID = ruleIDFromDirectiveSuffix(suffix)
 
-                let newIndex = entries.count
                 entries.append(
                     Self.Entry(
-                        line: Text.Line.Number(UInt(directiveLine)),
+                        line: Text.Line.Number(directiveLine.magnitude),
                         rule: ruleID,
                         reason: nil,
                         directive: .line
                     )
                 )
-                pendingReasonIndex = newIndex
+                awaitsReason = true
             } else if text.hasPrefix(Self.reasonPrefix),
-                let pending = pendingReasonIndex,
-                pending < entries.count
+                awaitsReason,
+                let entry = entries.popLast()
             {
 
                 let reasonBody = Swift.String(text.dropFirst(Self.reasonPrefix.count))
                 let trimmed = reasonBody.trimmingPrefixWhitespace()
-                let previous = entries[pending].reason
-                let combined: Swift.String
-                if let previous {
-                    combined = previous + " " + trimmed
-                } else {
-                    combined = trimmed
-                }
-                entries[pending] = Self.Entry(
-                    line: entries[pending].line,
-                    rule: entries[pending].rule,
-                    reason: combined,
-                    directive: entries[pending].directive
+                entries.append(
+                    Self.Entry(
+                        line: entry.line,
+                        rule: entry.rule,
+                        reason: entry.reason.map { $0 + " " + trimmed } ?? trimmed,
+                        directive: entry.directive
+                    )
                 )
             } else {
-
-                pendingReasonIndex = nil
+                awaitsReason = false
             }
         }
     }

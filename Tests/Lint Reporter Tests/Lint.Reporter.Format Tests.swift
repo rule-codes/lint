@@ -6,6 +6,8 @@ import Lint_Place
     import Kernel
     import Lint
     import Lint_Reporter
+    import Standard_Library_Extensions_Test_Support
+    import Terminal
     import Testing
 
     enum `Lint.Reporter.Format Tests` {}
@@ -148,6 +150,65 @@ import Lint_Place
             #expect(Swift.String(results?[0].ruleId) == "fixture rule")
             #expect(Swift.String(results?[0].level) == "warning")
             #expect(Swift.String(results?[0].message.text) == "fixture message")
+        }
+    }
+
+    extension `Lint.Reporter.Format Tests`.Test.Integration {
+        @Test(.hang)
+        func `text is written line by line`() async {
+            let written = await #expect(processExitsWith: .success, observing: [\.standardErrorContent]) {
+                let finding = `Lint.Reporter.Format Tests`.Test.finding()
+                Lint.Reporter.Format.text.emit(findings: [finding, finding], to: Terminal.Stream.stderr.write)
+            }
+            let report = Lint.Reporter.Format.text.report(for: [`Lint.Reporter.Format Tests`.Test.finding()])
+            #expect(written.map { Swift.String(decoding: $0.standardErrorContent, as: UTF8.self) } == report + "\n" + report + "\n")
+        }
+
+        @Test(.hang)
+        func `SARIF is written as its report and a line end`() async {
+            let written = await #expect(processExitsWith: .success, observing: [\.standardErrorContent]) {
+                Lint.Reporter.Format.sarif.emit(findings: [`Lint.Reporter.Format Tests`.Test.finding()], to: Terminal.Stream.stderr.write)
+            }
+            let report = Lint.Reporter.Format.sarif.report(for: [`Lint.Reporter.Format Tests`.Test.finding()])
+            #expect(written.map { Swift.String(decoding: $0.standardErrorContent, as: UTF8.self) } == report + "\n")
+            #expect(report.hasPrefix("{\n"))
+        }
+
+        @Test(.hang)
+        func `the structured report is written on one line as it is`() async {
+            let written = await #expect(processExitsWith: .success, observing: [\.standardErrorContent]) {
+                Lint.Reporter.Format.structured.emit(findings: [`Lint.Reporter.Format Tests`.Test.finding()], to: Terminal.Stream.stderr.write)
+            }
+            let report = Lint.Reporter.Format.structured.report(for: [`Lint.Reporter.Format Tests`.Test.finding()])
+            #expect(written.map { Swift.String(decoding: $0.standardErrorContent, as: UTF8.self) } == report)
+            #expect(!report.contains("\n"))
+        }
+
+        @Test(.hang)
+        func `the summary is written with a line end`() async {
+            let written = await #expect(processExitsWith: .success, observing: [\.standardErrorContent]) {
+                Lint.Reporter.Text.emit(
+                    summaryFor: "pair",
+                    activeRules: 90,
+                    excludedRules: 0,
+                    filesLinted: 48,
+                    violations: 0,
+                    findings: 0,
+                    to: Terminal.Stream.stderr.write
+                )
+            }
+            #expect(
+                written.map { Swift.String(decoding: $0.standardErrorContent, as: UTF8.self) }
+                    == "pair · 90 active rules · 48 files linted · 0 violations · 0 findings\n"
+            )
+        }
+
+        @Test(.hang, arguments: Lint.Reporter.Format.allCases)
+        func `a stream that takes nothing does not end the process`(format: Lint.Reporter.Format) async {
+            await #expect(processExitsWith: .success) { [name = format.rawValue as Swift.String] in
+                let finding = `Lint.Reporter.Format Tests`.Test.finding()
+                Lint.Reporter.Format(rawValue: name)?.emit(findings: [finding], to: Terminal.Stream.stdin.write)
+            }
         }
     }
 #endif

@@ -44,19 +44,13 @@ extension Lint.Driver.Nested {
                 arguments: arguments
             )
         )
-        let status: Process.Status
         do throws(Process.Error) {
-            status = try Process.Spawn.run(configuration).status
+            return try Process.Spawn.run(configuration).status.code
         } catch {
             throw .spawnFailed(
                 consumerPackageRoot: consumerPackageRoot,
                 description: "\(error)"
             )
-        }
-        switch status {
-        case .exited(let code): return code
-        case .signaled(let s): return -s
-        case .stopped(let s): return -s
         }
     }
 

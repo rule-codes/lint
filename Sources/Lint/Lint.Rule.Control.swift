@@ -64,7 +64,7 @@ extension Lint.Rule.Control {
     init(_ example: Guidance.Rule<Lint.Place>.Example, of rule: Swift::String) {
         let expectation: Expectation =
             switch example.outcome {
-            case .breach(let count): .findings(Int(bitPattern: count))
+            case .breach(let count): .findings(count)
             case .passes, .outside, .missed: .clean
             }
         self.init(
@@ -74,9 +74,7 @@ extension Lint.Rule.Control {
             expectation: expectation,
             applicability: example.outcome == .outside ? .inapplicable : .applicable,
             license: example.place.surroundings.license,
-            files: Dictionary(
-                uniqueKeysWithValues: example.place.surroundings.files.map { ($0.key, $0.value) }
-            ),
+            files: example.place.surroundings.files,
             documents: example.place.surroundings.documents,
             packages: example.place.surroundings.packages,
             repository: example.place.repository

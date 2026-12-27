@@ -91,11 +91,12 @@ extension `Lint.Profile Tests`.Test.Unit {
         key: Swift.String,
         applicability: Swift.String
     ) throws -> Lint.Profile {
-        let path = try File.Path.Temporary.deterministic(
+        let path = try File.Path.Temporary.unique(
             prefix: "lint-profile-",
             key: key,
             suffix: ".json"
         )
+        defer { File.Path.Temporary.remove(path) }
         try File(path).write.atomic(
             """
             {"schema":2,"revision":"revision","bundle":"gamma","applicability":\(applicability),"rules":["known"]}

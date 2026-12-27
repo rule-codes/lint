@@ -368,4 +368,52 @@ import Lint_Place
             #expect(`Lint.Rule Tests`.`conflicting dependency url Tests`.findings(fixture).count == 1)
         }
     }
+
+    extension `Lint.Rule Tests`.`conflicting dependency url Tests`.Unit {
+        @Test(arguments: [
+            ("https://GitHub.com/a/B.git/", "github.com/a/b"), ("git@github.com:a/b.git", "github.com/a/b"), ("ssh://git@github.com/a/b", "github.com/a/b"),
+            ("a@b@c:d:e/f@g:h", "c/d:e/f@g:h"), ("a@", ""), (":", "/"), ("@:", "/"), ("a:", "a/"), ("/a@b:c", "/a@b:c"), ("", ""), ("/", ""), (".git", ""),
+        ])
+        func `a location without scheme, user and ending is the same in every spelling`(spelling: Swift::String, canonical: Swift::String) {
+            #expect(Lint.Rule.Package.canonical(location: spelling) == canonical)
+        }
+
+        @Test
+        func `pins are read through escapes and spaces, and a text that breaks off gives what stands before it`() {
+            #expect(Lint.Rule.Package.pins(#"{"identity" : "a\"b", "location":"x"}"#) == [#"a"b"#: "x"])
+            #expect(Lint.Rule.Package.pins(#"{"identity": "a", "location": "x"#) == ["a": "x"])
+            #expect(Lint.Rule.Package.pins(#"{"identity": "a", "location": "x\"#) == ["a": #"x\"#])
+            #expect(Lint.Rule.Package.pins(#"{"identity": "a", "location": ""#) == ["a": ""])
+            #expect(Lint.Rule.Package.pins(#"{"identity": "a", "location""#).isEmpty)
+            #expect(Lint.Rule.Package.pins(#"{"repositoryURL": "https://x.y/a/B.git"}"#) == ["b": "https://x.y/a/B.git"])
+            #expect(Lint.Rule.Package.pins("").isEmpty)
+        }
+    }
+
+    extension `Lint.Rule Tests`.`conflicting dependency url Tests`.`Edge Case` {
+        @Test
+        func `slashes on both sides of the ending are dropped`() {
+            #expect(Lint.Rule.Package.canonical(location: "https://github.com/a/b/.git//") == "github.com/a/b")
+        }
+
+        @Test
+        func `a manifest whose place on disk is not known is compared with itself alone`() {
+            let once = #"        .package(url: "https://github.com/a/b", branch: "main"),"#
+            let twice = once + "\n" + #"        .package(url: "https://github.com/a/b.git", branch: "main"),"#
+            let sites =
+                Lint.Rule.Package.pinned(source: Lint.Source.parsed(from: `Lint.Rule Tests`.`conflicting dependency url Tests`.manifest(once), file: "Package.swift"))
+                + Lint.Rule.Package.conflicts(source: Lint.Source.parsed(from: `Lint.Rule Tests`.`conflicting dependency url Tests`.manifest(twice), file: "Package.swift"))
+            #expect(sites.isEmpty)
+        }
+
+        @Test
+        func `a checkout without a manifest is passed over`() throws {
+            let fixture = try Lint.Source.Fixture(files: [
+                "Package.swift": `Lint.Rule Tests`.`conflicting dependency url Tests`.manifest(#"        .package(url: "https://github.com/other/b", branch: "main"),"#),
+                "Package.resolved": `Lint.Rule Tests`.`conflicting dependency url Tests`.resolved([("b", "https://github.com/a/b")]),
+                ".build/checkouts/b/README.md": "",
+            ])
+            #expect(`Lint.Rule Tests`.`conflicting dependency url Tests`.findings(fixture).map(`Lint.Rule Tests`.`conflicting dependency url Tests`.line) == ["7"])
+        }
+    }
 #endif

@@ -1,6 +1,7 @@
 import Lint_Place
 
 #if Rule
+    import File_System
     import Lint
     import Lint_Rule_Scope
     import Lint_Rule_Test_Support
@@ -50,6 +51,40 @@ import Lint_Place
             #expect(Lint.Rule.Scope.File.isManifest("Package@swift-6.3.swift"))
             #expect(!Lint.Rule.Scope.File.isManifest("Package@swift-.swift"))
             #expect(!Lint.Rule.Scope.File.isManifest("Sources/File.swift"))
+            #expect(!Lint.Rule.Scope.File.isManifest("/"))
+        }
+    }
+
+    extension `Lint.Rule.Scope.Index Tests` {
+        @Test
+        func `an attribute counts beside a conditional one`() {
+            let source = Lint.Source.parsed(from: "#if DEBUG\n@MainActor\n#endif\n@Observable class Model {}\n@objc class Other {}")
+            #expect(Lint.Rule.Scope.Index(tree: source.tree).observables == ["Model"])
+        }
+
+        @Test
+        func `a folder is no file, a file is no folder, and what is absent is neither and has no entries`() throws {
+            let fixture = try Lint.Source.Fixture(files: ["Sources/B.swift": "let b = 1", "Sources/A.swift": ""])
+            let folder = fixture.root + "/Sources"
+            #expect(Lint.Rule.Scope.File.isDirectory(folder))
+            #expect(!Lint.Rule.Scope.File.isFile(folder))
+            #expect(Lint.Rule.Scope.File.isFile(folder + "/B.swift"))
+            #expect(!Lint.Rule.Scope.File.isDirectory(folder + "/B.swift"))
+            #expect(Lint.Rule.Scope.File.text(at: folder + "/B.swift") == "let b = 1")
+            #expect(try Lint.Rule.Scope.File.entries(in: File.Directory(validating: folder)) == ["A.swift", "B.swift"])
+            #expect(try Lint.Rule.Scope.File.sources(under: File.Directory(validating: fixture.root)) == [folder + "/A.swift", folder + "/B.swift"])
+            let absent = fixture.root + "/Absent"
+            #expect(!Lint.Rule.Scope.File.isDirectory(absent))
+            #expect(!Lint.Rule.Scope.File.isFile(absent))
+            #expect(Lint.Rule.Scope.File.text(at: absent) == nil)
+            #expect(try Lint.Rule.Scope.File.entries(in: File.Directory(validating: absent)).isEmpty)
+        }
+
+        @Test
+        func `the root of a file is found through the separators of Windows`() throws {
+            let fixture = try Lint.Source.Fixture(files: ["Sources/A.swift": ""])
+            let source = Lint.Source.parsed(from: "", file: Lint.Source.Name(fixture.root + "\\Sources\\A.swift"), path: "Sources/A.swift")
+            #expect(Lint.Rule.Scope.File.root(of: source) == fixture.root)
         }
     }
 #endif

@@ -244,4 +244,32 @@ import Lint_Place
             #expect(Swift.String(edits[3].operation) == "delete")
         }
     }
+
+    extension `Lint.Reporter.Run.Outcome Tests`.Test.Unit {
+        @Test
+        func `Structured report states why a repair was not made`() throws {
+            let proposals: [Lint.Rule.Repair.Proposal] = [
+                .unchanged,
+                .refused(.missingSemanticContext),
+                .refused(.repairUnavailable),
+                .refused(.unsupportedSourceShape("shape")),
+                .refused(.ambiguousRepair("two ways")),
+                .refused(.other(code: "own", detail: "words")),
+            ]
+            let outcome = Lint.Run.Outcome(
+                repairs: proposals.map { Lint.Run.Repair.Proposal(file: File.Path("Sources/Foo.swift"), rule: "repair fixture", proposal: $0) }
+            )
+            let written = try JSON.parse(Lint.Reporter.Structured.report(for: outcome)).repairProposals.array?.map(\.proposal)
+            #expect(
+                written == [
+                    ["status": "unchanged"],
+                    ["status": "refused", "reason": ["code": "missingSemanticContext"]],
+                    ["status": "refused", "reason": ["code": "repairUnavailable"]],
+                    ["status": "refused", "reason": ["code": "unsupportedSourceShape", "detail": "shape"]],
+                    ["status": "refused", "reason": ["code": "ambiguousRepair", "detail": "two ways"]],
+                    ["status": "refused", "reason": ["code": "own", "detail": "words"]],
+                ]
+            )
+        }
+    }
 #endif

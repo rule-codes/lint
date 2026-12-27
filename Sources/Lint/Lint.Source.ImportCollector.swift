@@ -26,7 +26,7 @@ extension Lint.Source {
                 current = candidate.parent
             }
             let line = converter.location(for: node.positionAfterSkippingLeadingTrivia).line
-            imports.append(.init(module: module, clauses: clauses, line: Text.Line.Number(UInt(line))))
+            imports.append(.init(module: module, clauses: clauses, line: Text.Line.Number(line.magnitude)))
             return .skipChildren
         }
 

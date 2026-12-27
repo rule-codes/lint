@@ -308,7 +308,7 @@ extension `Lint.Run Tests`.Test.Unit {
     private static func licenseRoot(key: Swift.String) -> File.Path? {
         let root: File.Path
         do throws(File.Path.Error) {
-            root = try File.Path.Temporary.deterministic(prefix: "lint-license-root-", key: key, suffix: "")
+            root = try File.Path.Temporary.unique(prefix: "lint-license-root-", key: key, suffix: "")
         } catch {
             Issue.record("temporary license root unavailable: \(error)")
             return nil
@@ -325,9 +325,11 @@ extension `Lint.Run Tests`.Test.Unit {
     @Test
     func `the package license is read from LICENSE.md, then LICENSE`() throws(File.System.Write.Atomic.Error) {
         guard let markdown = Self.licenseRoot(key: "markdown") else { return }
+        defer { File.Path.Temporary.remove(markdown) }
         try File(markdown / "LICENSE.md").write.atomic("Apache License")
         #expect(Lint.Run.license(at: markdown) == .text("Apache License"))
         guard let plain = Self.licenseRoot(key: "plain") else { return }
+        defer { File.Path.Temporary.remove(plain) }
         try File(plain / "LICENSE").write.atomic("MIT License")
         #expect(Lint.Run.license(at: plain) == .text("MIT License"))
     }
@@ -335,6 +337,7 @@ extension `Lint.Run Tests`.Test.Unit {
     @Test
     func `a package without a license file reads as absent`() {
         guard let root = Self.licenseRoot(key: "absent") else { return }
+        defer { File.Path.Temporary.remove(root) }
         #expect(Lint.Run.license(at: root) == .absent)
     }
 }

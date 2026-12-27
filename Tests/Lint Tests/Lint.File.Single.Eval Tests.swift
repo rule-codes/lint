@@ -19,7 +19,7 @@ extension `Lint.File.Single Tests`.Test {
 
 extension `Lint.File.Single Tests`.Test.Eval.Unit {
     private static func freshEvalRoot(key: Swift.String) throws(File.Path.Error) -> File.Path {
-        try File.Path.Temporary.deterministic(
+        try File.Path.Temporary.unique(
             prefix: "lint-eval-invalidate-",
             key: key,
             suffix: ""
@@ -29,6 +29,7 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
     @Test
     func `A prior materialization's Package.resolved is removed before dispatch`() throws {
         let evalRoot: File.Path = try Self.freshEvalRoot(key: "stale-lockfile")
+        defer { File.Path.Temporary.remove(evalRoot) }
         try File.Directory(evalRoot).create.recursive()
         let resolvedManifestPath: File.Path = evalRoot / "Package.resolved"
         try File(resolvedManifestPath).write.atomic(
@@ -45,6 +46,7 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
     func `A prior materialization's cached workspace-state is also removed`() throws {
 
         let evalRoot: File.Path = try Self.freshEvalRoot(key: "stale-workspace-state")
+        defer { File.Path.Temporary.remove(evalRoot) }
         let buildDirectory: File.Path = evalRoot / ".build"
         try File.Directory(buildDirectory).create.recursive()
         let resolvedManifestPath: File.Path = evalRoot / "Package.resolved"
@@ -67,6 +69,7 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
     func `Invalidation leaves the rest of the build cache untouched`() throws {
 
         let evalRoot: File.Path = try Self.freshEvalRoot(key: "preserve-object-cache")
+        defer { File.Path.Temporary.remove(evalRoot) }
         let buildDirectory: File.Path = evalRoot / ".build"
         try File.Directory(buildDirectory).create.recursive()
         try File(evalRoot / "Package.resolved").write.atomic("{ }")
@@ -82,7 +85,7 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
 
 extension `Lint.File.Single Tests`.Test.Eval.`Edge Case` {
     private static func freshEvalRoot(key: Swift.String) throws(File.Path.Error) -> File.Path {
-        try File.Path.Temporary.deterministic(
+        try File.Path.Temporary.unique(
             prefix: "lint-eval-invalidate-edge-",
             key: key,
             suffix: ""
@@ -93,6 +96,7 @@ extension `Lint.File.Single Tests`.Test.Eval.`Edge Case` {
     func `First-ever materialization has no lockfile to remove, and is not an error`() throws {
 
         let evalRoot: File.Path = try Self.freshEvalRoot(key: "never-materialized")
+        defer { File.Path.Temporary.remove(evalRoot) }
 
         try Lint.File.Single.Eval.invalidate(resolutionAt: evalRoot)
     }
@@ -100,6 +104,7 @@ extension `Lint.File.Single Tests`.Test.Eval.`Edge Case` {
     @Test
     func `Invalidation is idempotent across repeated calls`() throws {
         let evalRoot: File.Path = try Self.freshEvalRoot(key: "idempotent")
+        defer { File.Path.Temporary.remove(evalRoot) }
         let buildDirectory: File.Path = evalRoot / ".build"
         try File.Directory(buildDirectory).create.recursive()
         let resolvedManifestPath: File.Path = evalRoot / "Package.resolved"

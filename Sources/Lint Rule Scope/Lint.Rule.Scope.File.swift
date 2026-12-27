@@ -18,17 +18,16 @@
         ]
 
         public static func sources(under directory: File.Directory) -> [Swift::String] {
+            sources(at: directory.path.string)
+        }
+
+        package static func sources(at root: Swift::String) -> [Swift::String] {
             var out: [Swift::String] = []
-            for name in entries(in: directory) {
-                let child = directory.path.string + "/" + name
+            for name in entries(at: root) {
+                let child = root + "/" + name
                 if isDirectory(child) {
                     guard !skipped.contains(name), !name.hasSuffix(".docc") else { continue }
-                    do {
-                        let subdirectory = try File.Directory(validating: child)
-                        out.append(contentsOf: sources(under: subdirectory))
-                    } catch {
-                        continue
-                    }
+                    out.append(contentsOf: sources(at: child))
                 } else if isFile(child), name.hasSuffix(".swift") {
                     out.append(child)
                 }
@@ -76,8 +75,12 @@
         }
 
         public static func entries(in directory: File.Directory) -> [Swift::String] {
+            entries(at: directory.path.string)
+        }
+
+        package static func entries(at raw: Swift::String) -> [Swift::String] {
             do {
-                let listing = try File.Directory.Contents.list(at: directory)
+                let listing = try File.Directory.Contents.list(at: try File.Directory(validating: raw))
                 return listing.compactMap { Swift::String($0.name) }.sorted()
             } catch {
                 return []

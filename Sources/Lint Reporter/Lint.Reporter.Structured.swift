@@ -13,7 +13,7 @@
     extension Lint.Reporter.Structured {
 
         public static func report(for outcome: Lint.Run.Outcome) -> Swift.String {
-            document(for: outcome).serialize(layout: false ? .indented : .compacted)
+            document(for: outcome).serialize(layout: .compacted)
         }
     }
 
@@ -75,7 +75,7 @@
             case .findings(let count):
                 expectation = JSON.object([
                     ("status", "findings"),
-                    ("count", JSON(integerLiteral: count)),
+                    ("count", JSON.number(count.rawValue)),
                 ])
             }
             return JSON.object([
@@ -116,8 +116,8 @@
                 ("severity", JSON(stringLiteral: record.severity.wire.token)),
                 ("message", JSON(stringLiteral: record.message)),
                 ("fileID", JSON(stringLiteral: record.location.file.id)),
-                ("line", JSON(integerLiteral: Int(record.location.line.underlying))),
-                ("column", JSON(integerLiteral: Int(bitPattern: record.location.column))),
+                ("line", JSON.number(record.location.line.underlying)),
+                ("column", JSON.number(record.location.column.underlying.rawValue)),
             ]
             if let path = record.location.file.path {
                 fields.append(("filePath", JSON(stringLiteral: path.portable)))

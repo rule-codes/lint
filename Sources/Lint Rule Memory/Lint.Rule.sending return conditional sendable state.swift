@@ -16,7 +16,6 @@
         private var matches: [Lint.Rule.Site] = []
 
         private var enclosingTypes: [Swift::String] = []
-        private var extensionPushCounts: [Swift::Int] = []
 
         private var genericParamsByPath: [Swift::String: Swift::Set<Swift::String>] = [:]
         private var gatedParamsByPath: [Swift::String: Swift::Set<Swift::String>] = [:]
@@ -60,8 +59,7 @@
         override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
             let pathComponents =
                 sendingConditionalQualifiedPathComponents(node.extendedType) ?? ["<unknown>"]
-            enclosingTypes.append(contentsOf: pathComponents)
-            extensionPushCounts.append(pathComponents.count)
+            enclosingTypes.append(pathComponents.joined(separator: "."))
 
             if sendingConditionalHasUncheckedSendable(node.inheritanceClause) {
                 let gated = sendingConditionalGatedGenericParamNames(node.genericWhereClause)
@@ -71,10 +69,7 @@
             }
             return .visitChildren
         }
-        override func visitPost(_: ExtensionDeclSyntax) {
-            let count = extensionPushCounts.removeLast()
-            enclosingTypes.removeLast(count)
-        }
+        override func visitPost(_: ExtensionDeclSyntax) { _ = enclosingTypes.popLast() }
 
         override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
             guard Lint.Visibility.isDeclared(minimum: .package, in: node.modifiers, orExtensionAround: Syntax(node))
