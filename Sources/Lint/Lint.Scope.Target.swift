@@ -2,7 +2,7 @@ public import Lint_Place
 
 extension Lint.Scope {
 
-    @frozen public enum Target {}
+    public enum Target {}
 }
 
 extension Lint.Scope.Target {

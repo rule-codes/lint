@@ -5,7 +5,7 @@ internal import Text
 
 extension Lint {
 
-    @frozen public enum Scope {}
+    public enum Scope {}
 }
 
 extension Lint.Scope {
