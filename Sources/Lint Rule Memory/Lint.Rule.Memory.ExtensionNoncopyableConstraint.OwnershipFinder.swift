@@ -8,11 +8,6 @@
             self.extendedNames = extendedNames
             super.init(viewMode: .sourceAccurate)
         }
-        private func mentionsExtendedName(_ type: TypeSyntax) -> Swift::Bool {
-            let finder = MemoryExtensionNameMentionFinder(names: extendedNames)
-            finder.walk(type)
-            return finder.found
-        }
         override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
             return .skipChildren
         }
@@ -49,13 +44,11 @@
                         specifier.as(SimpleTypeSpecifierSyntax.self).map { Self.takesOwnership($0.specifier) } == true
                     })
                 else { continue }
-                if let identifier = attributed.baseType.as(IdentifierTypeSyntax.self),
-                    identifier.genericArgumentClause == nil,
-                    Self.genericNames(generics).contains(identifier.name.text)
-                {
-                    continue
-                }
-                if mentionsExtendedName(attributed.baseType) { found = true }
+                let finder = MemoryExtensionNameMentionFinder(
+                    names: extendedNames.subtracting(Self.genericNames(generics))
+                )
+                finder.walk(attributed.baseType)
+                if finder.found { found = true }
             }
         }
 
