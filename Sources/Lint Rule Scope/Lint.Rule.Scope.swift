@@ -4,6 +4,6 @@
 
     extension Lint.Rule {
 
-        @frozen public enum Scope {}
+        public enum Scope {}
     }
 #endif

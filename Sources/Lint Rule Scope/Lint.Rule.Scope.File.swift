@@ -8,7 +8,7 @@
 
     extension Lint.Rule.Scope {
 
-        @frozen public enum File {}
+        public enum File {}
     }
 
     extension Lint.Rule.Scope.File {
