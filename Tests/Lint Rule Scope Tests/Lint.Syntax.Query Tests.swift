@@ -116,4 +116,14 @@ import Lint_Place
             #expect(outside?.name.text == "b")
         }
     }
+
+    extension `Lint.Syntax.Query Tests` {
+        @Test(arguments: [("Sendable", false), ("@unchecked Sendable", true), ("@preconcurrency Sendable", false), ("@preconcurrency @unchecked Sendable", true)])
+        func `a conformance is unchecked by its attribute alone`(conformance: Swift::String, unchecked: Bool) {
+            let source = Lint.Source.parsed(from: "class A: \(conformance) {}")
+            let inherited = Lint.Syntax.first(InheritedTypeSyntax.self, in: source.tree)
+            #expect(inherited.map(Lint.Syntax.isUnchecked) == unchecked)
+            #expect(inherited.map(Lint.Syntax.isSendable) == true)
+        }
+    }
 #endif

@@ -73,6 +73,7 @@ import Lint_Place
             #expect(Lint.Rule.Comment.line([.lineComment("// A"), .newlines(1), .spaces(4), .lineComment("// B")], before: 3) == 0)
             #expect(Lint.Rule.Comment.line([.lineComment("// A"), .tabs(1), .carriageReturnLineFeeds(1), .lineComment("// B")], before: 3) == 0)
             #expect(Lint.Rule.Comment.line([.lineComment("// A"), .newlines(2), .lineComment("// B")], before: 2) == nil)
+            #expect(Lint.Rule.Comment.line([.lineComment("// A"), .newlines(1), .spaces(4), .newlines(1), .lineComment("// B")], before: 4) == 1)
             #expect(Lint.Rule.Comment.line([.newlines(1), .lineComment("// B")], before: 1) == nil)
         }
     }

@@ -154,4 +154,12 @@ import Lint_Place
             #expect(findings.isEmpty)
         }
     }
+
+    extension `Lint.Rule Tests`.`malformed suppression directive Tests`.`Edge Case` {
+        @Test
+        func `a malformed directive behind code on its line is flagged`() {
+            #expect(`Lint.Rule Tests`.`malformed suppression directive Tests`.findings(in: "let value = 1 // swift-linter:disable rule").count == 1)
+            #expect(`Lint.Rule Tests`.`malformed suppression directive Tests`.findings(in: "let value = 1 // swift-linter:disable:line rule").isEmpty)
+        }
+    }
 #endif

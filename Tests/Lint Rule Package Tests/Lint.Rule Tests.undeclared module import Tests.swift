@@ -60,4 +60,24 @@ import Lint_Place
             #expect(findings.first?.message.contains("`Other_Module`") == true)
         }
     }
+
+    extension `Lint.Rule Tests`.`undeclared module import Tests`.Unit {
+        static func findings(_ manifest: Swift::String) -> [Diagnostic.Record] {
+            var index = Lint.Source.Index()
+            index.imports["Sources/A/A.swift"] = [.init(module: "Other_Module", clauses: [], line: 1)]
+            return Lint.Rule.`undeclared module import`.observe(Lint.Source.parsed(from: manifest, file: "Package.swift", index: index), .error).findings
+        }
+
+        @Test
+        func `a name in a list declares its module, a name elsewhere does not`() {
+            #expect(Self.findings(#"let package = Package(name: "a", targets: [.target(name: "A", dependencies: ["Other Module"])])"#).isEmpty)
+            #expect(Self.findings(#"let package = Package(name: "a", targets: [.target(name: "A", path: "Other Module")])"#).count == 1)
+        }
+
+        @Test
+        func `the finding stands at the first package of the manifest`() {
+            let manifest = "import PackageDescription\n\nlet package = Package(name: \"a\")\nlet other = Package(name: \"b\")"
+            #expect(Self.findings(manifest).map(\.location.line) == [3])
+        }
+    }
 #endif

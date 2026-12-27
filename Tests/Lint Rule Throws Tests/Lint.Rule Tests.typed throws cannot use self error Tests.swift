@@ -235,4 +235,16 @@ import Lint_Place
             #expect(findings.isEmpty)
         }
     }
+
+    extension `Lint.Rule Tests`.`typed throws cannot use self error Tests`.`Edge Case` {
+        @Test
+        func `throws Self dot Error outside every type is NOT flagged`() {
+            #expect(`Lint.Rule Tests`.`typed throws cannot use self error Tests`.findings(in: "func f() throws(Self.Error) {}").isEmpty)
+        }
+
+        @Test(arguments: ["Failure", "Self.Failure", "Other.Error", "Self.Failure.Error"])
+        func `a protocol that throws another error is NOT flagged`(error: Swift::String) {
+            #expect(`Lint.Rule Tests`.`typed throws cannot use self error Tests`.findings(in: "protocol P { func f() throws(\(error)) }").isEmpty)
+        }
+    }
 #endif

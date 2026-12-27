@@ -73,4 +73,17 @@ import Lint_Place
             #expect(Self.count("func f() async { let c = { process.waitUntilExit() } }") == 0)
         }
     }
+
+    extension `Lint.Rule Tests`.`blocking call in async Tests` {
+        @Test(arguments: [
+            ("func f() async { await process.waitUntilExit() }", 0), ("func f() async { try await process.waitUntilExit() }", 0),
+            ("func f() async { await try process.waitUntilExit() }", 0),
+            ("func f() async { try process.waitUntilExit() }", 1), ("process.waitUntilExit()", 0),
+            ("Task(operation: { process.waitUntilExit() })", 1), ("Task.detached(operation: { process.waitUntilExit() })", 1),
+            ("run(operation: { process.waitUntilExit() })", 0), ("let c = { process.waitUntilExit() }", 0),
+        ])
+        func `a call that is awaited, or stands in no async code, is not flagged`(source: Swift::String, count: Swift::Int) {
+            #expect(Self.count(source) == count)
+        }
+    }
 #endif

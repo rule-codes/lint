@@ -81,4 +81,15 @@ import Lint_Place
             #expect(findings.count == 1)
         }
     }
+
+    extension `Lint.Rule Tests`.`mock factory zero collision Tests`.`Edge Case` {
+        @Test(arguments: [
+            ("mock.unsafeBitCast(tag, to: Job.self)", 0), ("unsafeBitCast()", 0), ("unsafeBitCast(tag as Int, to: Job.self)", 0),
+            ("unsafeBitCast(job.tag, to: Job.self)", 0), ("unsafeBitCast(self, to: Job.self)", 0), ("unsafeBitCast(tag, to: UInt.self)", 0),
+            ("unsafeBitCast(tag, to: type)", 1), ("unsafeBitCast(tag, Job.self)", 1),
+        ])
+        func `only a bare tag cast to something else than an integer is flagged`(call: Swift::String, count: Swift::Int) {
+            #expect(`Lint.Rule Tests`.`mock factory zero collision Tests`.findings(in: "let value = \(call)").count == count)
+        }
+    }
 #endif

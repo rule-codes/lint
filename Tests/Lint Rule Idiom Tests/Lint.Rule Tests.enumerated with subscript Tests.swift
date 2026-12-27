@@ -128,4 +128,20 @@ import Lint_Place
             #expect(findings.isEmpty)
         }
     }
+
+    extension `Lint.Rule Tests`.`enumerated with subscript Tests`.`Edge Case` {
+        @Test(arguments: [
+            ("for (i, _) in a.b.enumerated() { use(a.b[i]) }", 1), ("for (i, _) in self.a.b.enumerated() { use(a.b[i]) }", 1),
+            ("for (i, _) in a.b.enumerated() { use(a.c[i]) }", 0), ("for (i, _) in a.b.enumerated() { use(b[i]) }", 0),
+            ("for x in items.enumerated() { use(items[x.offset]) }", 0), ("for (i, _, _) in items.enumerated() { use(items[i]) }", 0),
+            ("for ((i, _), _) in items.enumerated() { use(items[i]) }", 0), ("for (i, _) in pairs { use(pairs[i]) }", 0),
+            ("for (i, _) in zip(a, b) { use(a[i]) }", 0), ("for (i, _) in items.sorted() { use(items[i]) }", 0),
+            ("for (i, _) in items.enumerated(1) { use(items[i]) }", 0), ("for (i, _) in .enumerated() { use(items[i]) }", 0),
+            ("for (i, _) in .items.enumerated() { use(items[i]) }", 0), ("for (i, _) in .a.items.enumerated() { use(a.items[i]) }", 0),
+            ("for (i, _) in make().enumerated() { use(make()[i]) }", 0), ("for (i, _) in items.enumerated() { use(items[]) }", 0),
+        ])
+        func `only the sequence that is counted, read by its own offset, is flagged`(source: Swift::String, count: Swift::Int) {
+            #expect(`Lint.Rule Tests`.`enumerated with subscript Tests`.findings(in: source).count == count)
+        }
+    }
 #endif

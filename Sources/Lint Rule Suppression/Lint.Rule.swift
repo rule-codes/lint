@@ -46,7 +46,6 @@
     }
 
     internal func isMalformedDirective(_ text: Swift::String) -> Swift::Bool {
-        guard text.hasPrefix("//") else { return false }
         var rest = text.dropFirst(2)
         while let first = rest.first, first == " " { rest = rest.dropFirst() }
         guard rest.hasPrefix("swift-linter:") else { return false }

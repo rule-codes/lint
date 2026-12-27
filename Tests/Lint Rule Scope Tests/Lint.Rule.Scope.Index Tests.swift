@@ -87,4 +87,23 @@ import Lint_Place
             #expect(Lint.Rule.Scope.File.root(of: source) == fixture.root)
         }
     }
+
+    extension `Lint.Rule.Scope.Index Tests` {
+        @Test(arguments: [
+            ("/", true), ("/a", true), ("A:/", true), ("z:/a", true), ("@:/a", false), ("[:/a", false), ("1:/a", false), ("AB/a", false),
+            ("C:a", false), ("C:", false), ("C", false), ("", false), ("a/b", false),
+        ])
+        func `a path is absolute from the root or from a drive`(path: Swift::String, absolute: Bool) {
+            #expect(Lint.Rule.Scope.File.isAbsolute(path) == absolute)
+        }
+
+        @Test
+        func `enums, actors and extensions are indexed as structs are`() {
+            let source = Lint.Source.parsed(from: "@Feature enum A {}\n@Feature actor B {}\nextension C: View {}\n@Observable actor D {}")
+            let index = Lint.Rule.Scope.Index(tree: source.tree)
+            #expect(index.features == ["A", "B"])
+            #expect(index.views == ["C"])
+            #expect(index.observables.isEmpty)
+        }
+    }
 #endif

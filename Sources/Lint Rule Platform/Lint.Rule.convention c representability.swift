@@ -17,9 +17,7 @@
     )
         -> Swift::Bool
     {
-        for attribute in attributes {
-            guard let attr = attribute.as(AttributeSyntax.self) else { continue }
-            guard attr.attributeName.trimmedDescription == "convention" else { continue }
+        for case .attribute(let attr) in attributes where attr.attributeName.trimmedDescription == "convention" {
             if let arguments = attr.arguments,
                 case .argumentList(let labeled) = arguments
             {

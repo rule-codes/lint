@@ -416,4 +416,15 @@ import Lint_Place
             #expect(`Lint.Rule Tests`.`conflicting dependency url Tests`.findings(fixture).map(`Lint.Rule Tests`.`conflicting dependency url Tests`.line) == ["7"])
         }
     }
+
+    extension `Lint.Rule Tests`.`conflicting dependency url Tests`.`Edge Case` {
+        @Test
+        func `a package that pins nothing is not judged by its pins`() throws {
+            let fixture = try Lint.Source.Fixture(files: [
+                "Package.swift": `Lint.Rule Tests`.`conflicting dependency url Tests`.manifest(#"        .package(url: "https://github.com/a/b", branch: "main"),"#),
+                "Package.resolved": `Lint.Rule Tests`.`conflicting dependency url Tests`.resolved([]),
+            ])
+            #expect(`Lint.Rule Tests`.`conflicting dependency url Tests`.findings(fixture).isEmpty)
+        }
+    }
 #endif

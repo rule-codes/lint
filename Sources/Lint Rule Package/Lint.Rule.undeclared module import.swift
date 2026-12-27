@@ -15,7 +15,7 @@
             let nested: Swift::Set<Swift::String> = Swift::Set(
                 source.index.imports.keys.compactMap { path -> Swift::String? in
                     let components = path.portable.split(separator: "/")
-                    guard components.count > 1, components.last.map({ manifestIsManifestFilename(Swift::String($0)) }) == true
+                    guard components.last.map({ manifestIsManifestFilename(Swift::String($0)) }) == true
                     else { return nil }
                     return components.dropLast().joined(separator: "/") + "/"
                 }

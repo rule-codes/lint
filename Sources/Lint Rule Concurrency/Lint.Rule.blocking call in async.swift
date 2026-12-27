@@ -64,15 +64,10 @@
 
         private func awaited(_ call: FunctionCallExprSyntax) -> Swift::Bool {
             var current: Syntax? = call.parent
-            while let parent = current {
-                if parent.is(AwaitExprSyntax.self) { return true }
-                if parent.is(TryExprSyntax.self) || parent.is(ExprListSyntax.self) || parent.is(SequenceExprSyntax.self) {
-                    current = parent.parent
-                    continue
-                }
-                return false
+            while let parent = current, parent.is(TryExprSyntax.self) || parent.is(ExprListSyntax.self) || parent.is(SequenceExprSyntax.self) {
+                current = parent.parent
             }
-            return false
+            return current?.is(AwaitExprSyntax.self) == true
         }
 
         private func asynchronous(_ node: Syntax) -> Swift::Bool {
@@ -103,18 +98,9 @@
 
         private func task(_ closure: ClosureExprSyntax) -> Swift::Bool {
             var current: Syntax? = closure.parent
-            while let parent = current {
-                if let call = parent.as(FunctionCallExprSyntax.self) {
-                    let called = call.calledExpression.trimmedDescription
-                    return called == "Task" || called == "Task.detached"
-                }
-                if parent.is(LabeledExprSyntax.self) || parent.is(LabeledExprListSyntax.self) {
-                    current = parent.parent
-                    continue
-                }
-                return false
-            }
-            return false
+            while let parent = current, parent.is(LabeledExprSyntax.self) || parent.is(LabeledExprListSyntax.self) { current = parent.parent }
+            let called = current?.as(FunctionCallExprSyntax.self)?.calledExpression.trimmedDescription
+            return called == "Task" || called == "Task.detached"
         }
     }
 #endif

@@ -156,4 +156,20 @@ import Lint_Place
             #expect(findings.count == 1)
         }
     }
+
+    extension `Lint.Rule Tests`.`convention c representability Tests`.`Edge Case` {
+        @Test(arguments: [
+            ("UnsafeMutablePointer<Foo.Bar>!", 1), ("inout UnsafeMutablePointer<Foo.Bar>", 1), ("(Int32, Int32)", 0), ("UnsafePointer", 0),
+            ("Int32", 0), ("UnsafePointer<[Int].Index>", 1), ("UnsafePointer<Glibc.a.b>", 0), ("UnsafePointer<stat>", 0),
+        ])
+        func `a parameter is flagged when it points to a type of Swift`(parameter: Swift::String, count: Swift::Int) {
+            let source = "let cb: @Sendable @convention(c) (\(parameter)) -> Void = { _ in }"
+            #expect(`Lint.Rule Tests`.`convention c representability Tests`.findings(in: source).count == count)
+        }
+
+        @Test
+        func `convention c on a name that is no function type is NOT flagged`() {
+            #expect(`Lint.Rule Tests`.`convention c representability Tests`.findings(in: "let cb: @convention(c) Handler<UnsafePointer<Foo.Bar>>").isEmpty)
+        }
+    }
 #endif

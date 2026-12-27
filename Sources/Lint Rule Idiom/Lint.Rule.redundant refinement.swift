@@ -49,9 +49,6 @@
             if let member = type.as(MemberTypeSyntax.self) {
                 return member.name.text
             }
-            if let some = type.as(SomeOrAnyTypeSyntax.self) {
-                return leafName(of: some.constraint)
-            }
             return nil
         }
     }

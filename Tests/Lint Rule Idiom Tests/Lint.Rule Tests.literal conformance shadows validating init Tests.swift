@@ -70,4 +70,17 @@ import Lint_Place
             #expect(findings.count == 1)
         }
     }
+
+    extension `Lint.Rule Tests`.`literal conformance shadows validating init Tests`.`Edge Case` {
+        @Test(arguments: [
+            ("extension A.B: ExpressibleByStringLiteral {}\nextension A.B { init(_ value: some StringProtocol) throws {} }", 1),
+            ("extension A.B: ExpressibleByStringLiteral {}\nextension A.C { init(_ value: some StringProtocol) throws {} }", 0),
+            ("extension A { struct B: ExpressibleByStringLiteral {} }\nextension A.B { init(_ value: some StringProtocol) throws {} }", 1),
+            ("struct A: ~Copyable, ExpressibleByStringLiteral { init(_ value: some StringProtocol) throws {} }", 1),
+            ("struct A: ~Copyable { init(_ value: some StringProtocol) throws {} }", 0),
+        ])
+        func `the two halves meet by the full name of their type`(source: Swift::String, count: Swift::Int) {
+            #expect(`Lint.Rule Tests`.`literal conformance shadows validating init Tests`.findings(in: source).count == count)
+        }
+    }
 #endif

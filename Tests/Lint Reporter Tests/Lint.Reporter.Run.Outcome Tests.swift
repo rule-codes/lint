@@ -272,4 +272,27 @@ import Lint_Place
             )
         }
     }
+
+    extension `Lint.Reporter.Run.Outcome Tests`.Test.Unit {
+        @Test
+        func `Structured report states the path and the visibility of a finding where they are known`() throws {
+            let known = Lint.Finding(
+                record: Diagnostic.Record(
+                    location: Source.Location(fileID: "Module/Foo.swift", filePath: "Sources/Foo.swift", line: 2, column: 3),
+                    severity: .warning,
+                    identifier: "fixture",
+                    message: "words"
+                ),
+                visibility: .public
+            )
+            let unknown = Lint.Finding(
+                record: Diagnostic.Record(location: Source.Location(fileID: "Module/Foo.swift", line: 2, column: 3), severity: .warning, identifier: "fixture", message: "words")
+            )
+            let written = try JSON.parse(Lint.Reporter.Structured.report(for: Lint.Run.Outcome(findings: [known, unknown]))).findings.array
+            let common: [(Swift.String, JSON)] = [
+                ("rule", "fixture"), ("severity", "warning"), ("message", "words"), ("fileID", "Module/Foo.swift"), ("line", 2), ("column", 3),
+            ]
+            #expect(written == [JSON.object(common + [("filePath", "Sources/Foo.swift"), ("visibility", "public")]), JSON.object(common)])
+        }
+    }
 #endif

@@ -19,5 +19,12 @@
     "claim": "safe",
     "reason": "`pieces.indices.contains(previous)` stands before the access in the same guard, and pieces is a parameter that does not change.",
     "writer": 9638
+  },
+  {
+    "place": "Sources/Lint Rule Scope/Lint.Rule.Scope.Index.swift Lint.Rule.Scope.Index.cached call",
+    "digest": "e635ececfad0c1f3",
+    "claim": "unnoticeable",
+    "reason": "Without the write each file of a package reads the same index from disk again: `cached(root:)` gives the same value, only slower.",
+    "writer": 9638
   }
 ]

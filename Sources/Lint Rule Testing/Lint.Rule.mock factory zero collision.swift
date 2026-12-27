@@ -32,10 +32,6 @@
         }
 
         private func firstArgumentLooksLikeIntegerTag(_ argument: LabeledExprSyntax) -> Swift::Bool {
-            if argument.expression.is(AsExprSyntax.self) {
-                return false
-            }
-
             if let sequence = argument.expression.as(SequenceExprSyntax.self),
                 sequence.elements.contains(where: { $0.is(UnresolvedAsExprSyntax.self) })
             {

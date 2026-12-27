@@ -112,7 +112,7 @@
 
     extension Lint.Rule.Scope.File {
 
-        private static func isAbsolute(_ absolute: Swift::String) -> Swift::Bool {
+        package static func isAbsolute(_ absolute: Swift::String) -> Swift::Bool {
             if absolute.hasPrefix("/") { return true }
             let bytes = Swift::Array(absolute.utf8.prefix(3))
             guard bytes.count == 3, bytes[1] == Swift::UInt8(ascii: ":"), bytes[2] == Swift::UInt8(ascii: "/") else { return false }
