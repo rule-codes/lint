@@ -1,10 +1,10 @@
 [
   {
     "place": "Sources/Lint Place/Lint.Place+ExpressibleByStringLiteral.swift init call",
-    "digest": "0918d129b3ab8956-ca314e39657e3259",
+    "digest": "d349b444740a0276-ca314e39657e3259",
     "claim": "precondition",
     "reason": "ExpressibleByStringLiteral fixes the signature: its initializer can neither throw nor return nothing. The literal must be a path, so not empty and without a control character; a text that is not known when it is written goes through Path's throwing initializer and Lint.Place(_:). The exit test `an empty literal is no place` holds the boundary.",
-    "writer": 9638
+    "writer": 9965
   },
   {
     "place": "Sources/Lint Rule Structure/Lint.Rule.Comment.swift line index",
@@ -15,10 +15,10 @@
   },
   {
     "place": "Sources/Lint Rule Structure/Lint.Rule.Comment.swift admitted index",
-    "digest": "93964027af1817cc-aba1050171c0c657",
+    "digest": "93964027af1817cc-c8e565ce8da382c4",
     "claim": "safe",
     "reason": "`pieces.indices.contains(previous)` stands before the access in the same guard, and pieces is a parameter that does not change.",
-    "writer": 9638
+    "writer": 9965
   },
   {
     "place": "Sources/Lint Rule Scope/Lint.Rule.Scope.Index.swift Lint.Rule.Scope.Index.cached call",
