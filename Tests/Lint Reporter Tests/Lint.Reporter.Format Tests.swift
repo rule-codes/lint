@@ -202,5 +202,13 @@ import Lint_Place
                     == "pair · 90 active rules · 48 files linted · 0 violations · 0 findings\n"
             )
         }
+
+        @Test(.hang, arguments: Lint.Reporter.Format.allCases)
+        func `a stream that takes nothing does not end the process`(format: Lint.Reporter.Format) async {
+            await #expect(processExitsWith: .success) { [name = format.rawValue as Swift.String] in
+                let finding = `Lint.Reporter.Format Tests`.Test.finding()
+                Lint.Reporter.Format(rawValue: name)?.emit(findings: [finding], to: Terminal.Stream.stdin.write)
+            }
+        }
     }
 #endif

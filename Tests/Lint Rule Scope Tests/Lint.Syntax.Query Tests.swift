@@ -111,6 +111,9 @@ import Lint_Place
         func `the first match ends the search`() {
             let source = Lint.Source.parsed(from: "func a() {}\nfunc b() {}")
             #expect(Lint.Syntax.first(FunctionDeclSyntax.self, in: source.tree)?.name.text == "a")
+            let nested = Lint.Source.parsed(from: "struct A { func a() {} }\nfunc b() {}")
+            let outside = Lint.Syntax.first(FunctionDeclSyntax.self, in: nested.tree, skipping: { $0.is(StructDeclSyntax.self) })
+            #expect(outside?.name.text == "b")
         }
     }
 #endif
