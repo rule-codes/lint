@@ -88,7 +88,8 @@
                     continue
                 }
                 guard text.hasPrefix("// REASON:"),
-                    case .lineComment(let prior)? = Self.preceding(pieces, before: index).last,
+                    let previous = Self.line(pieces, before: index), pieces.indices.contains(previous),
+                    case .lineComment(let prior) = pieces[previous],
                     prior.hasPrefix("// swift-linter:disable:")
                 else { continue }
                 admitted.insert(index)
@@ -97,28 +98,19 @@
         }
 
         public static func line(_ pieces: [TriviaPiece], before index: Swift::Int) -> Swift::Int? {
-            Self.preceding(pieces, before: index).indices.last
-        }
+            var ended = false
+            for cursor in pieces.indices.prefix(Swift::max(0, index)).reversed() {
+                switch pieces[cursor] {
+                case .spaces, .tabs: continue
 
-        internal static func preceding(_ pieces: [TriviaPiece], before index: Swift::Int) -> Swift::ArraySlice<TriviaPiece> {
-            let above = Self.withoutIndentation(pieces.prefix(Swift::max(0, index)))
-            switch above.last {
-            case .newlines(1), .carriageReturnLineFeeds(1): return Self.withoutIndentation(above.dropLast())
-            default: return []
+                case .newlines(1), .carriageReturnLineFeeds(1):
+                    if ended { return cursor }
+                    ended = true
+
+                default: return ended ? cursor : nil
+                }
             }
-        }
-
-        internal static func withoutIndentation(_ pieces: Swift::ArraySlice<TriviaPiece>) -> Swift::ArraySlice<TriviaPiece> {
-            var rest = pieces
-            while let last = rest.last, Self.isSpaceOrTab(last) { rest = rest.dropLast() }
-            return rest
-        }
-
-        internal static func isSpaceOrTab(_ piece: TriviaPiece) -> Swift::Bool {
-            switch piece {
-            case .spaces, .tabs: true
-            default: false
-            }
+            return nil
         }
     }
 #endif

@@ -5,5 +5,19 @@
     "claim": "precondition",
     "reason": "ExpressibleByStringLiteral fixes the signature: its initializer can neither throw nor return nothing. The literal must be a path, so not empty and without a control character; a text that is not known when it is written goes through Path's throwing initializer and Lint.Place(_:). The exit test `an empty literal is no place` holds the boundary.",
     "writer": 9638
+  },
+  {
+    "place": "Sources/Lint Rule Structure/Lint.Rule.Comment.swift line index",
+    "digest": "4b8b3793579c1358",
+    "claim": "safe",
+    "reason": "cursor comes from `pieces.indices.prefix(Swift::max(0, index)).reversed()`, so it is an index of pieces, which is a parameter and does not change. The forms the tool can follow, through slices or enumerated(), took 15 to 90 ns a call against 3 ns.",
+    "writer": 9638
+  },
+  {
+    "place": "Sources/Lint Rule Structure/Lint.Rule.Comment.swift admitted index",
+    "digest": "225b203923f7d162-3557c36506dc8395",
+    "claim": "safe",
+    "reason": "`pieces.indices.contains(previous)` stands before the access in the same guard, and pieces is a parameter that does not change.",
+    "writer": 9638
   }
 ]

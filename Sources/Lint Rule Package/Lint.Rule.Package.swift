@@ -20,11 +20,10 @@
             if let scheme = location.firstRange(of: "://") {
                 location = Swift::String(location[scheme.upperBound...])
             }
-            let authority = location.prefix(while: { $0 != "/" })
-            let path = location.drop(while: { $0 != "/" })
-            let host = if let at = authority.lastIndex(of: "@") { authority[at...].dropFirst() } else { authority }
-            guard let colon = host.firstIndex(of: ":") else { return Swift::String(host + path) }
-            return Swift::String(host[..<colon]) + "/" + host[colon...].dropFirst() + path
+            var address = location[...]
+            while let mark = address.firstIndex(where: { $0 == "@" || $0 == "/" }), address[mark] == "@" { address = address[mark...].dropFirst() }
+            guard let mark = address.firstIndex(where: { $0 == ":" || $0 == "/" }), address[mark] == ":" else { return Swift::String(address) }
+            return Swift::String(address[..<mark]) + "/" + address[mark...].dropFirst()
         }
 
         package static func identity(location spelling: Swift::String) -> Swift::String {
@@ -36,14 +35,15 @@
             _ text: Swift::String
         ) -> [Swift::String: Swift::String] {
             var strings: [(value: Swift::String, isKey: Swift::Bool)] = []
-            var rest = text[...]
-            while let character = rest.popFirst() {
-                guard character == "\"" else { continue }
-                var value = ""
-                while let character = rest.popFirst(), character != "\"" {
-                    value.append(character == "\\" ? rest.popFirst() ?? character : character)
+            var rest = text.utf8[...]
+            while let quote = rest.firstIndex(of: UInt8(ascii: "\"")) {
+                rest = rest[quote...].dropFirst()
+                var value: [UInt8] = []
+                while let byte = rest.popFirst(), byte != UInt8(ascii: "\"") {
+                    value.append(byte == UInt8(ascii: "\\") ? rest.popFirst() ?? byte : byte)
                 }
-                strings.append((value, rest.drop(while: \.isWhitespace).first == ":"))
+                let next = rest.drop(while: { " \t\r\n".utf8.contains($0) }).first
+                strings.append((Swift::String(decoding: value, as: UTF8.self), next == UInt8(ascii: ":")))
             }
 
             var pins: [Swift::String: Swift::String] = [:]
