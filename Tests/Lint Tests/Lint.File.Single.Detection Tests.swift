@@ -15,9 +15,9 @@ extension `Lint.File.Single Tests`.Test.Detection.`Edge Case` {
     @Test
     func `tools version header is found with LF and CRLF line endings`() {
         let header = "// swift-linter-tools-version: 6.4"
-        #expect(Lint.File.Single.Detection.hasMagicComment(in: "\(header)\nimport Linter\n"))
-        #expect(Lint.File.Single.Detection.hasMagicComment(in: "\(header)\r\nimport Linter\r\n"))
-        #expect(!Lint.File.Single.Detection.hasMagicComment(in: "import Linter\r\n"))
+        #expect(Lint.File.Single.Detection.hasMagicComment(in: "\(header)\nimport Lint_Engine\n"))
+        #expect(Lint.File.Single.Detection.hasMagicComment(in: "\(header)\r\nimport Lint_Engine\r\n"))
+        #expect(!Lint.File.Single.Detection.hasMagicComment(in: "import Lint_Engine\r\n"))
     }
 }
 
@@ -50,7 +50,7 @@ extension `Lint.File.Single Tests`.Test.Detection.`Edge Case` {
         defer { File.Path.Temporary.remove(root) }
         try File.Directory(root / "folder" / "Lint.swift").create.recursive()
         #expect(Lint.File.Single.Detection.detect(at: root / "folder") == nil)
-        try File(root / "Lint.swift").write.atomic("import Linter\n")
+        try File(root / "Lint.swift").write.atomic("import Lint_Engine\n")
         #expect(Lint.File.Single.Detection.detect(at: root) == nil)
     }
 }

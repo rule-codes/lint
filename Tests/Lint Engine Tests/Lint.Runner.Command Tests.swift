@@ -1,7 +1,7 @@
 #if Runner
     import Testing
 
-    @testable import Linter
+    @testable import Lint_Engine
 
     enum `Lint.Runner.Command Tests` {}
 

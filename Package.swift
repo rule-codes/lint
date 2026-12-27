@@ -77,7 +77,7 @@ let package = Package(
             targets: ["Lint Rule"]
         ),
 
-        .library(name: "Linter", targets: ["Linter"]),
+        .library(name: "Lint Engine", targets: ["Lint Engine"]),
     ],
     traits: [
         .trait(name: "Rule", description: "The ready-made lint rules, and what a package of rules is tested with"),
@@ -255,7 +255,7 @@ let package = Package(
         ),
 
         .target(
-            name: "Linter",
+            name: "Lint Engine",
             dependencies: [
                 .target(name: "Lint"),
                 .target(name: "Lint Place"),
@@ -276,46 +276,46 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "swift-linter-report-fixture",
+            name: "lint-engine-report-fixture",
             dependencies: [
-                .target(name: "Linter")
+                .target(name: "Lint Engine")
             ],
             path: "Tests/Fixtures/report-format-executable"
         ),
         .executableTarget(
-            name: "swift-linter-invalid-control-fixture",
+            name: "lint-engine-invalid-control-fixture",
             dependencies: [
-                .target(name: "Linter")
+                .target(name: "Lint Engine")
             ],
             path: "Tests/Fixtures/report-format-invalid-executable"
         ),
         .executableTarget(
-            name: "swift-linter-dependencies-fixture",
+            name: "lint-engine-dependencies-fixture",
             dependencies: [
-                .target(name: "Linter"),
+                .target(name: "Lint Engine"),
                 .product(name: "Package Manager Model", package: "package-manager", condition: .when(traits: ["Runner"])),
                 .product(name: "Path", package: "path", condition: .when(traits: ["Runner"])),
             ],
             path: "Tests/Fixtures/dependencies-executable"
         ),
         .executableTarget(
-            name: "swift-linter-bundle-fixture",
+            name: "lint-engine-bundle-fixture",
             dependencies: [
-                .target(name: "Linter")
+                .target(name: "Lint Engine")
             ],
             path: "Tests/Fixtures/bundle-channel-executable"
         ),
         .executableTarget(
-            name: "swift-linter-bundle-empty-fixture",
+            name: "lint-engine-bundle-empty-fixture",
             dependencies: [
-                .target(name: "Linter")
+                .target(name: "Lint Engine")
             ],
             path: "Tests/Fixtures/bundle-channel-empty-executable"
         ),
         .testTarget(
-            name: "Linter Tests",
+            name: "Lint Engine Tests",
             dependencies: [
-                .target(name: "Linter"),
+                .target(name: "Lint Engine"),
                 .target(name: "Lint"),
                 .target(name: "Lint Place"),
                 .target(name: "Lint Reporter"),

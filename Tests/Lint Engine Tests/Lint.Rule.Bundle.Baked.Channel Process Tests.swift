@@ -1,7 +1,7 @@
 #if Runner
     import Environment
     import File_System
-    import Linter
+    import Lint_Engine
     import Process
     import Testing
 
@@ -34,10 +34,10 @@
         }
 
         extension `Lint.Rule.Bundle.Baked.Channel Tests`.Test.Process.Executable {
-            fileprivate static let populated = "swift-linter-bundle-fixture"
-            fileprivate static let empty = "swift-linter-bundle-empty-fixture"
+            fileprivate static let populated = "lint-engine-bundle-fixture"
+            fileprivate static let empty = "lint-engine-bundle-empty-fixture"
 
-            fileprivate static let singleBundle = "swift-linter-report-fixture"
+            fileprivate static let singleBundle = "lint-engine-report-fixture"
 
             #if canImport(Darwin)
                 fileprivate static let imageMarker: @convention(c) () -> Void = {}

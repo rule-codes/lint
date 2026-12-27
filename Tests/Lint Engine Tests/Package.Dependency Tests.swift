@@ -1,6 +1,6 @@
 #if Runner
     import Git
-    import Linter
+    import Lint_Engine
     import Package_Manager_Model
     import Path
     import Testing

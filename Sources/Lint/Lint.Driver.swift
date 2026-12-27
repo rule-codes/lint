@@ -131,8 +131,8 @@ extension Lint.Driver {
             Manifest::Manifest.Dependency(
                 path: linter,
                 name: Lint.File.Single.Eval.pathIdentity(linter),
-                product: "Linter",
-                imports: ["Linter"],
+                product: "Lint Engine",
+                imports: ["Lint_Engine"],
                 traits: ["Runner"]
             ),
         ]

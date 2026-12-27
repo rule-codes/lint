@@ -1,5 +1,5 @@
 #if Runner
-    import Linter
+    import Lint_Engine
 
     Lint.run(bundles: [
         "alpha": []

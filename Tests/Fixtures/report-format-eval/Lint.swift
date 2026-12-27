@@ -1,6 +1,6 @@
 // swift-linter-tools-version: 0.1
 
-import Linter
+import Lint_Engine
 
 extension Lint.Rule {
     fileprivate static let `report format fixture` = Lint.Rule(

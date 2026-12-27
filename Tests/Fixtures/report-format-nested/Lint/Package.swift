@@ -12,7 +12,7 @@ let package = Package(
     .executableTarget(
       name: "Lint Runner",
       dependencies: [
-        .product(name: "Linter", package: "lint")
+        .product(name: "Lint Engine", package: "lint")
       ]
     )
   ],

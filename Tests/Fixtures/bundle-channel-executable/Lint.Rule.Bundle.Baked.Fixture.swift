@@ -1,5 +1,5 @@
 #if Runner
-    import Linter
+    import Lint_Engine
 
     extension Lint.Rule {
         fileprivate static let `bundle fixture alpha` = Lint.Rule(

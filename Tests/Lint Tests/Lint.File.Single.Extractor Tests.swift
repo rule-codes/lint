@@ -220,7 +220,7 @@ extension `Lint.File.Single.Extractor Tests`.Test.Name {
 
 extension `Lint.File.Single.Extractor Tests`.Test.`Edge Case` {
     @Test(arguments: [
-        ("import Linter", "no top-level Lint.run(...) call"),
+        ("import Lint_Engine", "no top-level Lint.run(...) call"),
         ("Lint.run { .enable(.rule) }", "has no `dependencies:` argument"),
         ("Lint.run(dependencies: shared) {}", "is not a literal array; got `shared`"),
     ])

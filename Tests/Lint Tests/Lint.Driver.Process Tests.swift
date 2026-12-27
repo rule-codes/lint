@@ -188,7 +188,7 @@ import Lint_Place
             @Test(.timeLimit(.minutes(5)))
             func `a Lint.swift without a header is evaluated against the linter that the environment names`() throws {
                 try standIns()
-                _ = try write("import Linter\n\nlet manifest = Manifest(disabled: \"one\", excluded: \"Generated\")\n", to: "consumer/Lint.swift")
+                _ = try write("import Lint_Engine\n\nlet manifest = Manifest(disabled: \"one\", excluded: \"Generated\")\n", to: "consumer/Lint.swift")
                 let configuration = try withEnvironment(["SWIFT_LINTER_PATH": "\(root.string)/linter"]) {
                     try Lint.Driver.configuration(at: root / "consumer")
                 }
@@ -250,7 +250,7 @@ import Lint_Place
                 _ = try write(
                     package(
                         "linter",
-                        "Linter",
+                        "Lint Engine",
                         dependencies: ".package(path: \"../json\")",
                         products: ".product(name: \"JSON\", package: \"json\")",
                         traits: ".trait(name: \"Runner\")"
@@ -276,7 +276,7 @@ import Lint_Place
                         public static var coder: Coder { Coder() }
                     }
                     """,
-                    to: "linter/Sources/Linter/Manifest.swift"
+                    to: "linter/Sources/Lint Engine/Manifest.swift"
                 )
             }
         #endif

@@ -178,7 +178,7 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
         let linter = try Lint.File.Single.Eval.linterDependency(path: Path::Path(validating: root))
         #expect(linter.source == .path(try Path::Path(validating: root)))
         #expect(linter.name == Package.Name(Lint.File.Single.Eval.pathIdentity(identified)))
-        #expect(linter.products == ["Linter"])
+        #expect(linter.products == ["Lint Engine"])
         #expect(linter.traits == ["Runner"])
 
         let configuration = Lint.File.Single.Eval.configuration(
@@ -193,7 +193,7 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
         #expect(configuration.dependencies.count == 1)
         #expect(configuration.dependencies.first?.source == .path(try Path::Path(validating: root)))
         #expect(configuration.dependencies.first?.name == Package.Name(Lint.File.Single.Eval.pathIdentity(identified)))
-        #expect(configuration.dependencies.first?.products == ["Linter"])
+        #expect(configuration.dependencies.first?.products == ["Lint Engine"])
         #expect(configuration.platforms == [".macOS(.v27)"])
         #expect(configuration.swiftLanguageModes == [".v6"])
         #expect(
@@ -212,7 +212,7 @@ extension `Lint.File.Single Tests`.Test.Eval.Unit {
     func `Without a linter path the eval manifest depends on the published engine`() throws {
         let linter = try Lint.File.Single.Eval.publishedEngineDependency(branch: Lint.File.Single.Eval.branch(of: nil))
         #expect(linter.name == "lint")
-        #expect(linter.products == ["Linter"])
+        #expect(linter.products == ["Lint Engine"])
         #expect(linter.traits == ["Runner"])
         #expect(linter.source != .path(try Path::Path(validating: Self.root())))
     }

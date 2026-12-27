@@ -1,5 +1,5 @@
 #if Runner
-    import Linter
+    import Lint_Engine
 
     extension Lint.Rule {
         fileprivate static let `report format invalid fixture` = Lint.Rule(

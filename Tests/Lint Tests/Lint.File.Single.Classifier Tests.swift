@@ -36,7 +36,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `Bare alpha bundle in a trailing closure is the fast path`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -55,7 +55,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `Bare alpha bundle in a rules-labelled closure is the fast path`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -75,7 +75,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
 
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -103,7 +103,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
 
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
             import Fixture_Rule_RawValue
 
@@ -129,7 +129,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `Excluding with mixed string and .id forms extracts both exactly`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -152,7 +152,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
 
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -171,7 +171,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `Excluding with an empty list falls back to eval`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -188,7 +188,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
 
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
             import SwiftSyntax
 
@@ -215,7 +215,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
 
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -234,7 +234,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `Bare gamma bundle is the fast path with the gamma token`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -253,7 +253,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `Beta bundle with exclusions carries the beta token`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -273,7 +273,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `Gamma bundle with exclusions carries the gamma token`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -294,8 +294,8 @@ extension `Lint.File.Single.Classifier Tests`.Test {
 
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
-            import Linter_Rules
+            import Lint_Engine
+            import Lint_Engine_Rules
 
             Lint.run(dependencies: [
                 .package(path: ".", products: ["Linter Rules"])
@@ -310,8 +310,8 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `Non-baked bundle with exclusions falls back to eval`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
-            import Linter_Rules
+            import Lint_Engine
+            import Lint_Engine_Rules
 
             Lint.run(dependencies: [
                 .package(path: ".", products: ["Linter Rules"])
@@ -328,7 +328,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
         let source = """
             // swift-linter-tools-version: 0.1
             // parent: https://github.com/swift-molecules/swift-fixture-linter-rules.git
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -345,7 +345,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
 
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -364,7 +364,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `Source without a run call falls back to eval`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             let manifest: Lint.Manifest = Lint.Manifest()
             """
         #expect(isEvalFallback(Lint.File.Single.Classifier.classify(source: source, baked: Self.baked)))
@@ -375,7 +375,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
 
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -395,7 +395,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `A bundle the runner does not bake falls back to eval`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [
@@ -411,7 +411,7 @@ extension `Lint.File.Single.Classifier Tests`.Test {
     func `A runner that bakes nothing routes nothing`() {
         let source = """
             // swift-linter-tools-version: 0.1
-            import Linter
+            import Lint_Engine
             import Fixture_Rules
 
             Lint.run(dependencies: [

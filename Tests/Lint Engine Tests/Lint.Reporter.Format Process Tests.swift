@@ -1,7 +1,7 @@
 #if Runner
     import Environment
     import Lint_Reporter
-    import Linter
+    import Lint_Engine
     import Process
     import Testing
 
@@ -25,8 +25,8 @@
         }
 
         extension `Lint.Reporter.Format Process Tests`.Test.Executable {
-            fileprivate static let runner = "swift-linter-report-fixture"
-            fileprivate static let invalidRunner = "swift-linter-invalid-control-fixture"
+            fileprivate static let runner = "lint-engine-report-fixture"
+            fileprivate static let invalidRunner = "lint-engine-invalid-control-fixture"
 
             #if canImport(Darwin)
                 fileprivate static let imageMarker: @convention(c) () -> Void = {}
@@ -191,7 +191,7 @@
                     Issue.record(
                         Comment(
                             rawValue: `Lint.Reporter.Format Process Tests`.Test.Executable.missing(
-                                "swift-linter-report-fixture"
+                                "lint-engine-report-fixture"
                             )
                         )
                     )
@@ -256,7 +256,7 @@
             func `A runner that declares its dependencies lints with the rules it declares`() {
                 guard
                     let runner = `Lint.Reporter.Format Process Tests`.Test.Executable.requireBuilt(
-                        "swift-linter-dependencies-fixture"
+                        "lint-engine-dependencies-fixture"
                     ),
                     let output = `Lint.Reporter.Format Process Tests`.Test.Executable.run(
                         runner,
@@ -283,7 +283,7 @@
                     Issue.record(
                         Comment(
                             rawValue: `Lint.Reporter.Format Process Tests`.Test.Executable.missing(
-                                "swift-linter-report-fixture"
+                                "lint-engine-report-fixture"
                             )
                         )
                     )
@@ -353,7 +353,7 @@
                 withKnownIssue {
                     #expect(
                         `Lint.Reporter.Format Process Tests`.Test.Executable.requireBuilt(
-                            "swift-linter-absent-dispatch-fixture"
+                            "lint-engine-absent-dispatch-fixture"
                         ) == nil
                     )
                 }

@@ -124,7 +124,7 @@ extension Lint.File.Single.Eval {
         Package.Dependency(
             source: .path(path),
             name: Package.Name(Self.pathIdentity(path)),
-            products: ["Linter"],
+            products: ["Lint Engine"],
             traits: ["Runner"]
         )
     }
@@ -205,7 +205,7 @@ extension Lint.File.Single.Eval {
         Package.Dependency(
             source: .url(Self.engineDependencyURL, branch: branch),
             name: "lint",
-            products: ["Linter"],
+            products: ["Lint Engine"],
             traits: ["Runner"]
         )
     }
@@ -233,8 +233,8 @@ extension Lint.File.Single.Eval {
             Manifest.Dependency(
                 path: linter,
                 name: Self.pathIdentity(linter),
-                product: "Linter",
-                imports: ["Linter"],
+                product: "Lint Engine",
+                imports: ["Lint_Engine"],
                 traits: ["Runner"]
             ),
         ]
