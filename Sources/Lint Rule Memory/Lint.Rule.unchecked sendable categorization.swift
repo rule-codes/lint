@@ -16,25 +16,16 @@
     internal final class MemoryUncheckedSendableCategorizedVisitor: SyntaxVisitor {
         var matches: [Lint.Rule.Site] = []
 
-        private func hasUnsafeAttributeOnInherited(_ inherited: InheritedTypeSyntax) -> Bool {
-            if let attributed = inherited.type.as(AttributedTypeSyntax.self) {
-                for attribute in attributed.attributes {
-                    guard let attr = attribute.as(AttributeSyntax.self) else { continue }
-                    if attr.attributeName.trimmedDescription == "unsafe" {
-                        return true
-                    }
-                }
-            }
-            return false
+        private func isUnsafe(_ inherited: InheritedTypeSyntax) -> Bool {
+            inherited.type.as(AttributedTypeSyntax.self)?.attributes.contains { attribute in
+                attribute.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "unsafe"
+            } == true
         }
 
         private func check(_ inheritanceClause: InheritanceClauseSyntax?) {
             guard let inheritanceClause else { return }
-            for inherited in inheritanceClause.inheritedTypes {
-                guard Lint.Syntax.isSendable(inherited) else { continue }
-                guard Lint.Syntax.isUnchecked(inherited) else { continue }
-
-                guard hasUnsafeAttributeOnInherited(inherited) else { continue }
+            for inherited in inheritanceClause.inheritedTypes
+            where Lint.Syntax.isSendable(inherited) && Lint.Syntax.isUnchecked(inherited) && isUnsafe(inherited) {
                 matches.append(Lint.Rule.Site(inherited))
             }
         }

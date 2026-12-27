@@ -13,21 +13,11 @@
         override func visit(_ node: SequenceExprSyntax) -> SyntaxVisitorContinueKind {
             var shortCircuitPositions: [AbsolutePosition] = []
             for element in node.elements {
-                guard let op = element.as(BinaryOperatorExprSyntax.self) else { continue }
-                if op.operator.text == "&&" || op.operator.text == "||" {
-                    shortCircuitPositions.append(op.operator.positionAfterSkippingLeadingTrivia)
+                if let name = element.as(BinaryOperatorExprSyntax.self)?.operator, name.text == "&&" || name.text == "||" {
+                    shortCircuitPositions.append(name.positionAfterSkippingLeadingTrivia)
                 }
             }
-            guard !shortCircuitPositions.isEmpty else { return .visitChildren }
-            var anyOperandIsBorrowingSelf = false
-            for element in node.elements {
-                if element.is(BinaryOperatorExprSyntax.self) { continue }
-                if rootIdentifierIsBorrowingSelf(element) {
-                    anyOperandIsBorrowingSelf = true
-                    break
-                }
-            }
-            if anyOperandIsBorrowingSelf {
+            if !shortCircuitPositions.isEmpty, node.elements.contains(where: { rootIdentifierIsBorrowingSelf($0) }) {
                 positions.append(contentsOf: shortCircuitPositions)
             }
             return .visitChildren
@@ -37,11 +27,8 @@
             if let decl = node.as(DeclReferenceExprSyntax.self) {
                 return borrowingSelfNames.contains(decl.baseName.text)
             }
-            if let member = node.as(MemberAccessExprSyntax.self) {
-                if let base = member.base {
-                    return rootIdentifierIsBorrowingSelf(base)
-                }
-                return false
+            if let base = node.as(MemberAccessExprSyntax.self)?.base {
+                return rootIdentifierIsBorrowingSelf(base)
             }
             if let call = node.as(FunctionCallExprSyntax.self) {
                 return rootIdentifierIsBorrowingSelf(call.calledExpression)
@@ -59,21 +46,10 @@
                 return rootIdentifierIsBorrowingSelf(chain.expression)
             }
             if let tuple = node.as(TupleExprSyntax.self) {
-                for element in tuple.elements {
-                    if rootIdentifierIsBorrowingSelf(element.expression) {
-                        return true
-                    }
-                }
-                return false
+                return tuple.elements.contains { rootIdentifierIsBorrowingSelf($0.expression) }
             }
             if let sequence = node.as(SequenceExprSyntax.self) {
-                for element in sequence.elements {
-                    if element.is(BinaryOperatorExprSyntax.self) { continue }
-                    if rootIdentifierIsBorrowingSelf(element) {
-                        return true
-                    }
-                }
-                return false
+                return sequence.elements.contains { rootIdentifierIsBorrowingSelf($0) }
             }
             return false
         }

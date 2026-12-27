@@ -2,6 +2,7 @@
     public import Lint_Place
     public import Lint
     internal import Lint_Rule_Definitions
+    internal import Lint_Rule_Scope
     internal import SwiftSyntax
 
     extension Lint.Rule {
@@ -24,17 +25,6 @@
 
         override func visit(_ node: ClassDeclSyntax) -> SyntaxVisitorContinueKind {
             names.insert(node.name.text)
-
-            var path = node.name.text
-            var context: Syntax? = Syntax(node).parent
-            while let ctx = context {
-                if let around = Lint.Scope.Declaration.implementation(ctx) {
-                    path = "\(Lint.Scope.Declaration.written(around)).\(path)"
-                }
-                context = ctx.parent
-            }
-            names.insert(path)
-
             return .visitChildren
         }
     }
@@ -51,58 +41,12 @@
     )
         -> Swift::Bool
     {
-        guard let clause else { return false }
-        for inherited in clause.inheritedTypes {
-            guard let attributed = inherited.type.as(AttributedTypeSyntax.self)
-            else { continue }
-            var hasUnchecked = false
-            for attribute in attributed.attributes {
-                if case .attribute(let attr) = attribute,
-                    let name = attr.attributeName.as(IdentifierTypeSyntax.self),
-                    name.name.text == "unchecked"
-                {
-                    hasUnchecked = true
-                }
-            }
-            guard hasUnchecked else { continue }
-            if let identifier = attributed.baseType.as(IdentifierTypeSyntax.self),
-                identifier.name.text == "Sendable"
-            {
-                return true
-            }
-            if let member = attributed.baseType.as(MemberTypeSyntax.self),
-                member.name.text == "Sendable",
-                let base = member.baseType.as(IdentifierTypeSyntax.self),
-                base.name.text == "Swift"
-            {
-                return true
-            }
-        }
-        return false
+        clause?.inheritedTypes.contains { inherited in
+            Lint.Syntax.isUnchecked(inherited) && memoryTypeIsStandard(inherited.type, named: "Sendable")
+        } == true
     }
 
     internal func memoryStructSendableClassMemberIsComputed(_ node: VariableDeclSyntax) -> Swift::Bool {
-        for binding in node.bindings {
-            if let accessors = binding.accessorBlock {
-                switch accessors.accessors {
-                case .accessors(let list):
-                    for accessor in list {
-                        switch accessor.accessorSpecifier.tokenKind {
-                        case .keyword(.get), .keyword(.set),
-                            .keyword(._read), .keyword(._modify),
-                            .keyword(.unsafeAddress), .keyword(.unsafeMutableAddress),
-                            .keyword(.willSet), .keyword(.didSet):
-                            return true
-
-                        default: break
-                        }
-                    }
-
-                case .getter:
-                    return true
-                }
-            }
-        }
-        return false
+        node.bindings.contains { $0.accessorBlock != nil }
     }
 #endif

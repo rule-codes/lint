@@ -35,7 +35,7 @@
         return false
     }
 
-    private func memoryTypeMentionsSuppressedCopyable(_ type: TypeSyntax) -> Swift::Bool {
+    internal func memoryTypeMentionsSuppressedCopyable(_ type: TypeSyntax) -> Swift::Bool {
         if let suppressed = type.as(SuppressedTypeSyntax.self) {
             return memoryTypeMentionsPositiveCopyable(suppressed.type)
         }
@@ -68,6 +68,22 @@
                     return true
                 }
             }
+        }
+        return false
+    }
+
+    internal func memoryTypeIsStandard(_ type: TypeSyntax, named name: Swift::String) -> Bool {
+        var current = type
+        while let attributed = current.as(AttributedTypeSyntax.self) {
+            current = attributed.baseType
+        }
+        if let identifier = current.as(IdentifierTypeSyntax.self) {
+            return identifier.name.text == name
+        }
+        if let member = current.as(MemberTypeSyntax.self), member.name.text == name,
+            let base = member.baseType.as(IdentifierTypeSyntax.self)
+        {
+            return base.name.text == "Swift"
         }
         return false
     }

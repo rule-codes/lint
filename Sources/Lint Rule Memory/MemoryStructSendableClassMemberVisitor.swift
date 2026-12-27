@@ -1,6 +1,7 @@
 #if Rule
     import Lint_Place
     internal import Lint
+    internal import Lint_Rule_Scope
     internal import SwiftSyntax
 
     internal final class MemoryStructSendableClassMemberVisitor: SyntaxVisitor {
@@ -25,22 +26,9 @@
                 }
                 for binding in variable.bindings {
                     guard let annotation = binding.typeAnnotation else { continue }
-                    var isClassType = false
-                    if let identifier = annotation.type.as(IdentifierTypeSyntax.self) {
-                        isClassType = memoryStructSendableClassMemberIsClassType(
-                            identifier.name.text,
-                            in: declaredClassNames
-                        )
-                    } else if let memberType = annotation.type.as(MemberTypeSyntax.self) {
-                        let dotted = memberType.trimmedDescription
-                        isClassType =
-                            memoryStructSendableClassMemberIsClassType(dotted, in: declaredClassNames)
-                            || memoryStructSendableClassMemberIsClassType(
-                                memberType.name.text,
-                                in: declaredClassNames
-                            )
-                    }
-                    if isClassType {
+                    if let leaf = Lint.Syntax.leaf(of: annotation.type),
+                        memoryStructSendableClassMemberIsClassType(leaf, in: declaredClassNames)
+                    {
                         matches.append(Lint.Rule.Site(variable.bindingSpecifier))
                     }
                 }

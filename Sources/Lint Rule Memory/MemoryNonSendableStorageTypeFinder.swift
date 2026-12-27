@@ -23,9 +23,8 @@
         override func visit(_ node: FunctionTypeSyntax) -> SyntaxVisitorContinueKind {
             let isSendable =
                 node.parent?.as(AttributedTypeSyntax.self)?.attributes.contains { element in
-                    guard case .attribute(let attribute) = element else { return false }
-                    return attribute.attributeName.trimmedDescription == "Sendable"
-                } ?? false
+                    element.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "Sendable"
+                } == true
             if !isSendable { found = true }
             return .visitChildren
         }

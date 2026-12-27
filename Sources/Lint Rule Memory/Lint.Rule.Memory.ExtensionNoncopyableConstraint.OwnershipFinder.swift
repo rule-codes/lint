@@ -4,7 +4,6 @@
     internal final class MemoryExtensionNoncopyableOwnershipFinder: SyntaxVisitor {
         var found = false
         private let extendedNames: Swift::Set<Swift::String>
-        private var genericsStack: [Swift::Set<Swift::String>] = []
         init(extendedNames: Swift::Set<Swift::String>) {
             self.extendedNames = extendedNames
             super.init(viewMode: .sourceAccurate)
@@ -26,88 +25,44 @@
         override func visit(_ node: ActorDeclSyntax) -> SyntaxVisitorContinueKind {
             return .skipChildren
         }
-        override func visit(_ node: FunctionParameterSyntax) -> SyntaxVisitorContinueKind {
-            if let attributed = node.type.as(AttributedTypeSyntax.self) {
-                for specifier in attributed.specifiers {
-                    if let simple = specifier.as(SimpleTypeSpecifierSyntax.self) {
-                        let kind = simple.specifier.tokenKind
-                        if kind == .keyword(.consuming) || kind == .keyword(.borrowing) {
-                            if let identifier = attributed.baseType.as(IdentifierTypeSyntax.self),
-                                identifier.genericArgumentClause == nil,
-                                let top = genericsStack.last,
-                                top.contains(identifier.name.text)
-                            {
-                                return .skipChildren
-                            }
-                            if mentionsExtendedName(attributed.baseType) { found = true }
-                            return .skipChildren
-                        }
-                    }
-                }
+        override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
+            let ownsSelf = node.modifiers.contains { Self.takesOwnership($0.name) }
+            if ownsSelf && node.genericParameterClause == nil {
+                found = true
             }
+            check(node.signature.parameterClause.parameters, generics: node.genericParameterClause)
+            return ownsSelf ? .skipChildren : .visitChildren
+        }
+        override func visit(_ node: InitializerDeclSyntax) -> SyntaxVisitorContinueKind {
+            check(node.signature.parameterClause.parameters, generics: node.genericParameterClause)
             return .visitChildren
         }
-        override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
-            genericsStack.append(Self.genericNames(node.genericParameterClause))
-            for modifier in node.modifiers {
-                let kind = modifier.name.tokenKind
-                if kind == .keyword(.consuming) || kind == .keyword(.borrowing) {
-                    if node.genericParameterClause == nil {
-                        found = true
-                        return .skipChildren
-                    }
-                    let ownGenerics = Self.genericNames(node.genericParameterClause)
-                    if parametersCarryTypeLevelOwnership(
-                        node.signature.parameterClause.parameters,
-                        excluding: ownGenerics
-                    ) {
-                        found = true
-                    }
-                    return .skipChildren
-                }
-            }
+        override func visit(_ node: SubscriptDeclSyntax) -> SyntaxVisitorContinueKind {
+            check(node.parameterClause.parameters, generics: node.genericParameterClause)
             return .visitChildren
         }
 
-        private func parametersCarryTypeLevelOwnership(
-            _ parameters: FunctionParameterListSyntax,
-            excluding: Swift::Set<Swift::String>
-        ) -> Swift::Bool {
+        private func check(_ parameters: FunctionParameterListSyntax, generics: GenericParameterClauseSyntax?) {
             for parameter in parameters {
-                guard let attributed = parameter.type.as(AttributedTypeSyntax.self) else { continue }
-                for specifier in attributed.specifiers {
-                    guard let simple = specifier.as(SimpleTypeSpecifierSyntax.self) else { continue }
-                    let kind = simple.specifier.tokenKind
-                    guard kind == .keyword(.consuming) || kind == .keyword(.borrowing) else { continue }
-                    if let identifier = attributed.baseType.as(IdentifierTypeSyntax.self),
-                        identifier.genericArgumentClause == nil,
-                        excluding.contains(identifier.name.text)
-                    {
-                        continue
-                    }
-                    guard mentionsExtendedName(attributed.baseType) else { continue }
-                    return true
+                guard let attributed = parameter.type.as(AttributedTypeSyntax.self),
+                    attributed.specifiers.contains(where: { specifier in
+                        specifier.as(SimpleTypeSpecifierSyntax.self).map { Self.takesOwnership($0.specifier) } == true
+                    })
+                else { continue }
+                if let identifier = attributed.baseType.as(IdentifierTypeSyntax.self),
+                    identifier.genericArgumentClause == nil,
+                    Self.genericNames(generics).contains(identifier.name.text)
+                {
+                    continue
                 }
+                if mentionsExtendedName(attributed.baseType) { found = true }
             }
-            return false
         }
-        override func visitPost(_ node: FunctionDeclSyntax) {
-            if !genericsStack.isEmpty { genericsStack.removeLast() }
+
+        private static func takesOwnership(_ token: TokenSyntax) -> Swift::Bool {
+            token.tokenKind == .keyword(.consuming) || token.tokenKind == .keyword(.borrowing)
         }
-        override func visit(_ node: InitializerDeclSyntax) -> SyntaxVisitorContinueKind {
-            genericsStack.append(Self.genericNames(node.genericParameterClause))
-            return .visitChildren
-        }
-        override func visitPost(_ node: InitializerDeclSyntax) {
-            if !genericsStack.isEmpty { genericsStack.removeLast() }
-        }
-        override func visit(_ node: SubscriptDeclSyntax) -> SyntaxVisitorContinueKind {
-            genericsStack.append(Self.genericNames(node.genericParameterClause))
-            return .visitChildren
-        }
-        override func visitPost(_ node: SubscriptDeclSyntax) {
-            if !genericsStack.isEmpty { genericsStack.removeLast() }
-        }
+
         private static func genericNames(
             _ clause: GenericParameterClauseSyntax?
         )

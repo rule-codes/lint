@@ -42,24 +42,8 @@
         "Result",
     ]
 
-    @usableFromInline
-    internal let memoryExtensionConstraintInexpressibleQualifiedTypes: Swift::Set<Swift::String> = []
-
     internal final class MemoryExtensionNoncopyableConstraintVisitor: SyntaxVisitor {
         var matches: [Lint.Rule.Site] = []
-
-        private func extendedTypeQualifiedName(_ type: TypeSyntax) -> Swift::String? {
-            if let identifier = type.as(IdentifierTypeSyntax.self) {
-                return identifier.name.text
-            }
-            if let member = type.as(MemberTypeSyntax.self) {
-                guard let base = extendedTypeQualifiedName(member.baseType) else {
-                    return nil
-                }
-                return "\(base).\(member.name.text)"
-            }
-            return nil
-        }
 
         private func extensionTargetIsSyntacticallyNonGeneric(_ node: ExtensionDeclSyntax) -> Bool {
             if extendedTypeHasGenericArguments(node.extendedType) {
@@ -86,11 +70,6 @@
 
         override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
             if extensionTargetIsSyntacticallyNonGeneric(node) {
-                return .visitChildren
-            }
-            if let qualified = extendedTypeQualifiedName(node.extendedType),
-                memoryExtensionConstraintInexpressibleQualifiedTypes.contains(qualified)
-            {
                 return .visitChildren
             }
             if let leaf = Lint.Syntax.leaf(of: node.extendedType),
@@ -137,11 +116,8 @@
     ) -> Swift::Bool {
         guard let clause else { return false }
         for requirement in clause.requirements {
-            if requirement.requirement.is(SameTypeRequirementSyntax.self) {
-                return true
-            }
             guard let conformance = requirement.requirement.as(ConformanceRequirementSyntax.self) else {
-                continue
+                return true
             }
             let types: [TypeSyntax] =
                 conformance.rightType.as(CompositionTypeSyntax.self).map { $0.elements.map(\.type) }

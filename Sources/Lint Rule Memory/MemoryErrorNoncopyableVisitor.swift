@@ -43,27 +43,16 @@
                 guard let conformance = requirement.requirement.as(ConformanceRequirementSyntax.self),
                     packElement(conformance.leftType) == parameter
                 else { return false }
-                return suppresses(conformance.rightType, "Copyable")
+                return memoryTypeMentionsSuppressedCopyable(conformance.rightType)
             }
         }
 
         private func noncopyableParameters(_ clause: GenericParameterClauseSyntax?) -> [Swift::String] {
             guard let clause else { return [] }
             return clause.parameters.compactMap { parameter in
-                guard let inherited = parameter.inheritedType, suppresses(inherited, "Copyable") else { return nil }
+                guard let inherited = parameter.inheritedType, memoryTypeMentionsSuppressedCopyable(inherited) else { return nil }
                 return parameter.name.text
             }
-        }
-
-        private func suppresses(_ type: TypeSyntax, _ name: Swift::String) -> Bool {
-            if let suppressed = type.as(SuppressedTypeSyntax.self) {
-                let typeName = suppressed.type.trimmedDescription
-                return typeName == name || typeName.hasSuffix(".\(name)") || typeName.hasSuffix("::\(name)")
-            }
-            if let composition = type.as(CompositionTypeSyntax.self) {
-                return composition.elements.contains { suppresses($0.type, name) }
-            }
-            return false
         }
 
         private func constrainsCopyable(_ clause: GenericWhereClauseSyntax, parameter: Swift::String) -> Bool {
@@ -92,20 +81,8 @@
             if let composition = type.as(CompositionTypeSyntax.self) {
                 return composition.elements.contains { impliesCopyable($0.type) }
             }
-            return memoryErrorNoncopyableIsStandard(type, named: "Error")
-                || memoryErrorNoncopyableIsStandard(type, named: "Copyable")
-        }
-
-        private func suppressesCopyable(_ inheritanceClause: InheritanceClauseSyntax) -> Bool {
-            for inherited in inheritanceClause.inheritedTypes {
-                if let suppressed = inherited.type.as(SuppressedTypeSyntax.self) {
-                    let typeName = suppressed.type.trimmedDescription
-                    if typeName == "Copyable" || typeName.hasSuffix(".Copyable") {
-                        return true
-                    }
-                }
-            }
-            return false
+            return memoryTypeIsStandard(type, named: "Error")
+                || memoryTypeIsStandard(type, named: "Copyable")
         }
 
         private func check(
@@ -115,7 +92,9 @@
         ) {
             guard conformsToError(inheritanceClause: inheritanceClause, name: name, genericParameters: genericParameters)
             else { return }
-            guard let inheritanceClause, suppressesCopyable(inheritanceClause) else { return }
+            guard let inheritanceClause,
+                inheritanceClause.inheritedTypes.contains(where: { memoryTypeMentionsSuppressedCopyable($0.type) })
+            else { return }
             matches.append(Lint.Rule.Site(name))
         }
 

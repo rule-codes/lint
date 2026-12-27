@@ -15,27 +15,10 @@
     internal func memoryBorrowingSelfShortCircuitIsBorrowingSelf(
         _ parameter: FunctionParameterSyntax
     ) -> Swift::Bool {
-        var current = parameter.type
-        guard let attributed = current.as(AttributedTypeSyntax.self) else {
-            return false
-        }
-        var hasBorrowing = false
-        for specifier in attributed.specifiers {
-            if let simple = specifier.as(SimpleTypeSpecifierSyntax.self) {
-                if case .keyword(.borrowing) = simple.specifier.tokenKind {
-                    hasBorrowing = true
-                    break
-                }
-            }
-        }
-        guard hasBorrowing else { return false }
-        current = attributed.baseType
-        if let identifier = current.as(IdentifierTypeSyntax.self),
-            identifier.name.tokenKind == .keyword(.Self) || identifier.name.text == "Self"
-        {
-            return true
-        }
-        return false
+        guard let attributed = parameter.type.as(AttributedTypeSyntax.self) else { return false }
+        return attributed.specifiers.contains { specifier in
+            specifier.as(SimpleTypeSpecifierSyntax.self)?.specifier.tokenKind == .keyword(.borrowing)
+        } && attributed.baseType.as(IdentifierTypeSyntax.self)?.name.text == "Self"
     }
 
     internal final class MemoryBorrowingSelfShortCircuitVisitor: SyntaxVisitor {
@@ -52,8 +35,7 @@
                     borrowingSelfNames.insert(name)
                 }
             }
-            guard !borrowingSelfNames.isEmpty else { return .visitChildren }
-            guard let body = node.body else { return .visitChildren }
+            guard !borrowingSelfNames.isEmpty, let body = node.body else { return .visitChildren }
             let finder = MemoryBorrowingSelfShortCircuitFinder(
                 viewMode: .sourceAccurate,
                 borrowingSelfNames: borrowingSelfNames
