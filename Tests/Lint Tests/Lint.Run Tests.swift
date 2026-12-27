@@ -416,6 +416,39 @@ extension `Lint.Run Tests`.Test.`Edge Case` {
         }
     }
 
+    private static func unsearched(_ root: File.Path) -> Lint.Run.Error? {
+        do throws(Lint.Run.Error) {
+            _ = try Lint.Run.run(paths: [root], configuration: .empty)
+            return nil
+        } catch {
+            return error
+        }
+    }
+
+    @Test
+    func `a root that is not there, or is no folder, stops the run and is named`() throws {
+        let folder = try Self.folder(["notes.txt": []])
+        defer { File.Path.Temporary.remove(folder) }
+        for root in [folder / "missing", folder / "notes.txt"] {
+            guard case .folderNotSearchable(let path, _) = Self.unsearched(root) else {
+                Issue.record("the run over \(root) did not fail on its search")
+                continue
+            }
+            #expect(path == root)
+        }
+    }
+
+    @Test
+    func `a folder without Swift files gives an outcome without files`() throws {
+        let empty = try Self.folder([:])
+        defer { File.Path.Temporary.remove(empty) }
+        let other = try Self.folder(["notes.txt": []])
+        defer { File.Path.Temporary.remove(other) }
+        let outcome = try Lint.Run.run(paths: [empty, other], capturing: .all, configuration: .empty)
+        #expect(outcome.files.isEmpty)
+        #expect(outcome.findings.isEmpty)
+    }
+
     private static func placed(path: @escaping @Sendable (File.Path?) -> File.Path?, line: Text.Line.Number) -> Lint.Rule {
         Lint.Rule(
             id: "placed",

@@ -41,22 +41,13 @@ extension Lint.Source.Walker {
         bundles,
     ]
 
-    public static func paths(under root: File.Path, owning owned: Swift.Set<Path::Path> = []) -> [Path::Path] {
+    public static func paths(under root: File.Path, owning owned: Swift.Set<Path::Path> = []) throws(Glob.Error) -> [Path::Path] {
 
         if root.components.last?.extension?.string == "swift" {
             return Path::Path.Components(root).suffix(1).map(\.self)
         }
 
-        let directory = File.Directory(root)
-        let files: [File]
-        do throws(Glob.Error) {
-            files = try directory.glob.files(
-                include: included,
-                excluding: excluded
-            )
-        } catch {
-            return []
-        }
+        let files = try File.Directory(root).glob.files(include: included, excluding: excluded)
 
         let nestedPackageRoots = Swift.Set(Self.nestedPackageRoots(among: files, under: root))
 
@@ -89,14 +80,9 @@ extension Lint.Source.Walker {
 
     public static let documentation: [Glob.Pattern] = [files(ending: ".md")]
 
-    public static func packages(under root: File.Path) -> Swift.Set<Swift.String> {
+    public static func packages(under root: File.Path) throws(Glob.Error) -> Swift.Set<Swift.String> {
         guard root.components.last?.extension?.string != "swift" else { return [] }
-        let files: [File]
-        do throws(Glob.Error) {
-            files = try File.Directory(root).glob.files(include: [manifests], excluding: excluded)
-        } catch {
-            return []
-        }
+        let files = try File.Directory(root).glob.files(include: [manifests], excluding: excluded)
         return Swift.Set(
             Self.nestedPackageRoots(among: files, under: root).compactMap { parent in
                 parent.relative(to: root).map { $0.components.map(\.string).joined(separator: "/") }
@@ -125,17 +111,12 @@ extension Lint.Source.Walker {
         }
     }
 
-    public static func documents(under root: File.Path) -> Swift.Set<Swift.String> {
+    public static func documents(under root: File.Path) throws(Glob.Error) -> Swift.Set<Swift.String> {
         guard root.components.last?.extension?.string != "swift" else { return [] }
-        let files: [File]
-        do throws(Glob.Error) {
-            files = try File.Directory(root).glob.files(
-                include: documentation,
-                excluding: excluded.filter { $0 != bundles }
-            )
-        } catch {
-            return []
-        }
+        let files = try File.Directory(root).glob.files(
+            include: documentation,
+            excluding: excluded.filter { $0 != bundles }
+        )
         return Swift.Set(
             files.compactMap { file in
                 file.path.relative(to: root).map { $0.components.map(\.string).joined(separator: "/") }

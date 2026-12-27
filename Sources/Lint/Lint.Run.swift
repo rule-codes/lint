@@ -1,4 +1,5 @@
 public import File_System
+internal import Glob
 public import Lint_Place
 import SwiftParser
 import SwiftSyntax
@@ -37,9 +38,9 @@ extension Lint.Run {
         var unlinted: Swift.Set<File.Path> = []
         let controls = try Self.controls(for: effective)
 
-        let (types, index) = Self.packageFacts(under: paths, owning: owned)
+        let (types, index) = try Self.packageFacts(under: paths, owning: owned)
         for root in paths {
-            let sourcePaths = Lint.Source.Walker.paths(under: root, owning: owned)
+            let sourcePaths = try Self.search(root) { root throws(Glob.Error) in try Lint.Source.Walker.paths(under: root, owning: owned) }
             for sourcePath in sourcePaths {
                 guard including(sourcePath) else {
                     unlinted.insert(Self.resolve(root: root, relativePath: sourcePath))
@@ -191,6 +192,17 @@ extension Lint.Run {
         return evidence
     }
 
+    fileprivate static func search<Found>(
+        _ root: File.Path,
+        _ body: (File.Path) throws(Glob.Error) -> Found
+    ) throws(Error) -> Found {
+        do throws(Glob.Error) {
+            return try body(root)
+        } catch {
+            throw .folderNotSearchable(path: root, cause: error)
+        }
+    }
+
     fileprivate static func resolve(root: File.Path, relativePath: Path::Path) -> File.Path {
         root.components.last?.extension?.string == "swift" ? root : root.appending(relativePath)
     }
@@ -246,18 +258,19 @@ extension Lint.Run {
     fileprivate static func packageFacts(
         under paths: [File.Path],
         owning owned: Swift.Set<Path::Path>
-    ) -> (types: Swift.Set<Swift.String>, index: Lint.Source.Index) {
+    ) throws(Error) -> (types: Swift.Set<Swift.String>, index: Lint.Source.Index) {
         var names: Swift.Set<Swift.String> = []
         var index = Lint.Source.Index()
         for root in paths where index.license == .unread {
             index.license = Self.license(at: root)
         }
         for root in paths {
-            index.documents.formUnion(Lint.Source.Walker.documents(under: root))
-            index.packages.formUnion(Lint.Source.Walker.packages(under: root))
+            index.documents.formUnion(try Self.search(root, Lint.Source.Walker.documents(under:)))
+            index.packages.formUnion(try Self.search(root, Lint.Source.Walker.packages(under:)))
         }
         for root in paths {
-            for sourcePath in Lint.Source.Walker.paths(under: root, owning: owned) {
+            let sourcePaths = try Self.search(root) { root throws(Glob.Error) in try Lint.Source.Walker.paths(under: root, owning: owned) }
+            for sourcePath in sourcePaths {
                 let file = File(Self.resolve(root: root, relativePath: sourcePath))
                 let bytes: [Byte]
                 do throws(Either<File.System.Read.Full.Error, Never>) {

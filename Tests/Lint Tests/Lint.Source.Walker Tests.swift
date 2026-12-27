@@ -66,9 +66,9 @@ extension `Lint.Source.Walker Tests`.Test {
 
 extension `Lint.Source.Walker Tests`.Test.Unit {
     @Test
-    func `paths(under:) preserves production Package files and skips package subtrees`() throws(Path::Path.Error) {
+    func `paths(under:) preserves production Package files and skips package subtrees`() throws {
         let root = try `Lint.Source.Walker Tests`.Test.fixtureRoot()
-        let paths = Lint.Source.Walker.paths(under: root).map(\.portable)
+        let paths = try Lint.Source.Walker.paths(under: root).map(\.portable)
         #expect(
             paths == [
                 "Package.swift",
@@ -87,23 +87,23 @@ extension `Lint.Source.Walker Tests`.Test.Unit {
     }
 
     @Test
-    func `a file the caller owns stays, also beneath the manifest of a nested package`() throws(Path::Path.Error) {
+    func `a file the caller owns stays, also beneath the manifest of a nested package`() throws {
         let root = try `Lint.Source.Walker Tests`.Test.fixtureRoot()
-        let alone = Swift.Set(Lint.Source.Walker.paths(under: root).map(\.portable))
+        let alone = Swift.Set(try Lint.Source.Walker.paths(under: root).map(\.portable))
         let owned: Path::Path = "Experiments/inner/Package.swift"
-        let paths = Swift.Set(Lint.Source.Walker.paths(under: root, owning: [owned]).map(\.portable))
+        let paths = Swift.Set(try Lint.Source.Walker.paths(under: root, owning: [owned]).map(\.portable))
 
         #expect(paths.subtracting(alone) == ["Experiments/inner/Package.swift"])
         #expect(alone.isSubset(of: paths))
     }
 
     @Test
-    func `an explicitly selected documentation root keeps its relative Swift inputs`() throws(Path::Path.Error) {
+    func `an explicitly selected documentation root keeps its relative Swift inputs`() throws {
         let fixture = try `Lint.Source.Walker Tests`.Test.fixtureRoot()
         let directory: File.Path = "Sources/Outer/Outer.docc"
         let root = fixture.appending(directory)
 
-        #expect(Lint.Source.Walker.paths(under: root).map(\.portable) == ["Example.swift"])
+        #expect(try Lint.Source.Walker.paths(under: root).map(\.portable) == ["Example.swift"])
     }
 }
 
