@@ -141,19 +141,20 @@ extension Lint.Profile {
             }
             available[entry.rule.id] = entry
         }
-        guard available.count == rules.count, Set(available.keys) == Set(rules) else {
-            throw .rules("profile does not equal the complete baked bundle inventory")
-        }
-        let applicability = Dictionary(applicability.map { ($0.rule, $0) }, uniquingKeysWith: { first, _ in first })
+        guard available.count == rules.count else { throw Self.incomplete }
+        var exclusions: [Lint.Rule.ID: Applicability] = [:]
+        for entry in applicability { exclusions[entry.rule] = entry }
         var selected: [Lint.Rule.Configuration] = []
         selected.reserveCapacity(rules.count)
         for rule in rules {
-            guard let configuration = available[rule] else {
-                throw .rules("unknown rule \(rule.underlying)")
-            }
-            selected.append(applicability[rule]?.apply(to: configuration) ?? configuration)
+            guard let configuration = available[rule] else { throw Self.incomplete }
+            selected.append(exclusions[rule]?.apply(to: configuration) ?? configuration)
         }
         return selected
+    }
+
+    private static var incomplete: Lint.Profile.Error {
+        .rules("profile does not equal the complete baked bundle inventory")
     }
 }
 

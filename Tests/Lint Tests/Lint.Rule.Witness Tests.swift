@@ -222,6 +222,33 @@ extension `Lint.Rule Tests`.Test.Unit {
     }
 
     @Test
+    func `a filtered rule repairs the files it admits and leaves the others unchanged`() {
+        let edits = Lint.Rule.Repair.Proposal.edits([.delete(path: "Sources/A/x.swift")])
+        let scoped = repairing(edits).filtered(toPaths: .including(["Sources/A"]))
+        #expect(scoped.repair(parsedSource("", path: "Sources/A/x.swift")) == edits)
+        #expect(scoped.repair(parsedSource("", path: "Sources/B/y.swift")) == .unchanged)
+    }
+
+    @Test
+    func `combining applies where a child applies, also when coverage is unmeasured`() {
+        let source = parsedSource("let x = 1")
+        func child(_ applicability: Lint.Rule.Observation.Applicability, _ coverage: Lint.Rule.Coverage = .measured) -> Lint.Rule {
+            Lint.Rule(
+                id: "child",
+                default: .warning,
+                observe: { _, _ in .init(findings: [], coverage: coverage, applicability: applicability) }
+            )
+        }
+        func applicability(_ children: Lint.Rule...) -> Lint.Rule.Observation.Applicability {
+            Lint.Rule.combining(id: "composite", default: .warning, children).observe(source, .warning).applicability
+        }
+        #expect(applicability(child(.inapplicable), child(.inapplicable)) == .inapplicable)
+        #expect(applicability(child(.applicable), child(.inapplicable)) == .applicable)
+        #expect(applicability(child(.inapplicable, .unmeasured(.missingSemanticContext))) == .inapplicable)
+        #expect(applicability(child(.applicable), child(.inapplicable, .unmeasured(.missingSemanticContext))) == .applicable)
+    }
+
+    @Test
     func `filtered to paths preserves suppression policy`() {
         let original = `Lint.Rule Tests`.Test.fixture(suppression: .both)
         let scoped = original.filtered(toPaths: .including(["Sources/A"]))

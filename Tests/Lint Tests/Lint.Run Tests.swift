@@ -1,3 +1,4 @@
+import Byte
 import File_System
 import Lint_Place
 import Testing
@@ -358,5 +359,153 @@ extension `Lint.Run Tests`.Test.`Brand Pre-Pass` {
         let outcome = try Lint.Run.run(paths: [root], capturing: .all, configuration: configuration)
         #expect(outcome.findings.count == 1)
         #expect(outcome.files.count == 1)
+    }
+}
+
+extension `Lint.Run Tests`.Test.`Edge Case` {
+    private static func rule(controls: [Lint.Rule.Control]) -> Lint.Rule {
+        Lint.Rule(id: "fixture", default: .warning, controls: controls, observe: Lint.Rule.measured { _, _ in [] })
+    }
+
+    private static func control(_ id: Lint.Rule.Control.ID, _ expectation: Lint.Rule.Control.Expectation = .clean) -> Lint.Rule.Control {
+        .init(id: id, source: "", path: "Fixture.swift", expectation: expectation)
+    }
+
+    @Test(
+        arguments: [
+            ([], "rule 'fixture' has zero controls"),
+            ([control("")], "duplicate or empty control identity"),
+            ([control("one"), control("one")], "duplicate or empty control identity"),
+            ([control("one", .findings(0))], "control 'one' has invalid count"),
+        ] as [([Lint.Rule.Control], Swift.String)]
+    )
+    func `a run refuses a rule whose controls prove nothing`(controls: [Lint.Rule.Control], reason: Swift.String) {
+        #expect(throws: Lint.Run.Error.invalidControlCatalog(reason)) {
+            try Lint.Run.run(paths: [], configuration: Lint.Configuration { .enable(Self.rule(controls: controls)) })
+        }
+    }
+
+    @Test
+    func `a control that applies where none was expected is unmeasured`() throws {
+        let control = Lint.Rule.Control(id: "one", source: "", path: "Fixture.swift", expectation: .clean, applicability: .inapplicable)
+        let outcome = try Lint.Run.run(
+            paths: [],
+            capturing: .all,
+            configuration: Lint.Configuration { .enable(Self.rule(controls: [control])) }
+        )
+        #expect(outcome.controls.map(\.coverage) == [.unmeasured(.other(code: "control-applicability-mismatch", detail: "one"))])
+    }
+
+    private static func folder(_ files: [Swift.String: [Byte]]) throws -> File.Path {
+        let root = try File.Path.Temporary.unique(prefix: "lint-run-", key: "folder", suffix: "")
+        try File.Directory(root).create.recursive()
+        for (name, bytes) in files { try File(root / (try File.Path(name))).write.atomic(bytes.span) }
+        return root
+    }
+
+    @Test
+    func `a source that is not there, or is not UTF-8, stops the run`() throws {
+        let root = try Self.folder(["broken.swift": [0x6C, 0xFF].map(Byte.init(bitPattern:))])
+        defer { File.Path.Temporary.remove(root) }
+        let missing = root / "missing.swift"
+        #expect(throws: Lint.Run.Error.fileNotReadable(path: missing)) {
+            try Lint.Run.run(paths: [missing], configuration: .empty)
+        }
+        #expect(throws: Lint.Run.Error.nonUTF8(path: root / "broken.swift")) {
+            try Lint.Run.run(paths: [root], configuration: .empty)
+        }
+    }
+
+    private static func placed(path: @escaping @Sendable (File.Path?) -> File.Path?, line: Text.Line.Number) -> Lint.Rule {
+        Lint.Rule(
+            id: "placed",
+            default: .warning,
+            suppression: .both,
+            controls: [control("placed fires", .findings(1))],
+            observe: Lint.Rule.measured { source, severity in
+                [
+                    Diagnostic.Record(
+                        location: Source.Location(fileID: source.file.name.id, filePath: path(source.file.name.path), line: line, column: 1),
+                        severity: severity,
+                        identifier: "placed",
+                        message: "fixture finding"
+                    )
+                ]
+            }
+        )
+    }
+
+    @Test
+    func `a finding without a path belongs to the file the rule read`() throws {
+        let root = try Self.folder(["x.swift": [Byte](utf8: "let a = 1")])
+        defer { File.Path.Temporary.remove(root) }
+        let outcome = try Lint.Run.run(
+            paths: [root],
+            capturing: .all,
+            configuration: Lint.Configuration { .enable(Self.placed(path: { _ in nil }, line: 1)) }
+        )
+        #expect(outcome.findings.count == 1)
+        #expect(outcome.repairs.map(\.file) == [root / "x.swift"])
+    }
+
+    @Test(arguments: [0, 1, 2, 3, 4] as [Text.Line.Number])
+    func `a finding has the visibility of the declaration on its line, and is internal outside the code`(line: Text.Line.Number) throws {
+        let root = try Self.folder(["x.swift": [Byte](utf8: "\npublic func a() {}\n")])
+        defer { File.Path.Temporary.remove(root) }
+        let findings = try Lint.Run.run(
+            paths: [root],
+            configuration: Lint.Configuration { .enable(Self.placed(path: { $0 }, line: line)) }
+        )
+        #expect(findings.map(\.visibility) == [line == 2 ? .public : .internal])
+    }
+
+    @Test
+    func `a run keeps the findings, the suppressed ones, or both`() throws {
+        let root = try Self.folder([
+            "kept.swift": [Byte](utf8: "let a = 1"),
+            "suppressed.swift": [Byte](utf8: "let a = 1 // swift-linter:disable:line placed"),
+        ])
+        defer { File.Path.Temporary.remove(root) }
+        let counts = try Lint.Run.Capture.allCases.map { capture throws(Lint.Run.Error) in
+            let outcome = try Lint.Run.run(
+                paths: [root],
+                capturing: capture,
+                configuration: Lint.Configuration { .enable(Self.placed(path: { $0 }, line: 1)) }
+            )
+            return [outcome.findings.count, outcome.suppressed.count]
+        }
+        #expect(counts == [[1, 0], [0, 1], [1, 1]])
+    }
+}
+
+extension `Lint.Run Tests`.Test.`Edge Case` {
+    @Test
+    func `every file of a run is read with the facts of all its roots`() throws {
+        let one = try Self.folder([
+            "LICENSE.md": [Byte](utf8: "first"), "README.md": [Byte](utf8: "x"), "a.swift": [Byte](utf8: "import Alpha\nstruct A {}"),
+        ])
+        defer { File.Path.Temporary.remove(one) }
+        let two = try Self.folder([
+            "LICENSE.md": [Byte](utf8: "second"), "NOTES.md": [Byte](utf8: "x"), "b.swift": [Byte](utf8: "import Beta\nstruct B {}"),
+        ])
+        defer { File.Path.Temporary.remove(two) }
+        try File.Directory(two / "inner").create.recursive()
+        try File(two / "inner" / "Package.swift").write.atomic("import PackageDescription")
+        let rule = Lint.Rule(
+            id: "facts",
+            default: .warning,
+            controls: [Self.control("facts pass")],
+            observe: { source, _ in
+                guard source.path != "Fixture.swift" else { return .init(findings: [], coverage: .measured) }
+                let known =
+                    source.index.license == .text("first") && source.index.documents == ["LICENSE.md", "README.md", "NOTES.md"]
+                    && source.index.packages == ["inner"] && source.types == ["A", "B"]
+                    && source.index.imports.values.flatMap { $0.map(\.module) }.sorted() == ["Alpha", "Beta"]
+                return .init(findings: [], coverage: known ? .measured : .unmeasured(.missingSemanticContext))
+            }
+        )
+        let outcome = try Lint.Run.run(paths: [one, two], capturing: .all, configuration: Lint.Configuration { .enable(rule) })
+        #expect(outcome.files == [one / "a.swift", two / "b.swift"])
+        #expect(outcome.observations.map(\.coverage) == [.measured, .measured])
     }
 }

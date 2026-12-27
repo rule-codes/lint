@@ -230,3 +230,143 @@ extension `Lint.Profile Tests`.Test.`Edge Case` {
         #expect(profile.applicability.map(\.rule) == ["alpha", "zeta"])
     }
 }
+
+extension `Lint.Profile Tests`.Test.`Edge Case` {
+    @Test
+    func `a profile names each rule once, and excludes targets only for a rule it names, once`() throws {
+        let target = try Lint.Profile.Target("Alpha", sourceRoot: "Sources/Alpha/")
+        let known = try Lint.Profile.Applicability(rule: "known", excludedTargets: [target])
+        let other = try Lint.Profile.Applicability(rule: "other", excludedTargets: [target])
+        #expect(throws: Lint.Profile.Error.rules("duplicate rules")) {
+            try Lint.Profile(bundle: "gamma", rules: ["known", "known"])
+        }
+        #expect(throws: Lint.Profile.Error.malformed("duplicate rule applicability")) {
+            try Lint.Profile(bundle: "gamma", rules: ["known"], applicability: [known, known])
+        }
+        #expect(throws: Lint.Profile.Error.rules("applicability names a rule outside the profile")) {
+            try Lint.Profile(bundle: "gamma", rules: ["known"], applicability: [other])
+        }
+        #expect(throws: Lint.Profile.Error.malformed("rule applicability has zero excluded targets")) {
+            try Lint.Profile.Applicability(rule: "known", excludedTargets: [])
+        }
+    }
+
+    @Test(arguments: ["", ".", "..", "A/B", #"A\B"#])
+    func `a target is one folder name`(name: Swift.String) {
+        #expect(throws: Lint.Profile.Error.malformed("invalid applicability target \(name)")) {
+            try Lint.Profile.Target(name, sourceRoot: "Sources/\(name)/")
+        }
+    }
+
+    @Test(arguments: ["Sources/Alpha", "Sources/AlphaX", "Tests/a/Alpha/", "Sources/Omega/", "Sources/Alpha//"])
+    func `a target's source root is its folder under Sources`(root: Swift.String) {
+        #expect(throws: Lint.Profile.Error.malformed("applicability target Alpha must resolve to Sources/Alpha/")) {
+            try Lint.Profile.Target("Alpha", sourceRoot: root)
+        }
+    }
+
+    @Test
+    func `a bundle that holds one rule twice is refused`() throws {
+        let known = `Lint.Profile Tests`.Test.Unit.rule("known")
+        let profile = try Lint.Profile(bundle: "gamma", rules: ["known"])
+        #expect(throws: Lint.Profile.Error.rules("duplicate baked rule known")) {
+            try profile.select(from: [known, known])
+        }
+    }
+
+    @Test
+    func `a bundle with as many rules but another one is refused`() throws {
+        let known = `Lint.Profile Tests`.Test.Unit.rule("known")
+        let profile = try Lint.Profile(bundle: "gamma", rules: ["other"])
+        #expect(throws: Lint.Profile.Error.rules("profile does not equal the complete baked bundle inventory")) {
+            try profile.select(from: [known])
+        }
+    }
+
+    @Test
+    func `an excluded target adds controls only to a rule that has a firing one`() throws {
+        let silent = Lint.Rule.Configuration.enable(
+            Lint.Rule(
+                id: "known",
+                default: .warning,
+                controls: [.init(id: "known is silent", source: "", path: "Fixture.swift", expectation: .clean)],
+                observe: Lint.Rule.measured { _, _ in [] }
+            )
+        )
+        let target = try Lint.Profile.Target("Alpha", sourceRoot: "Sources/Alpha/")
+        let profile = try Lint.Profile(
+            bundle: "gamma",
+            rules: ["known"],
+            applicability: [.init(rule: "known", excludedTargets: [target])]
+        )
+        #expect(try profile.select(from: [silent]).first?.rule.controls.map(\.id) == ["known is silent"])
+    }
+
+    @Test
+    func `the controls of an excluded target stand in targets the profile does not exclude`() throws {
+        let known = `Lint.Profile Tests`.Test.Unit.rule("known")
+        let names = ["Alpha", "Alpha Convenience", "Ordinary Target"]
+        let targets = try names.map { name throws(Lint.Profile.Error) in try Lint.Profile.Target(name, sourceRoot: "Sources/\(name)/") }
+        let profile = try Lint.Profile(
+            bundle: "gamma",
+            rules: ["known"],
+            applicability: [.init(rule: "known", excludedTargets: targets)]
+        )
+        let added = try #require(try profile.select(from: [known]).first).rule.controls.dropFirst()
+        #expect(
+            added.prefix(4).map(\.path.portable) == [
+                "Sources/Alpha/Specification.swift",
+                "Sources/Ordinary Target_/Vocabulary.swift",
+                "Sources/Alpha Convenience_/Vocabulary.swift",
+                "Sources/Ordinary Target_/Alpha.swift",
+            ]
+        )
+        #expect(added.filter { $0.applicability == .applicable }.allSatisfy { $0.expectation == .findings(1) })
+        #expect(added.filter { $0.applicability == .inapplicable }.map(\.expectation) == [.clean, .clean, .clean])
+    }
+
+    private static func read(contents: Swift.String) throws -> Lint.Profile {
+        let path = try File.Path.Temporary.unique(prefix: "lint-profile-", key: "contents", suffix: ".json")
+        defer { File.Path.Temporary.remove(path) }
+        try File(path).write.atomic(contents)
+        return try Lint.Profile.read(at: path)
+    }
+
+    @Test(arguments: [
+        "[]",
+        "{",
+        #"{"schema":2,"bundle":"gamma","rules":["known"]}"#,
+        #"{"schema":"2","bundle":"gamma","applicability":[],"rules":["known"]}"#,
+        #"{"schema":2,"bundle":"gamma","applicability":["known"],"rules":["known"]}"#,
+        #"{"schema":2,"bundle":"gamma","applicability":[{"rule":"known"}],"rules":["known"]}"#,
+        #"{"schema":2,"bundle":"gamma","applicability":[{"rule":"known","excludedTargets":["Alpha"]}],"rules":["known"]}"#,
+        #"{"schema":2,"bundle":"gamma","applicability":[{"rule":"known","excludedTargets":[{"identity":"Alpha"}]}],"rules":["known"]}"#,
+    ])
+    func `a profile file of another shape is malformed`(contents: Swift.String) throws {
+        let error = try #require(throws: Lint.Profile.Error.self) { try Self.read(contents: contents) }
+        guard case .malformed = error else {
+            Issue.record("\(contents) gave \(error)")
+            return
+        }
+    }
+
+    @Test
+    func `a profile file states schema two and names its bundle`() {
+        #expect(throws: Lint.Profile.Error.schema(1)) {
+            try Self.read(contents: #"{"schema":1,"bundle":"gamma","applicability":[],"rules":["known"]}"#)
+        }
+        #expect(throws: Lint.Profile.Error.bundle("")) {
+            try Self.read(contents: #"{"schema":2,"bundle":"","applicability":[],"rules":["known"]}"#)
+        }
+    }
+
+    @Test
+    func `a profile file that is not there cannot be read`() throws {
+        let path = try File.Path.Temporary.unique(prefix: "lint-profile-", key: "missing", suffix: ".json")
+        let error = try #require(throws: Lint.Profile.Error.self) { try Lint.Profile.read(at: path) }
+        guard case .read = error else {
+            Issue.record("a missing file gave \(error)")
+            return
+        }
+    }
+}

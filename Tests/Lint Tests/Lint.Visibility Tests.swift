@@ -26,6 +26,7 @@ extension `Lint.Visibility Tests`.Test.Unit {
         #expect(Lint.Visibility.fileprivate < .internal)
         #expect(Lint.Visibility.internal < .package)
         #expect(Lint.Visibility.package < .public)
+        #expect(Lint.Visibility.allCases.allSatisfy { !($0 < $0) })
     }
 
     @Test
@@ -241,6 +242,9 @@ extension `Lint.Visibility Tests`.Test.Unit {
         ("package extension A { func a() {} }", false, true),
         ("extension A { func a() {} }", false, false),
         ("func a() {}", false, false),
+        ("static func a() {}", false, false),
+        ("internal func a() {}", false, false),
+        ("static public func a() {}", true, true),
     ])
     func `a declaration has a level by its own modifiers or its extension's`(
         source: Swift.String,

@@ -1,6 +1,7 @@
 import File_System
 import Foundation
 import Lint_Place
+import SwiftParser
 import Testing
 
 @testable import Lint
@@ -43,5 +44,42 @@ extension `Lint.Source.Walker Tests`.Test.Integration {
             try File(path).write.atomic(source)
         }
         #expect(Lint.Source.Walker.packages(under: root) == ["example-app", "Tests/Fixture"])
+    }
+}
+
+extension `Lint.Source.Walker Tests`.Test.`Edge Case` {
+    @Test
+    func `one Swift file is its own only path, and holds no package or document`() {
+        let file: File.Path = "/tmp/lint/Sources/Core/Value.swift"
+        #expect(Lint.Source.Walker.paths(under: file).map(\.portable) == ["Value.swift"])
+        #expect(Lint.Source.Walker.packages(under: file).isEmpty)
+        #expect(Lint.Source.Walker.documents(under: file).isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a folder that is not there holds nothing`() throws {
+        let root = try File.Path.Temporary.unique(prefix: "lint-walker-", key: "missing", suffix: "")
+        #expect(Lint.Source.Walker.paths(under: root).isEmpty)
+        #expect(Lint.Source.Walker.packages(under: root).isEmpty)
+        #expect(Lint.Source.Walker.documents(under: root).isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a manifest that cannot be read bounds no nested package`() throws {
+        let root = try File.Path.Temporary.unique(prefix: "lint-walker-", key: "broken", suffix: "")
+        defer { File.Path.Temporary.remove(root) }
+        try File.Directory(root / "inner").create.recursive()
+        try File(root / "inner" / "value.swift").write.atomic("let a = 1")
+        try File.System.Link.Symbolic.create(at: root / "inner" / "Package.swift", pointingTo: root / "missing.swift")
+        #expect(Lint.Source.Walker.packages(under: root).isEmpty)
+        #expect(Lint.Source.Walker.paths(under: root).map(\.portable).contains("inner/value.swift"))
+    }
+
+    @Test(arguments: [
+        ("", false), ("let a = 1", false), ("// swift-format-ignore-file\nlet a = 1", true), ("// Note\nlet a = 1", false),
+        ("let a = 1 // swift-format-ignore-file", false), ("/* swift-format-ignore-file */ let a = 1", false),
+    ])
+    func `a file is generated when a line above its code says so`(source: Swift.String, generated: Swift.Bool) {
+        #expect(Lint.Source.Walker.isGenerated(Parser.parse(source: source)) == generated)
     }
 }

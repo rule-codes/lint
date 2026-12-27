@@ -176,6 +176,13 @@ extension `Lint.Source.Walker Tests`.Test.`Edge Case` {
         "let example = \"import PackageDescription\\nlet package = Package(name: \\\"Inner\\\")\"",
         "// import PackageDescription\n// let package = Package(name: \"Inner\")\npublic enum Package {}",
         "struct Namespace { let package = Package(name: \"Value\") }",
+        "#if os(Windows)\n#endif",
+        "#if os(Windows)\n#else\nlet package = makePackage()\n#endif",
+        "let package = 1",
+        "let package: Package",
+        "let other = Package(name: \"Value\")",
+        "let (package, other) = (Package(name: \"Value\"), 1)",
+        "func package() {}",
         "struct Namespace {\n#if os(Windows)\nlet package = Package(name: \"Value\")\n#endif\n}",
     ])
     func `ordinary source does not establish a nested package boundary`(_ source: Swift.String) {

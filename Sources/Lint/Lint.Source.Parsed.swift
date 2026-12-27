@@ -53,10 +53,7 @@ extension Lint.Source {
 extension Lint.Source.Parsed {
 
     internal borrowing func visibility(at location: Source.Location) -> Lint.Visibility {
-        guard let position = absolutePosition(for: location) else {
-            return .internal
-        }
-        guard let node = deepestNode(containing: position) else {
+        guard let position = absolutePosition(for: location), let node = deepestNode(containing: position) else {
             return .internal
         }
         return Lint.Visibility.effective(of: node)

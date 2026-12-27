@@ -130,6 +130,14 @@ extension `Lint.Syntax Tests`.Test.Scope {
     }
 
     @Test
+    func `A node that stands in no file is not top level`() throws {
+        let tree = Parser.parse(source: "struct Foo {}")
+        let type = try #require(tree.statements.first?.item.as(StructDeclSyntax.self))
+        #expect(!Lint.Syntax.Scope.isTopLevel(type.detached))
+        #expect(!Lint.Syntax.Scope.isTopLevel(tree))
+    }
+
+    @Test
     func `Type nested inside a function body is not top level`() {
         let source = """
             func f() {
@@ -211,4 +219,31 @@ private func findFirstNode<T: SyntaxProtocol>(
         }
     }
     return nil
+}
+
+extension `Lint.Syntax Tests`.Test.`If Config` {
+    @Test
+    func `a clause without code gives no statement and no member`() throws {
+        let tree = Parser.parse(source: "#if A\n#else\nlet a = 1\n#endif\nstruct B {\n#if A\n#else\nlet b = 1\n#endif\n}")
+        #expect(Lint.Syntax.Conditional.statements(tree.statements).first?.trimmedDescription == "let a = 1")
+        let type = try #require(tree.statements.last?.item.as(StructDeclSyntax.self))
+        #expect(Lint.Syntax.Conditional.members(type.memberBlock).map(\.trimmedDescription) == ["let b = 1"])
+    }
+}
+
+extension `Lint.Syntax Tests`.Test.Identifier {
+    @Test(
+        arguments: [
+            ("", []), ("_", []), ("_a", ["a"]), ("a_b", ["a", "b"]), ("a b!", ["a", "b"]), ("ABCd", ["ab", "cd"]), ("aB", ["a", "b"]),
+            ("AB", ["ab"]), ("AB_", ["ab"]), ("iPhone15Pro", ["i", "phone15", "pro"]),
+        ] as [(Swift::String, [Swift::String])]
+    )
+    func `a word ends at a capital and at every sign that is no letter or digit`(name: Swift::String, words: [Swift::String]) {
+        #expect(Lint.Syntax.Identifier.words(of: name) == words)
+    }
+
+    @Test
+    func `two backticks hold an empty name`() {
+        #expect(Lint.Syntax.Identifier.unescaped("``").isEmpty)
+    }
 }

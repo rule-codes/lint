@@ -455,3 +455,17 @@ extension `Lint.Suppression Tests`.Test.Scanner {
         #expect(map.entries.map(\.reason) == [nil])
     }
 }
+
+extension `Lint.Suppression Tests`.Test.Scanner {
+    @Test
+    func `the white space after a rule's name is no part of it`() {
+        #expect(Self.scanSource("let x = 1 // swift-linter:disable:line some rule \t ").entries.map(\.rule) == ["some rule"])
+    }
+
+    @Test
+    func `a next directive on the last line suppresses nothing and takes no reason from another`() {
+        let map = Self.scanSource("let x = 1 // swift-linter:disable:line one\n// swift-linter:disable:next two")
+        #expect(map.entries.map(\.rule) == ["one"])
+        #expect(map.entries.map(\.reason) == [nil])
+    }
+}

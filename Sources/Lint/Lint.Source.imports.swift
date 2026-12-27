@@ -8,8 +8,7 @@ extension Lint.Source {
         for statement in statements {
             if let module = statement.item.as(ImportDeclSyntax.self)?.path.first?.name.text { modules.insert(module) }
             for clause in statement.item.as(IfConfigDeclSyntax.self)?.clauses ?? [] {
-                guard case .statements(let nested)? = clause.elements else { continue }
-                modules.formUnion(imports(in: nested))
+                if case .statements(let nested)? = clause.elements { modules.formUnion(imports(in: nested)) }
             }
         }
         return modules

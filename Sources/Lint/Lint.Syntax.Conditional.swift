@@ -20,10 +20,7 @@ extension Lint.Syntax.Conditional {
                 continue
             }
             for clause in ifConfig.clauses {
-                guard let elements = clause.elements?.as(CodeBlockItemListSyntax.self) else {
-                    continue
-                }
-                result.append(contentsOf: statements(elements))
+                if let elements = clause.elements?.as(CodeBlockItemListSyntax.self) { result.append(contentsOf: statements(elements)) }
             }
         }
         return result
@@ -47,10 +44,7 @@ extension Lint.Syntax.Conditional {
                 continue
             }
             for clause in ifConfig.clauses {
-                guard let elements = clause.elements?.as(MemberBlockItemListSyntax.self) else {
-                    continue
-                }
-                result.append(contentsOf: members(elements))
+                if let elements = clause.elements?.as(MemberBlockItemListSyntax.self) { result.append(contentsOf: members(elements)) }
             }
         }
         return result

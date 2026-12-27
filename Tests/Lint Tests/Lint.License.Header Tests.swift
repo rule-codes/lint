@@ -121,3 +121,43 @@ extension Lint.License.Header {
         }
     }
 }
+
+extension Lint.License.Header.Test.`Edge Case` {
+    @Test(
+        arguments: [
+            ("// Copyright 2026 Example\n\nstruct A {}", .refused(.missingLicenseGrant)),
+            ("// See the license\nstruct A {}", .refused(.missingCopyright)),
+            ("// Copyright A\n// Licensed under B\n\n// Copyright C\n// Licensed under D\n", .refused(.interleaved)),
+            ("// Copyright A\n// Licensed under B", .complete(.init(start: 0, count: 2, text: "// Copyright A\n// Licensed under B"))),
+            (
+                "\n\t// Copyright A\n  // LICENSED UNDER B\n \t\nlet a = 1",
+                .complete(.init(start: 1, count: 2, text: "\t// Copyright A\n  // LICENSED UNDER B"))
+            ),
+            ("let a = 1\n\t// Note", .absent),
+            ("let a = 1\nlet b = \"copyright\"", .absent),
+            ("", .absent),
+        ] as [(Swift::String, Lint.License.Header.Recognition)]
+    )
+    func `a header is one block above the code with a copyright and a grant`(
+        source: Swift::String,
+        recognition: Lint.License.Header.Recognition
+    ) {
+        #expect(Lint.License.Header.recognize(in: source) == recognition)
+    }
+
+    @Test(
+        arguments: [
+            ("a\nh\nb", 1, "a\n\nb"),
+            ("a\n \t\nh\n\t\n \nb", 2, "a\n \t\nb"),
+            ("h\n\nb", 0, "b"),
+            ("a\nh\n\n", 1, "a"),
+        ] as [(Swift::String, Cardinal, Swift::String)]
+    )
+    func `one blank line stays between what stands above and below a removed header`(
+        source: Swift::String,
+        start: Cardinal,
+        removed: Swift::String
+    ) {
+        #expect(Lint.License.Header(start: start, count: 1, text: "h").removing(from: source) == removed)
+    }
+}

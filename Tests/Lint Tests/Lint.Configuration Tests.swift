@@ -110,3 +110,32 @@ extension `Lint.Filter Tests`.Test.`Edge Case` {
         #expect(Lint.Filter.including([""]).matches(sourcePath: "Sources/A/x.swift"))
     }
 }
+
+extension `Lint.Configuration Tests`.Test.`Edge Case` {
+    private static func entry(_ id: Lint.Rule.ID, severity: Diagnostic.Severity? = nil) -> Lint.Rule.Configuration {
+        .enable(Lint.Rule(id: id, default: .warning, observe: Lint.Rule.measured { _, _ in [] }), severity: severity)
+    }
+
+    @Test
+    func `a rule the parent disables stays disabled in the child`() {
+        let parent = Lint.Configuration(disabled: ["one"]) { [] }
+        let child = Lint.Configuration(inheriting: parent, disabled: ["two"]) {
+            Self.entry("one")
+            Self.entry("two")
+            Self.entry("three")
+        }
+        #expect(child.rules.effective.disabled == ["one", "two"])
+        #expect(child.rules.effective.entries.map(\.rule.id) == ["three"])
+    }
+
+    @Test
+    func `the child's entry replaces the parent's in the parent's place`() {
+        let parent = Lint.Configuration {
+            Self.entry("one")
+            Self.entry("two")
+        }
+        let child = Lint.Configuration(inheriting: parent) { Self.entry("one", severity: .error) }
+        #expect(child.rules.effective.entries.map(\.rule.id) == ["one", "two"])
+        #expect(child.rules.effective.entries.map(\.severity) == [.error, nil])
+    }
+}

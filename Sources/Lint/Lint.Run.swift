@@ -200,7 +200,7 @@ extension Lint.Run {
         relativePath: Path::Path,
         manager: inout Source.Manager,
         types: Swift.Set<Swift.String>,
-        index: Lint.Source.Index = .init()
+        index: Lint.Source.Index
     ) throws(Error) -> Lint.Source.Parsed {
         let filePath: File.Path = Self.resolve(root: root, relativePath: relativePath)
         let absoluteString = filePath.description
@@ -233,13 +233,7 @@ extension Lint.Run {
     }
 
     internal static func license(at root: File.Path) -> Lint.Source.Index.License {
-        for name in ["LICENSE.md", "LICENSE"] {
-            let path: File.Path
-            do throws(Path::Path.Error) {
-                path = root.appending(try File.Path(name))
-            } catch {
-                continue
-            }
+        for path in [root / "LICENSE.md", root / "LICENSE"] {
             do throws(File.System.Read.Full.Error) {
                 return .text(try Lint.File.Single.contents(of: path))
             } catch {

@@ -398,3 +398,152 @@ extension `Lint.Source.Index Tests`.Test.Unit {
         #expect(Lint.Source.Index.leaf(of: type) == leaf)
     }
 }
+
+extension `Lint.Source.Index Tests`.Test.`Edge Case` {
+    private static func type(_ source: Swift::String) throws -> TypeSyntax {
+        try #require(Parser.parse(source: "let a: \(source)").statements.first?.item.as(VariableDeclSyntax.self)?.bindings.first?.typeAnnotation?.type)
+    }
+
+    @Test(arguments: [
+        ("Int", false), ("() -> Void", true), ("(() -> Void)?", true), ("@Sendable () -> Void", true), ("[() -> Void]", true),
+        ("(Int, () -> Void)", true), ("(Int, Int)", false), ("any Service", true), ("some Service", false), ("[any Service]?", true),
+    ])
+    func `a type does work when a function or an existential is in it`(source: Swift::String, works: Swift::Bool) throws {
+        #expect(Lint.Source.Index.Environment.isWork(try Self.type(source)) == works)
+    }
+
+    @Test(arguments: [
+        ("Story.Stage", "Story.Stage"), ("Story.Stage?", "Story.Stage"), ("[Stage]", "Stage"), ("[Stage?]", "Stage"),
+        ("@MainActor Stage", "Stage"), ("[Key: Value]", "[Key: Value]"),
+    ])
+    func `a type holds the name inside its optional, its array and its attribute`(source: Swift::String, name: Swift::String) throws {
+        #expect(Lint.Source.Index.Environment.held(try Self.type(source)) == name)
+    }
+
+    @Test(arguments: [
+        ("func a() {}", false), ("func a() async {}", true), ("func a() throws {}", true), ("func a() throws(Failure) {}", true),
+        ("func a<E: Error>() throws(E) {}", false),
+    ])
+    func `a function does work when it waits or fails by itself`(source: Swift::String, works: Swift::Bool) throws {
+        let function = try #require(`Lint.Source.Index Tests`.Test.Unit.member(source).as(FunctionDeclSyntax.self))
+        #expect(Lint.Source.Index.Environment.isWork(function) == works)
+    }
+
+    @Test(
+        arguments: [
+            ("@Dependency(\\.stage) var a", ["stage"]), ("@Dependency(\\Values.`stage`) var a", ["stage"]),
+            ("@Story.Dependency(Clock.self) var a", ["*"]), ("@Dependency var a", []), ("@State(\\.stage) var a", []),
+        ] as [(Swift::String, Swift::Set<Swift::String>)]
+    )
+    func `a read of the environment is named by its key path`(source: Swift::String, reads: Swift::Set<Swift::String>) {
+        #expect(Lint.Source.Index.of(source).environment.reads == reads)
+    }
+
+    @Test
+    func `only a stored instance property is held`() {
+        let index = Lint.Source.Index.of(
+            "struct A { static let one: One; let two: Two; var three: Three { .init() }; let four = 4; let (five, six): (Five, Six); func a() { let seven: Seven } }",
+            "struct B { static func work() async {} }"
+        )
+        #expect(index.environment.holds == ["A": ["Two"]])
+        #expect(index.environment.working.isEmpty)
+    }
+
+    @Test
+    func `a member of no named declaration has no signature`() {
+        #expect(Lint.Source.Index.signatures(of: `Lint.Source.Index Tests`.Test.Unit.member("typealias A = B")).isEmpty)
+        #expect(Lint.Source.Index.signatures(of: `Lint.Source.Index Tests`.Test.Unit.member("var `a` = 1")) == ["a"])
+        #expect(Lint.Source.Index.signatures(of: `Lint.Source.Index Tests`.Test.Unit.member("#if A\n#endif")).isEmpty)
+    }
+
+    @Test
+    func `a parameter of a subscript has a label only where two names are written`() throws {
+        let tree = Parser.parse(source: "struct A { subscript(index: Int, at range: Int) -> Int { 0 } }")
+        let member = try #require(tree.statements.first?.item.as(StructDeclSyntax.self)?.memberBlock.members.first?.decl)
+        #expect(Lint.Source.Index.signatures(of: member) == ["subscript(_:at:)"])
+    }
+
+    @Test
+    func `an override is recorded beside members that take no modifier`() {
+        let index = Lint.Source.Index.of("class A: B {\n#sourceLocation(file: \"a.swift\", line: 1)\noverride func run() {}\nfunc other() {}\n}")
+        #expect(index.overrides == ["A": ["run()"]])
+    }
+
+    @Test
+    func `a value of the environment that does work is recorded as any`() {
+        let index = Lint.Source.Index.of("extension DependencyValues { var run: () -> Void { get { {} } } }")
+        #expect(index.environment.values == ["run": ["any"]])
+    }
+
+    @Test
+    func `a merge keeps the generic parameters it knows`() {
+        var index = Lint.Source.Index(generics: ["Box": ["A"]])
+        index.merge(Lint.Source.Index(generics: ["Box": ["B"]]))
+        #expect(index.generics == ["Box": ["A"]])
+    }
+
+    @Test
+    func `classes and protocols that inherit in a ring are each read once`() {
+        let index = Lint.Source.Index.of("class A: B {}; class B: A {}; protocol P: Q {}; protocol Q: P {}")
+        #expect(!index.inherits("A", from: "C"))
+        #expect(index.inherits("A", from: "B"))
+        #expect(index.protocols(reachableFrom: "P") == ["P", "Q"])
+    }
+
+    @Test
+    func `a superclass is looked up from the innermost scope outwards`() {
+        let index = Lint.Source.Index.of(
+            "class Base {}; enum Outer { class Base {}; class Leaf: Base {}; class Far: Elsewhere {} }; enum Other { class Leaf: Base {} }"
+        )
+        #expect(index.inherits("Outer.Leaf", from: "Outer.Base"))
+        #expect(!index.inherits("Outer.Leaf", from: "Base"))
+        #expect(index.inherits("Other.Leaf", from: "Base"))
+        #expect(!index.inherits("Outer.Far", from: "Elsewhere"))
+        #expect(!index.inherits("Unknown", from: "Base"))
+    }
+
+    @Test
+    func `the requirements of a protocol are its properties, functions and subscripts`() {
+        let index = Lint.Source.Index.of(
+            "protocol P { associatedtype A; var one: Int { get }; func two(); subscript(i: Int) -> Int { get }; init() }"
+        )
+        #expect(index.requirements["P"] == ["one", "two", "subscript"])
+        #expect(index.associatedTypes["P"] == ["A"])
+    }
+
+    @Test
+    func `a declaration in a body or a closure has no owner, one in a type or its extension has`() {
+        func owners(_ source: Swift::String) -> [Swift::String?] {
+            let tree = Parser.parse(source: source)
+            return tree.tokens(viewMode: .sourceAccurate).filter { $0.text == "marker" }.map { Lint.Source.Index.owner(of: Syntax($0)) }
+        }
+        #expect(owners("struct A { let marker = 1 }") == ["A"])
+        #expect(owners("extension A.B { struct C { let marker = 1 } }") == ["A.B.C"])
+        #expect(owners("protocol A { var marker: Int { get } }") == ["A"])
+        #expect(owners("struct A { func a() { let marker = 1 } }") == [nil])
+        #expect(owners("struct A { let a = { let marker = 1 } }") == [nil])
+        #expect(owners("struct A { var a: Int { let marker = 1 } }") == [nil])
+        #expect(owners("func a() { struct A { let marker = 1 } }") == ["A"])
+        #expect(owners("let marker = 1") == [nil])
+    }
+
+    @Test
+    func `an import in a prefix other than a negation is still a guard by its names`() {
+        let index = Lint.Source.Index.collect(from: Parser.parse(source: "#if ~Parser\nimport Map\n#endif"), path: "Package.swift")
+        #expect(index.imports(under: "").first?.import.clauses.map(\.identifiers) == [["Parser"]])
+    }
+
+    @Test
+    func `a merge keeps the first manifest and repository, and fills in the ones that are missing`() {
+        let first = Lint.Place.Repository("first", kind: "atom")
+        let second = Lint.Place.Repository("second", kind: "atom")
+        var index = Lint.Source.Index(manifest: "one", repository: first)
+        index.merge(Lint.Source.Index(manifest: "two", repository: second))
+        #expect(index.manifest == "one")
+        #expect(index.repository == first)
+        var empty = Lint.Source.Index()
+        empty.merge(index)
+        #expect(empty.manifest == "one")
+        #expect(empty.repository == first)
+    }
+}

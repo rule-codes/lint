@@ -66,8 +66,10 @@ extension Lint.Scope.Declaration {
     }
 
     public static func written(_ declaration: some DeclGroupSyntax) -> Swift::String {
-        if let named = Self.type(declaration) { return named.name.text }
-        return declaration.as(ExtensionDeclSyntax.self)?.extendedType.trimmedDescription ?? ""
+        var written = ""
+        if let named = Self.type(declaration) { written = named.name.text }
+        if let group = declaration.as(ExtensionDeclSyntax.self) { written = group.extendedType.trimmedDescription }
+        return written
     }
 
     public static func isCallable(_ node: some SyntaxProtocol) -> Swift::Bool {

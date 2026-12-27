@@ -44,8 +44,7 @@ extension Lint.Source.Walker {
     public static func paths(under root: File.Path, owning owned: Swift.Set<Path::Path> = []) -> [Path::Path] {
 
         if root.components.last?.extension?.string == "swift" {
-            guard let name = Path::Path.Components(root).last else { return [] }
-            return [name]
+            return Path::Path.Components(root).suffix(1).map(\.self)
         }
 
         let directory = File.Directory(root)
@@ -85,11 +84,7 @@ extension Lint.Source.Walker {
     }
 
     internal static func isGenerated(_ tree: SourceFileSyntax) -> Swift.Bool {
-        guard let first = tree.firstToken(viewMode: .sourceAccurate) else { return false }
-        return first.leadingTrivia.contains { piece in
-            if case .lineComment(let text) = piece { return text == "// swift-format-ignore-file" }
-            return false
-        }
+        tree.firstToken(viewMode: .sourceAccurate)?.leadingTrivia.contains(.lineComment("// swift-format-ignore-file")) == true
     }
 
     public static let documentation: [Glob.Pattern] = [files(ending: ".md")]
@@ -162,8 +157,7 @@ extension Lint.Source.Walker {
         statements.contains { statement in
             if let conditional = statement.item.as(IfConfigDeclSyntax.self) {
                 return conditional.clauses.contains { clause in
-                    guard case .statements(let statements)? = clause.elements else { return false }
-                    return Self.isPackageManifest(in: statements)
+                    clause.elements?.as(CodeBlockItemListSyntax.self).map(Self.isPackageManifest(in:)) == true
                 }
             }
             if let declaration = statement.item.as(ImportDeclSyntax.self) {
