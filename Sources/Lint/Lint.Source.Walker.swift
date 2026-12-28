@@ -1,3 +1,4 @@
+internal import Byte
 public import File_System
 public import Glob
 public import Lint_Place
@@ -12,21 +13,21 @@ extension Lint.Source {
 extension Lint.Source.Walker {
 
     private static func folder(_ name: Swift.String) -> Glob.Pattern {
-        Glob.Pattern(raw: "**/\(name)/**", segments: [.doubleStar, .literal(Swift.Array(name.utf8)), .doubleStar])
+        Glob.Pattern(raw: "**/\(name)/**", segments: [.doubleStar, .literal([Byte](utf8: name)), .doubleStar])
     }
 
     private static func files(ending suffix: Swift.String) -> Glob.Pattern {
-        Glob.Pattern(raw: "**/*\(suffix)", segments: [.doubleStar, .pattern([.star, .literal(Swift.Array(suffix.utf8))])])
+        Glob.Pattern(raw: "**/*\(suffix)", segments: [.doubleStar, .pattern([.star, .literal([Byte](utf8: suffix))])])
     }
 
     internal static let bundles = Glob.Pattern(
         raw: "**/*.docc/**",
-        segments: [.doubleStar, .pattern([.star, .literal(Swift.Array(".docc".utf8))]), .doubleStar]
+        segments: [.doubleStar, .pattern([.star, .literal([Byte](utf8: ".docc"))]), .doubleStar]
     )
 
     internal static let manifests = Glob.Pattern(
         raw: "**/Package.swift",
-        segments: [.doubleStar, .literal(Swift.Array("Package.swift".utf8))]
+        segments: [.doubleStar, .literal([Byte](utf8: "Package.swift"))]
     )
 
     public static let included: [Glob.Pattern] = [files(ending: ".swift")]
