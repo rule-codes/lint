@@ -78,11 +78,13 @@ let package = Package(
         ),
 
         .library(name: "Lint Engine", targets: ["Lint Engine"]),
+        .executable(name: "swift-linter", targets: ["Lint CLI"]),
     ],
     traits: [
         .trait(name: "Rule", description: "The ready-made lint rules, and what a package of rules is tested with"),
         .trait(name: "Reporter", description: "The text, SARIF and structured reports of a run's findings"),
         .trait(name: "Runner", description: "The runner that a Lint.swift or a runner package runs"),
+        .trait(name: "Command", description: "The swift-linter command, over the runner", enabledTraits: ["Runner"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/guidance", branch: "main"),
@@ -138,7 +140,12 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/process", branch: "main"),
         .package(url: "https://github.com/rule-codes/terminal", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9945", branch: "main", traits: ["Terminal"]),
-        .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Terminal"]),
+        .package(
+            url: "https://github.com/rule-codes/microsoft-windows-32",
+            branch: "main",
+            traits: ["Terminal", .trait(name: "Directory", condition: .when(traits: ["Command"]))]
+        ),
+        .package(url: "https://github.com/rule-codes/command", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
@@ -327,6 +334,54 @@ let package = Package(
                 .product(name: "Path", package: "path", condition: .when(traits: ["Runner"])),
                 .product(name: "URI", package: "uri", condition: .when(traits: ["Runner"])),
                 .product(name: "Version", package: "version", condition: .when(traits: ["Runner"])),
+            ]
+        ),
+
+        .executableTarget(
+            name: "Lint CLI",
+            dependencies: [
+                .target(name: "Lint Engine"),
+                .target(name: "Lint Place"),
+                .target(name: "Lint Reporter"),
+                .product(name: "Command", package: "command", condition: .when(traits: ["Command"])),
+                .product(name: "Environment", package: "environment", condition: .when(traits: ["Command"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Command"])),
+                .product(name: "Kernel", package: "kernel", condition: .when(traits: ["Command"])),
+                .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Command"])),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Directory",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows], traits: ["Command"])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Terminal",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows], traits: ["Command"])
+                ),
+            ]
+        ),
+        .executableTarget(
+            name: "lint-cli-exit-fixture",
+            dependencies: [
+                .product(name: "Process", package: "process", condition: .when(traits: ["Command"])),
+                .product(name: "Process Current", package: "process", condition: .when(traits: ["Command"])),
+            ],
+            path: "Tests/Fixtures/exit-status-executable"
+        ),
+        .testTarget(
+            name: "Lint CLI Tests",
+            dependencies: [
+                .target(name: "Lint CLI"),
+                .target(name: "lint-cli-exit-fixture"),
+                .target(name: "lint-engine-report-fixture"),
+                .target(name: "Lint Engine"),
+                .target(name: "Lint Place"),
+                .target(name: "Lint Reporter"),
+                .product(name: "Environment", package: "environment", condition: .when(traits: ["Command"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Command"])),
+                .product(name: "File System Test Support", package: "file-system", condition: .when(traits: ["Command"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Command"])),
+                .product(name: "Process", package: "process", condition: .when(traits: ["Command"])),
             ]
         ),
 
