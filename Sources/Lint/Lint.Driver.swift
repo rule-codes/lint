@@ -42,8 +42,9 @@ extension Lint.Driver {
         }
 
         guard let dependencies = manifestDependencies() else {
+            let manifest: File.Path = manifestOverride ?? consumerPackageRoot / manifestFilename
             throw .resolutionFailed(
-                description: "SWIFT_LINTER_PATH is not set to a valid checkout of rule-codes/lint; \(manifestFilename) in \(manifestDirectory) cannot be resolved"
+                description: unresolved(manifest, named: "\(manifestFilename) in \(manifestDirectory)")
             )
         }
         var consumerEnabled: Set<Lint.Rule.ID> = []
@@ -101,6 +102,21 @@ extension Lint.Driver {
             excluded: manifest.excluded.map(Lint.Filter.Prefix.init),
             disabled: manifest.rules.disabled
         ) {}
+    }
+
+    fileprivate static func unresolved(_ manifest: File.Path, named name: Swift.String) -> Swift.String {
+        let invalid: Swift.String =
+            "SWIFT_LINTER_PATH is not set to a valid checkout of rule-codes/lint; \(name) cannot be resolved"
+        guard Environment.read("SWIFT_LINTER_PATH") == nil else { return invalid }
+        let source: Swift.String
+        do throws(File.System.Read.Full.Error) {
+            source = try Lint.File.Single.contents(of: manifest)
+        } catch {
+            return invalid
+        }
+        guard !Lint.File.Single.Detection.hasMagicComment(in: source) else { return invalid }
+        return "\(name) cannot be resolved: it lacks its first line. Add this line at the top of the file:\n"
+            + "// \(Lint.File.Single.Detection.header) 0.1"
     }
 
     fileprivate static func manifestDependencies() -> [Manifest::Manifest.Dependency]? {

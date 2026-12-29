@@ -7,6 +7,7 @@
     import Lint_Place
     import Lint_Reporter
     import Process
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     #if canImport(Darwin)
@@ -379,7 +380,7 @@
             }
 
             @Test
-            func `An unset linter path exits nonzero instead of linting with zero rules`() throws {
+            func `A Lint.swift without its first line exits nonzero and names the line`() throws {
                 guard let cli = Self.cli() else { return }
                 try File.Directory.temporary { directory in
                     let fixture = try Executable.copy(of: "manifest-unresolvable", in: directory)
@@ -396,8 +397,31 @@
                     #expect(output.status == .exited(code: 1))
                     #expect(output.stdout?.isEmpty == true)
                     #expect(stderr.contains("[swift-linter] error: manifest resolution failed:"))
-                    #expect(stderr.contains("SWIFT_LINTER_PATH"))
+                    #expect(stderr.contains("lacks its first line"))
+                    #expect(stderr.contains("// swift-linter-tools-version: 0.1"))
+                    #expect(!stderr.contains("SWIFT_LINTER_PATH"))
                     #expect(!stderr.contains("0 active rules"))
+                }
+            }
+
+            @Test(.hang)
+            func `A rule written in the Lint.swift of a package outside the fleet is built and finds`() throws {
+                guard let cli = Self.cli() else { return }
+                try File.Directory.temporary { directory in
+                    let package = try Executable.copy(of: "outside-package", in: directory)
+                    guard
+                        let output = Executable.run(
+                            cli,
+                            arguments: ["--exit-policy", "strict", package],
+                            environment: Executable.environment(linter: Executable.root())
+                        )
+                    else { return }
+                    let stdout = Executable.stdout(output)
+                    #expect(output.status == .exited(code: 1), "\(Executable.stderr(output))")
+                    #expect(
+                        stdout.contains("Sources/Outside/Outside.swift:1:26: error: force unwrap:"),
+                        "\(stdout)"
+                    )
                 }
             }
 

@@ -1,7 +1,5 @@
 #if Runner
     import Lint_Engine
-    import Package_Manager_Model
-    import Path
 
     extension Lint.Rule {
         fileprivate static let `dependencies fixture` = Lint.Rule(

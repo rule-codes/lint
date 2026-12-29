@@ -30,21 +30,26 @@
     extension Lint.CLI {
         static let configuration = Command.Configuration(
             name: "swift-linter",
-            abstract: "SwiftSyntax-based AST linter for the swift-molecules ecosystem.",
+            abstract: "Lint Swift source with rules written in Swift.",
             discussion: """
-                Augments SwiftLint by hosting AST-shaped rules whose predicate cannot \
-                be expressed as a regex on source text. The engine ships rule-pack-\
-                agnostic — without an explicit configuration, zero rules fire.
+                swift-linter reads the Swift files you name, runs lint rules over their syntax \
+                and prints what the rules find. It has no rules of its own to run: the package \
+                you lint says which rules run.
 
-                Three consumer shapes are detected at the package root, in priority \
-                order: (1) a single-file `Lint.swift` with a `// swift-linter-tools-\
-                version:` magic-comment header (Shape γ — recommended; declares \
-                SwiftPM deps + rule activations in one file), (2) a `Lint/` nested \
-                SwiftPM package (the prior recommended shape; consumers wire engine \
-                + rule packs in its `Package.swift`), or (3) a legacy single-file \
-                `Lint.swift` declaring `let manifest: Lint.Manifest` (inert post-\
-                Phase-B.1 decouple). When none is present, the CLI runs with the \
-                empty default Configuration.
+                It says so in a file named Lint.swift at its root. The first line of that \
+                file is
+
+                    // swift-linter-tools-version: 0.1
+
+                Below it, Lint.run(dependencies:) names the packages that hold rules, and its \
+                closure names the rules to run. A rule can also be written in Lint.swift \
+                itself. swift-linter makes a small program from Lint.swift, builds it with \
+                swift and runs it on your files. The first build takes several minutes.
+
+                A package can instead hold its own package in the folder Lint, with an \
+                executable named Lint that swift-linter runs. With neither, no rule runs.
+
+                The exit status is 2 when a file could not be measured.
                 """
         )
 
@@ -54,7 +59,10 @@
                     \.paths,
                     name: "paths",
                     help: .init(
-                        abstract: "Paths to lint (files or directories). Defaults to current directory.",
+                        abstract: """
+                            Files or directories to lint. The first one is the root of the package \
+                            whose Lint.swift is read.
+                            """,
                         defaults: "."
                     )
                 )
@@ -62,7 +70,7 @@
                     \.format,
                     name: .long(.literal("format")),
                     help: .init(
-                        abstract: "Output format. Choices: text, sarif, or structured.",
+                        abstract: "How findings are printed: text, sarif or structured.",
                         defaults: "text"
                     ),
                     transform: Lint.CLI.choice
@@ -70,14 +78,22 @@
                 Command.Option(
                     \.linter,
                     name: .long(.literal("lint-swift-path")),
-                    help: .init(abstract: "Path to Lint.swift. Defaults to <path>/Lint.swift if present.")
+                    help: .init(
+                        abstract: """
+                            A file without the first line above, holding `let manifest: Lint.Manifest` \
+                            to leave rules or paths out. It needs SWIFT_LINTER_PATH, a checkout of \
+                            rule-codes/lint, and is not read when Lint.swift has the first line.
+                            """
+                    )
                 )
                 Command.Option(
                     \.localRunner,
                     name: .long(.literal("local-runner")),
                     help: .init(
-                        abstract:
-                            "Run a workspace-built rule runner; reject configurations that require package evaluation."
+                        abstract: """
+                            A runner program already built, used instead of building one. It works \
+                            only when Lint.swift names a rule set that this program holds.
+                            """
                     )
                 )
                 Command.Option(
@@ -85,8 +101,8 @@
                     name: .long(.literal("exit-policy")),
                     help: .init(
                         abstract: """
-                            Exit policy. Choices: advisory (exit 0 always), strict (exit non-zero when any \
-                            finding has severity:error). The legacy --strict option is honored.
+                            advisory exits with 0 whatever the rules find; strict exits with 1 when \
+                            a finding is an error.
                             """,
                         defaults: "advisory"
                     ),

@@ -268,12 +268,9 @@ let package = Package(
                 .target(name: "Lint Place"),
                 .target(name: "Lint Reporter"),
                 .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Runner"])),
-                .product(name: "Git", package: "git", condition: .when(traits: ["Runner"])),
                 .product(name: "File System", package: "file-system", condition: .when(traits: ["Runner"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Runner"])),
                 .product(name: "Path", package: "path", condition: .when(traits: ["Runner"])),
-                .product(name: "Package Manager Model", package: "package-manager", condition: .when(traits: ["Runner"])),
-                .product(name: "URI", package: "uri", condition: .when(traits: ["Runner"])),
                 .product(name: "Process", package: "process", condition: .when(traits: ["Runner"])),
                 .product(name: "Process Current", package: "process", condition: .when(traits: ["Runner"])),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions", condition: .when(traits: ["Runner"])),
@@ -299,9 +296,7 @@ let package = Package(
         .executableTarget(
             name: "lint-engine-dependencies-fixture",
             dependencies: [
-                .target(name: "Lint Engine"),
-                .product(name: "Package Manager Model", package: "package-manager", condition: .when(traits: ["Runner"])),
-                .product(name: "Path", package: "path", condition: .when(traits: ["Runner"])),
+                .target(name: "Lint Engine")
             ],
             path: "Tests/Fixtures/dependencies-executable"
         ),
@@ -329,11 +324,6 @@ let package = Package(
                 .product(name: "Environment", package: "environment", condition: .when(traits: ["Runner"])),
                 .product(name: "File System", package: "file-system", condition: .when(traits: ["Runner"])),
                 .product(name: "Process", package: "process", condition: .when(traits: ["Runner"])),
-                .product(name: "Git", package: "git", condition: .when(traits: ["Runner"])),
-                .product(name: "Package Manager Model", package: "package-manager", condition: .when(traits: ["Runner"])),
-                .product(name: "Path", package: "path", condition: .when(traits: ["Runner"])),
-                .product(name: "URI", package: "uri", condition: .when(traits: ["Runner"])),
-                .product(name: "Version", package: "version", condition: .when(traits: ["Runner"])),
             ]
         ),
 
@@ -382,6 +372,7 @@ let package = Package(
                 .product(name: "File System Test Support", package: "file-system", condition: .when(traits: ["Command"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Command"])),
                 .product(name: "Process", package: "process", condition: .when(traits: ["Command"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Command"])),
             ]
         ),
 

@@ -5,7 +5,7 @@
     public import Lint
     public import Lint_Place
     internal import Lint_Reporter
-    public import Package_Manager_Model
+    internal import Path
     internal import Process
     internal import Process_Current
     internal import Standard_Library_Extensions
@@ -218,7 +218,7 @@
         }
 
         public static func run(
-            dependencies: [Package.Dependency],
+            dependencies: [Lint.Dependency],
             @Array<Lint.Rule.Configuration>.Builder rules: () -> [Lint.Rule.Configuration]
         ) {
             _ = dependencies
