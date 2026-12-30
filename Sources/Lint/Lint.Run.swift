@@ -135,7 +135,7 @@ extension Lint.Run {
         var identities: Swift.Set<Lint.Rule.Control.ID> = []
         var evidence: [Control.Evidence] = []
         for entry in entries {
-            guard !entry.rule.controls.isEmpty else {
+            guard !entry.rule.controls.isEmpty || entry.rule.isWanted else {
                 throw .invalidControlCatalog("rule '\(entry.rule.id.underlying)' has zero controls")
             }
             for control in entry.rule.controls {

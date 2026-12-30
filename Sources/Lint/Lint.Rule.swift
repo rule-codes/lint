@@ -218,20 +218,39 @@ extension Lint.Rule {
         repair: @escaping @Sendable (borrowing Lint.Source.Parsed) -> Repair.Proposal = { _ in .refused(.repairUnavailable) },
         observe: @escaping @Sendable (borrowing Lint.Source.Parsed, Diagnostic.Severity) -> Observation
     ) {
-        self.init(
-            id: ID(definition.id),
-            default: severity,
-            suppression: suppression,
-            definition: definition,
-            controls: definition.examples.filter { !$0.place.surroundings.onDisk }.map { Control($0, of: definition.id) },
-            observe: { source, severity in
-                guard definition.applies(source.place) else {
-                    return Observation(findings: [], coverage: .measured, applicability: .inapplicable)
-                }
-                return observe(source, severity)
-            },
-            repair: repair
-        )
+        switch definition.check {
+        case .detector, .none:
+            self.init(
+                id: ID(definition.id),
+                default: severity,
+                suppression: suppression,
+                definition: definition,
+                controls: definition.examples.filter { !$0.place.surroundings.onDisk }.map { Control($0, of: definition.id) },
+                observe: { source, severity in
+                    guard definition.applies(source.place) else {
+                        return Observation(findings: [], coverage: .measured, applicability: .inapplicable)
+                    }
+                    return observe(source, severity)
+                },
+                repair: repair
+            )
+
+        case .wanted:
+            self.init(
+                id: ID(definition.id),
+                default: severity,
+                suppression: suppression,
+                definition: definition,
+                observe: { _, _ in Observation(findings: [], coverage: .measured, applicability: .inapplicable) }
+            )
+        }
+    }
+
+    internal var isWanted: Swift::Bool {
+        switch definition?.check {
+        case .wanted?: true
+        case .detector?, .none?, nil: false
+        }
     }
 }
 

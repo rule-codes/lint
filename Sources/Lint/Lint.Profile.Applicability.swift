@@ -32,6 +32,7 @@ extension Lint.Profile.Applicability {
             id: original.id,
             default: original.severity.default,
             suppression: original.suppression,
+            definition: original.definition,
             controls: original.controls + controls(for: original),
             observe: filtered.observe,
             repair: filtered.repair
