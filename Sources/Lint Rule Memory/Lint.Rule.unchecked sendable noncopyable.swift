@@ -40,7 +40,10 @@
             else {
                 return .visitChildren
             }
-            guard !storesNonSendable(node.memberBlock) else {
+            let isRawLayout = node.attributes.contains { element in
+                element.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "_rawLayout"
+            }
+            guard !isRawLayout, !storesNonSendable(node.memberBlock) else {
                 return .visitChildren
             }
             matches.append(Lint.Rule.Site(unchecked))

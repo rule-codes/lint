@@ -124,6 +124,16 @@ import Lint_Place
         }
 
         @Test
+        func `noncopyable raw layout struct with unchecked Sendable is not flagged`() {
+            let source = """
+                @_rawLayout(likeArrayOf: UInt8, count: n)
+                struct Storage<let n: Int>: ~Copyable, @unchecked Sendable {}
+                """
+            let findings = `Lint.Rule Tests`.`unchecked sendable noncopyable Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
         func `static and computed pointer properties do not exempt the struct`() {
             let source = """
                 struct Reader: ~Copyable, @unchecked Sendable {
