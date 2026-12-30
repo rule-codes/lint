@@ -21,4 +21,8 @@
             return lower < upper
         }
     }
+
+    extension Lint.Dependency.Version: Swift.Hashable {}
+
+    extension Lint.Dependency.Version: Swift.Sendable {}
 #endif

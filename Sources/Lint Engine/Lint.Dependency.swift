@@ -37,4 +37,6 @@
             Self()
         }
     }
+
+    extension Lint.Dependency: Swift.Hashable {}
 #endif
