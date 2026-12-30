@@ -2,16 +2,17 @@
 
 Use this package to write lint rules for Swift source and to say which rules apply where.
 
-Class: atom.
+Class: composition.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/lint", branch: "main")`
 - `.product(name: "Lint", package: "lint")`
 - `.product(name: "Lint Place", package: "lint")`
-- `.product(name: "Lint Reporter", package: "lint")`
+- `.product(name: "Lint Rule Definitions", package: "lint")`
+- `.product(name: "Lint Reporter", package: "lint")`, which needs `traits: ["Reporter"]` on the `.package` line
 - `.product(name: "Lint Rule Structure", package: "lint")`
 - `.product(name: "Lint Rule Memory", package: "lint")`
 - `.product(name: "Lint Rule Testing", package: "lint")`
@@ -23,12 +24,38 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Lint Rule Scope", package: "lint")`
 - `.product(name: "Lint Rule Package", package: "lint")`
 - `.product(name: "Lint Rule Test Support", package: "lint")`
-- `.product(name: "Lint Rule", package: "lint")`
+- `.product(name: "Lint Rule", package: "lint")`, which needs `traits: ["Rule"]` on the `.package` line
+- `.product(name: "Lint Engine", package: "lint")`
+
+Module `Async` here has the same name as the one of vapor/core; to use both, write:
+
+`.product(name: "Async", package: "core", moduleAliases: ["Async": "VaporAsync"])`
+
+Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
+
+`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
+
+Module `Path` here has the same name as the one of mxcl/path.swift; to use both, write:
+
+`.product(name: "Path", package: "path.swift", moduleAliases: ["Path": "MXPath"])`
+
+Module `Path` here has the same name as the one of mxcl/swift-sh, and no alias is known to build both into one app.
+
+Module `Storage` here has the same name as the one of supabase/supabase-swift; to use both, write:
+
+`.product(name: "Storage", package: "supabase-swift", moduleAliases: ["Storage": "SupabaseStorage"])`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
+
+Module `XML` here has the same name as the one of apple/swift-mmio, and no alias is known to build both into one app.
 
 ## Products
 
 - `Lint` (library)
 - `Lint Place` (library)
+- `Lint Rule Definitions` (library)
 - `Lint Reporter` (library)
 - `Lint Rule Structure` (library)
 - `Lint Rule Memory` (library)
@@ -42,11 +69,15 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Lint Rule Package` (library)
 - `Lint Rule Test Support` (library)
 - `Lint Rule` (library)
+- `Lint Engine` (library)
+- `swift-linter` (executable)
 
 ## Traits
 
 - `Rule`
 - `Reporter`
+- `Runner`
+- `Command`
 
 ## Platforms
 
@@ -60,7 +91,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ### Lint
 
-- `Lint` (enum)
 - `Lint.Brand` (enum)
 - `Lint.Configuration` (struct)
 - `Lint.Configuration.Error` (enum)
@@ -97,10 +127,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Lint.Manifest` (struct)
 - `Lint.Manifest.Coder` (struct)
 - `Lint.Manifest.Rules` (struct)
-- `Lint.Place` (struct)
-- `Lint.Place.License` (enum)
-- `Lint.Place.Repository` (struct)
-- `Lint.Place.Surroundings` (struct)
 - `Lint.Profile` (struct)
 - `Lint.Profile.Applicability` (struct)
 - `Lint.Profile.Error` (enum)
@@ -127,6 +153,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Lint.Rule.Repair.Edit` (enum)
 - `Lint.Rule.Repair.Proposal` (enum)
 - `Lint.Rule.Severity` (struct)
+- `Lint.Rule.Site` (struct)
 - `Lint.Rule.Suppression` (struct)
 - `Lint.Rule.Suppression.Directive` (enum)
 - `Lint.Run` (enum)
@@ -147,13 +174,13 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Lint.Scope.Target` (enum)
 - `Lint.Source` (enum)
 - `Lint.Source.Index` (struct)
+- `Lint.Source.Index.Environment` (struct)
 - `Lint.Source.Index.Import` (struct)
 - `Lint.Source.Index.Import.Clause` (struct)
 - `Lint.Source.Index.Kind` (enum)
-- `Lint.Source.Index.License` (enum)
+- `Lint.Source.Index.License` (typealias)
 - `Lint.Source.Name` (struct)
 - `Lint.Source.Parsed` (struct)
-- `Lint.Source.Path` (typealias)
 - `Lint.Source.Walker` (enum)
 - `Lint.Suppression` (struct)
 - `Lint.Suppression.Entry` (struct)
@@ -162,6 +189,22 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Lint.Syntax.Identifier` (enum)
 - `Lint.Syntax.Scope` (enum)
 - `Lint.Visibility` (enum)
+
+### Lint_Engine
+
+- `Lint.Dependency` (struct)
+- `Lint.Dependency.Version` (struct)
+- `Lint.Runner` (enum)
+- `Lint.Runner.Command` (enum)
+- `Lint.Runner.Command.Error` (enum)
+
+### Lint_Place
+
+- `Lint` (enum)
+- `Lint.Place` (struct)
+- `Lint.Place.License` (enum)
+- `Lint.Place.Repository` (struct)
+- `Lint.Place.Surroundings` (struct)
 
 ### Lint_Reporter
 
@@ -173,3 +216,17 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Lint.Reporter.Text` (enum)
 - `Lint.Reporter.Text.Summary` (enum)
 
+### Lint_Rule_Scope
+
+- `Lint.Rule.Scope` (enum)
+- `Lint.Rule.Scope.File` (enum)
+- `Lint.Rule.Scope.Index` (struct)
+
+### Lint_Rule_Structure
+
+- `Lint.Rule.Comment` (enum)
+
+### Lint_Rule_Test_Support
+
+- `Lint.Source.Fixture` (struct)
+- `Lint.Source.Fixture.Failure` (struct)
