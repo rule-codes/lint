@@ -420,7 +420,7 @@
                     #expect(output.status == .exited(code: 1), "\(Executable.stderr(output))")
                     #expect(
                         stdout.contains("Sources/Outside/Outside.swift:1:26: error: force unwrap:"),
-                        "\(stdout)"
+                        "\(stdout)\(Executable.stderr(output))"
                     )
                 }
             }
