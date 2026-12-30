@@ -269,6 +269,7 @@ let package = Package(
                 .target(name: "Lint Reporter"),
                 .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Runner"])),
                 .product(name: "File System", package: "file-system", condition: .when(traits: ["Runner"])),
+                .product(name: "Git", package: "git"),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Runner"])),
                 .product(name: "Path", package: "path", condition: .when(traits: ["Runner"])),
                 .product(name: "Process", package: "process", condition: .when(traits: ["Runner"])),
