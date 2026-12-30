@@ -21,7 +21,7 @@ extension Lint.Source {
             var current = node.parent
             while let candidate = current {
                 if let clause = candidate.as(IfConfigClauseSyntax.self) {
-                    clauses.insert(Self.identifiers(of: clause), at: 0)
+                    clauses.insert(Self.clause(of: clause), at: 0)
                 }
                 current = candidate.parent
             }
@@ -30,44 +30,28 @@ extension Lint.Source {
             return .skipChildren
         }
 
-        private static func identifiers(of clause: IfConfigClauseSyntax) -> Lint.Source.Index.Import.Clause {
-            guard clause.poundKeyword.tokenKind == .poundIf, let condition = clause.condition else {
-                return .init(identifiers: [], isConjunction: true)
-            }
-            let collector = IdentifierCollector(viewMode: .sourceAccurate)
-            collector.walk(condition)
-            return .init(
-                identifiers: collector.negated && collector.disjunctive ? [] : collector.identifiers,
-                isConjunction: !collector.disjunctive
-            )
+        private static func clause(of clause: IfConfigClauseSyntax) -> Lint.Source.Index.Import.Clause {
+            .init(alternatives: clause.condition.map { alternatives(of: $0) } ?? [[]])
         }
 
-        fileprivate final class IdentifierCollector: SyntaxVisitor {
-
-            var identifiers: Swift::Set<Swift::String> = []
-
-            var negated = false
-
-            var disjunctive = false
-
-            override func visit(_ node: BinaryOperatorExprSyntax) -> SyntaxVisitorContinueKind {
-                if node.operator.text == "||" { disjunctive = true }
-                return .skipChildren
+        private static func alternatives(of condition: ExprSyntax) -> Swift::Set<Swift::Set<Swift::String>> {
+            if let reference = condition.as(DeclReferenceExprSyntax.self) { return [[reference.baseName.text]] }
+            if let tuple = condition.as(TupleExprSyntax.self), tuple.elements.count == 1, let inner = tuple.elements.first {
+                return alternatives(of: inner.expression)
             }
-
-            override func visit(_ node: DeclReferenceExprSyntax) -> SyntaxVisitorContinueKind {
-                identifiers.insert(node.baseName.text)
-                return .skipChildren
+            if let prefix = condition.as(PrefixOperatorExprSyntax.self), prefix.operator.text != "!" {
+                return alternatives(of: prefix.expression)
             }
-
-            override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
-                .skipChildren
-            }
-
-            override func visit(_ node: PrefixOperatorExprSyntax) -> SyntaxVisitorContinueKind {
-                guard node.operator.text == "!" else { return .visitChildren }
-                negated = true
-                return .skipChildren
+            guard let sequence = condition.as(SequenceExprSyntax.self) else { return [[]] }
+            let disjuncts = sequence.elements.split { $0.as(BinaryOperatorExprSyntax.self)?.operator.text == "||" }
+            return disjuncts.reduce(into: []) { union, disjunct in
+                let conjuncts = disjunct.filter { !$0.is(BinaryOperatorExprSyntax.self) }
+                union.formUnion(
+                    conjuncts.reduce([[]] as Swift::Set<Swift::Set<Swift::String>>) { product, conjunct in
+                        let factor = alternatives(of: conjunct)
+                        return Swift::Set(product.flatMap { left in factor.map { left.union($0) } })
+                    }
+                )
             }
         }
     }

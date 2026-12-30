@@ -169,7 +169,7 @@ extension `Lint.Source.Index Tests`.Test.Unit {
         #expect(imports.map(\.module) == ["Map", "Span"])
         #expect(imports[0].clauses.map(\.identifiers) == [["Parser"], ["Coder"]])
         #expect(imports[0].guards(among: ["Parser", "Coder"]) == ["Coder"])
-        #expect(!imports[1].isGuarded(by: ["Parser"], among: ["Parser"]))
+        #expect(!imports[1].isGuarded(by: ["Parser"]))
         #expect(index.imports(under: "Sources/Other").isEmpty)
     }
 }
@@ -182,7 +182,7 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
             path: "Sources/Owner/exports.swift"
         )
         let imports = index.imports(under: "").map(\.import)
-        #expect(imports.allSatisfy { !$0.isGuarded(by: ["Parser", "Coder"], among: ["Parser", "Coder"]) })
+        #expect(imports.allSatisfy { !$0.isGuarded(by: ["Parser", "Coder"]) })
     }
 
     @Test
@@ -191,7 +191,7 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
             from: Parser.parse(source: "#if canImport(Parser)\nimport Parser\n#endif"),
             path: "Sources/Owner/exports.swift"
         )
-        #expect(index.imports(under: "Sources")[0].import.isGuarded(by: ["Parser"], among: ["Parser"]) == false)
+        #expect(index.imports(under: "Sources")[0].import.isGuarded(by: ["Parser"]) == false)
     }
 }
 
@@ -204,9 +204,9 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
         )
         let imports = index.imports(under: "").map(\.import)
         let names: Swift::Set<Swift::String> = ["Parser", "Coder"]
-        #expect(imports[0].isGuarded(by: ["Parser"], among: names))
-        #expect(!imports[1].isGuarded(by: ["Parser"], among: names))
-        #expect(imports[1].isGuarded(by: names, among: names))
+        #expect(imports[0].isGuarded(by: ["Parser"]))
+        #expect(!imports[1].isGuarded(by: ["Parser"]))
+        #expect(imports[1].isGuarded(by: names))
     }
 
     @Test
@@ -214,9 +214,33 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
         let conditions = ["Parser && !os(Windows)", "!DEBUG && Parser", "Parser && !Coder", "!(Parser && Coder)", "Parser || !Coder"]
         let source = conditions.map { "#if \($0)\nimport Map\n#endif" }.joined(separator: "\n")
         let imports = Lint.Source.Index.collect(from: Parser.parse(source: source), path: "Package.swift").imports(under: "").map(\.import)
-        let names: Swift::Set<Swift::String> = ["Parser", "Coder"]
-        #expect(imports.map { $0.isGuarded(by: ["Parser"], among: names) } == [true, true, true, false, false])
-        #expect(!imports[2].isGuarded(by: ["Coder"], among: names))
+        #expect(imports.map { $0.isGuarded(by: ["Parser"]) } == [true, true, true, false, false])
+        #expect(!imports[2].isGuarded(by: ["Coder"]))
+    }
+}
+
+extension `Lint.Source.Index Tests`.Test.`Edge Case` {
+    @Test
+    func `a condition guards by its structure, however its terms are grouped`() {
+        let conditions = [
+            "Event && Blocking && (Completion || !os(Windows))",
+            "(Event && os(Linux)) || (Event && !DEBUG)",
+            "Event && Completion || Blocking",
+            "Completion || os(Linux)",
+        ]
+        let source = conditions.map { "#if \($0)\nimport Map\n#endif" }.joined(separator: "\n")
+        let imports = Lint.Source.Index.collect(from: Parser.parse(source: source), path: "Package.swift").imports(under: "").map(\.import)
+        #expect(imports.map { $0.isGuarded(by: ["Event"]) } == [true, true, false, false])
+        #expect(imports[2].isGuarded(by: ["Event", "Blocking"]))
+    }
+
+    @Test
+    func `an elseif branch is guarded by its own condition`() {
+        let index = Lint.Source.Index.collect(
+            from: Parser.parse(source: "#if os(Linux)\n#elseif Parser\nimport Map\n#endif"),
+            path: "Package.swift"
+        )
+        #expect(index.imports(under: "")[0].import.isGuarded(by: ["Parser"]))
     }
 }
 
@@ -305,7 +329,7 @@ extension `Lint.Source.Index Tests`.Test.Unit {
     func `the guards of an import are the names of its innermost clause that asks for one`() {
         let guarded = Lint.Source.Index.Import(
             module: "Alpha",
-            clauses: [.init(identifiers: ["Trait", "Other"], isConjunction: true)],
+            clauses: [.init(alternatives: [["Trait", "Other"]])],
             line: 1
         )
         #expect(guarded.guards(among: ["Trait"]) == ["Trait"])

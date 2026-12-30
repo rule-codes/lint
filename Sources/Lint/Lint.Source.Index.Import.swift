@@ -23,15 +23,8 @@ extension Lint.Source.Index {
 extension Lint.Source.Index.Import {
 
     @inlinable
-    public func isGuarded(
-        by allowed: Swift::Set<Swift::String>,
-        among names: Swift::Set<Swift::String>
-    ) -> Swift::Bool {
-        clauses.contains { clause in
-            let named = clause.identifiers.intersection(names)
-            guard !named.isEmpty else { return false }
-            return clause.isConjunction ? !named.isDisjoint(with: allowed) : named.isSubset(of: allowed)
-        }
+    public func isGuarded(by allowed: Swift::Set<Swift::String>) -> Swift::Bool {
+        clauses.contains { $0.implies(allowed) }
     }
 
     @inlinable

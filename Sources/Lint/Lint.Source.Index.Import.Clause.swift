@@ -4,14 +4,24 @@ extension Lint.Source.Index.Import {
 
     public struct Clause: Sendable, Hashable {
 
-        public var identifiers: Swift::Set<Swift::String>
-
-        public var isConjunction: Swift::Bool
+        public var alternatives: Swift::Set<Swift::Set<Swift::String>>
 
         @inlinable
-        public init(identifiers: Swift::Set<Swift::String>, isConjunction: Swift::Bool) {
-            self.identifiers = identifiers
-            self.isConjunction = isConjunction
+        public init(alternatives: Swift::Set<Swift::Set<Swift::String>>) {
+            self.alternatives = alternatives
         }
+    }
+}
+
+extension Lint.Source.Index.Import.Clause {
+
+    @inlinable
+    public var identifiers: Swift::Set<Swift::String> {
+        alternatives.reduce(into: []) { $0.formUnion($1) }
+    }
+
+    @inlinable
+    public func implies(_ names: Swift::Set<Swift::String>) -> Swift::Bool {
+        alternatives.allSatisfy { !$0.isDisjoint(with: names) }
     }
 }
