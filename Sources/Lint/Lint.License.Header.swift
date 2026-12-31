@@ -3,7 +3,7 @@ public import Lint_Place
 
 extension Lint.License {
 
-    @frozen public struct Header: Sendable, Equatable {
+    @frozen public struct Header: Equatable {
 
         public let start: Cardinal
 

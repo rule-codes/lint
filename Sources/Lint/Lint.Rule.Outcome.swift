@@ -2,7 +2,7 @@ public import Lint_Place
 
 extension Lint.Rule {
 
-    @frozen public struct Outcome: Sendable, Equatable {
+    @frozen public struct Outcome: Equatable {
         public let control: Swift::String
         public let expected: Tally
         public let actual: Tally

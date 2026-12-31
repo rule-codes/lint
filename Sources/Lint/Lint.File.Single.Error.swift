@@ -3,7 +3,7 @@ public import Lint_Place
 
 extension Lint.File.Single {
 
-    public enum Error: Swift.Error, Swift.Sendable {
+    public enum Error: Swift.Error {
 
         case readFailed(path: File.Path, description: Swift.String)
 

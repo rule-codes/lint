@@ -3,7 +3,7 @@ public import Lint_Place
 
 extension Lint.File.Single.Channel {
 
-    public enum Error: Swift.Error, Swift.Sendable {
+    public enum Error: Swift.Error {
 
         case invalidPath(variable: Swift.String, raw: Swift.String, description: Swift.String)
 

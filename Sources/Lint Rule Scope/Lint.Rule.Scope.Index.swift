@@ -7,7 +7,7 @@
 
     extension Lint.Rule.Scope {
 
-        @frozen public struct Index: Sendable, Hashable {
+        @frozen public struct Index: Hashable {
 
             public var views: Swift::Set<Swift::String> = []
 

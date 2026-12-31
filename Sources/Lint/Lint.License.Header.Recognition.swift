@@ -2,7 +2,7 @@ public import Lint_Place
 
 extension Lint.License.Header {
 
-    @frozen public enum Recognition: Sendable, Equatable {
+    @frozen public enum Recognition: Equatable {
         case absent
         case complete(Lint.License.Header)
         case refused(Refusal)

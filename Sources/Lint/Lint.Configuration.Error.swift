@@ -2,7 +2,7 @@ public import Lint_Place
 
 extension Lint.Configuration {
 
-    public enum Error: Swift::Error, Hashable, Sendable {
+    public enum Error: Swift::Error, Hashable {
         case fileNotReadable(path: Swift::String)
         case malformed(path: Swift::String, reason: Swift::String)
         case unknownRuleID(Lint.Rule.ID, path: Swift::String)

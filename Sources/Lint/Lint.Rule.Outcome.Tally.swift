@@ -3,7 +3,7 @@ public import Lint_Place
 
 extension Lint.Rule.Outcome {
 
-    @frozen public struct Tally: Sendable, Equatable {
+    @frozen public struct Tally: Equatable {
         public let count: Cardinal
         public let applicability: Lint.Rule.Observation.Applicability
 

@@ -4,7 +4,7 @@ public import Lint_Place
 
 extension Lint.Run {
 
-    public enum Error: Swift.Error, Hashable, Sendable {
+    public enum Error: Swift.Error, Hashable {
         case folderNotSearchable(path: File.Path, cause: Glob.Error)
         case fileNotReadable(path: File.Path)
         case nonUTF8(path: File.Path)

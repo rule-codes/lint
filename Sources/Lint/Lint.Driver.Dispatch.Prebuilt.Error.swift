@@ -3,7 +3,7 @@ public import Lint_Place
 internal import Process
 
 extension Lint.Driver.Dispatch.Prebuilt {
-    public enum Error: Swift.Error, Swift.Sendable {
+    public enum Error: Swift.Error {
 
         case spawnFailed(executable: Swift.String, description: Swift.String)
     }
