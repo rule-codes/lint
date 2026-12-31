@@ -15,6 +15,14 @@
             return nil
         }
 
+        public static func property(of expression: ExprSyntax) -> Swift::String? {
+            if let reference = expression.as(DeclReferenceExprSyntax.self) { return reference.baseName.text }
+            guard let member = expression.as(MemberAccessExprSyntax.self),
+                member.base?.as(DeclReferenceExprSyntax.self)?.baseName.tokenKind == .keyword(.self)
+            else { return nil }
+            return member.declName.baseName.text
+        }
+
         public static func isSendable(_ inherited: InheritedTypeSyntax) -> Swift::Bool {
             var current = inherited.type
             while let attributed = current.as(AttributedTypeSyntax.self) {
