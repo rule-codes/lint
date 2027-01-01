@@ -116,8 +116,38 @@ extension Lint.Source {
             index.members[owner, default: []].insert(Lint.Syntax.Identifier.unescaped(name.text))
         }
 
+        private func recordReferences(
+            _ name: Swift::String,
+            of body: some SyntaxProtocol,
+            from node: Syntax,
+            parameters: FunctionParameterListSyntax? = nil
+        ) {
+            let owner = Lint.Source.Index.owner(of: node).map { Lint.Source.Index.leaf(of: $0) }
+            let shadowing = Swift::Set(
+                parameters?.map { Lint.Syntax.Identifier.unescaped(($0.secondName ?? $0.firstName).text) } ?? []
+            )
+            index.references[Lint.Syntax.Identifier.unescaped(name), default: []].formUnion(
+                Lint.Source.Index.references(in: body, of: owner, shadowing: shadowing)
+            )
+        }
+
+        override func visit(_ node: InitializerDeclSyntax) -> SyntaxVisitorContinueKind {
+            if let body = node.body, let owner = Lint.Source.Index.owner(of: Syntax(node)) {
+                recordReferences(
+                    Lint.Source.Index.leaf(of: owner),
+                    of: body,
+                    from: Syntax(node),
+                    parameters: node.signature.parameterClause.parameters
+                )
+            }
+            return .visitChildren
+        }
+
         override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
             recordMember(node.name, Syntax(node))
+            if let body = node.body {
+                recordReferences(node.name.text, of: body, from: Syntax(node), parameters: node.signature.parameterClause.parameters)
+            }
             let isStatic = node.modifiers.contains { $0.name.text == "static" }
             if !isStatic, Lint.Source.Index.Environment.isWork(node), let owner = Lint.Source.Index.owner(of: Syntax(node)) {
                 index.environment.working.insert(owner)
@@ -130,6 +160,9 @@ extension Lint.Source {
                 guard let pattern = binding.pattern.as(IdentifierPatternSyntax.self) else { continue }
                 recordMember(pattern.identifier, Syntax(node))
                 recordValue(pattern.identifier, binding, of: node)
+                if let accessors = binding.accessorBlock {
+                    recordReferences(pattern.identifier.text, of: accessors, from: Syntax(node))
+                }
             }
             return .visitChildren
         }

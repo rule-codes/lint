@@ -581,3 +581,36 @@ extension `Lint.Source.Index Tests`.Test.`Edge Case` {
         #expect(empty.repository == first)
     }
 }
+
+extension `Lint.Source.Index Tests`.Test.Unit {
+    @Test
+    func `a name is reached through helpers in other files`() {
+        let index = Lint.Source.Index.of(
+            "extension Signer { func sign(_ key: [UInt8]) { Limbs(key).held() } }",
+            "struct Limbs { init(_ bytes: [UInt8]) { self.init(marked: Primitive.secret(bytes)) } }",
+            "enum Primitive { static func secret(_ bytes: [UInt8]) -> [UInt8] { CPU.Secret.mark(bytes) } }"
+        )
+        #expect(index.reaches("Secret.mark", from: ["sign"]))
+        #expect(index.reaches("Secret.mark", from: ["Limbs"]))
+        #expect(!index.reaches("Secret.mark", from: ["held"]))
+    }
+
+    @Test
+    func `a computed property is a way to a name`() {
+        let index = Lint.Source.Index.of("extension Limbs { var marked: Self { Self(CPU.Secret.mark(value)) } }")
+        #expect(index.reaches("Secret.mark", from: ["marked"]))
+    }
+}
+
+extension `Lint.Source.Index Tests`.Test.`Edge Case` {
+    @Test
+    func `a parameter or a base that shares the name of a function leads nowhere`() {
+        let index = Lint.Source.Index.of(
+            "func key() { CPU.Secret.mark(value) }",
+            "struct Client { init(key: String) { self.value = key } }",
+            "func open() { other.mark(key.count) }"
+        )
+        #expect(!index.reaches("Secret.mark", from: ["Client"]))
+        #expect(!index.reaches("Secret.mark", from: ["open"]))
+    }
+}

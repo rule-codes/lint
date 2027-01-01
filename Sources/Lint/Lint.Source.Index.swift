@@ -41,6 +41,8 @@ extension Lint.Source {
 
         public var overrides: [Swift::String: Swift::Set<Swift::String>]
 
+        public var references: [Swift::String: Swift::Set<Swift::String>] = [:]
+
         public var environment = Environment()
 
         @inlinable
@@ -129,6 +131,7 @@ extension Lint.Source.Index {
         classes.merge(other.classes) { $0.union($1) }
         overrides.merge(other.overrides) { $0.union($1) }
         environment.merge(other.environment)
+        references.merge(other.references) { $0.union($1) }
     }
 
     public static func owner(of node: Syntax) -> Swift::String? {
