@@ -5,6 +5,7 @@ import Lint_Place
     import File_System
     import Foundation
     import Kernel
+    import Process
     import Standard_Library_Extensions_Test_Support
     import Testing
 
@@ -31,7 +32,11 @@ import Lint_Place
         }
 
         func script(_ body: Swift.String, named name: Swift.String) throws -> File.Path {
-            let path = try write("#!/bin/sh\n\(body)\n", to: name)
+            let text = try write("#!/bin/sh\n\(body)\n", to: "\(name).text")
+            let target = root.string + "/" + name
+            let path = try File.Path(target)
+            let copy = try Process.Spawn.run(.init(executable: "/bin/cp", arguments: [text.string, path.string]))
+            try #require(copy.status == .exited(code: 0))
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path.string)
             return path
         }
