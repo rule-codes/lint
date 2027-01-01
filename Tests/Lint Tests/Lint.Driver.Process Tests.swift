@@ -5,6 +5,7 @@ import Lint_Place
     import File_System
     import Foundation
     import Kernel
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Lint
@@ -185,7 +186,7 @@ import Lint_Place
         }
 
         #if os(macOS) || os(Linux)
-            @Test(.timeLimit(.minutes(5)))
+            @Test(.hang)
             func `a Lint.swift without a header is evaluated against the linter that the environment names`() throws {
                 try standIns()
                 _ = try write("import Lint_Engine\n\nlet manifest = Manifest(disabled: \"one\", excluded: \"Generated\")\n", to: "consumer/Lint.swift")

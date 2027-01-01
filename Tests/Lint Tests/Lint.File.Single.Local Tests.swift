@@ -1,5 +1,6 @@
 import File_System
 import Lint_Place
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Lint
@@ -10,7 +11,7 @@ extension `Lint.File.Single Tests`.Test {
 }
 
 extension `Lint.File.Single Tests`.Test.`Local runner` {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Unsupported selections fail before package evaluation or runner execution`() throws {
         let components = #filePath.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "/" || $0 == "\\" })
         let root = components.dropLast(3).joined(separator: "/")

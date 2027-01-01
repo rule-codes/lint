@@ -1,5 +1,6 @@
 import File_System
 import Lint_Place
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Lint
@@ -22,7 +23,7 @@ extension `Lint.Driver.Nested Tests` {
             return root
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `detect flips from false to true when Lint Package_swift appears`() throws {
             let root = try Self.makeTemporaryRoot(key: "detectFlipsWhenLintPackageAppears")
             defer { try? File.System.Delete.delete(at: root, contents: true ? .deleted : .kept) }
@@ -38,7 +39,7 @@ extension `Lint.Driver.Nested Tests` {
             #expect(Lint.Driver.Nested.detect(at: root.string) == true)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `detect returns false for a Lint directory without Package_swift`() throws {
             let root = try Self.makeTemporaryRoot(key: "detectLintDirectoryWithoutPackage")
             defer { try? File.System.Delete.delete(at: root, contents: true ? .deleted : .kept) }
@@ -57,7 +58,7 @@ extension `Lint.Driver.Nested Tests` {
             #expect(detected == false)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `A stale Package_resolved is removed before dispatch`() throws {
             let root = try Self.makeTemporaryRoot(key: "invalidateRemovesStaleResolvedManifest")
             defer { try? File.System.Delete.delete(at: root, contents: true ? .deleted : .kept) }
@@ -78,7 +79,7 @@ extension `Lint.Driver.Nested Tests` {
             #expect(!File(resolvedManifestPath).stat.exists)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `A stale cached workspace-state is also removed`() throws {
             let root = try Self.makeTemporaryRoot(key: "invalidateRemovesStaleWorkspaceState")
             defer { try? File.System.Delete.delete(at: root, contents: true ? .deleted : .kept) }
@@ -103,7 +104,7 @@ extension `Lint.Driver.Nested Tests` {
             #expect(!File(workspaceStatePath).stat.exists)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Invalidation leaves the rest of the build cache untouched`() throws {
             let root = try Self.makeTemporaryRoot(key: "invalidatePreservesObjectCache")
             defer { try? File.System.Delete.delete(at: root, contents: true ? .deleted : .kept) }
@@ -124,7 +125,7 @@ extension `Lint.Driver.Nested Tests` {
             #expect(File(unrelatedArtifact).stat.exists)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `First-ever dispatch has no resolution state to remove, and is not an error`() throws {
             let root = try Self.makeTemporaryRoot(key: "invalidateFirstEverDispatch")
             defer { try? File.System.Delete.delete(at: root, contents: true ? .deleted : .kept) }
@@ -137,7 +138,7 @@ extension `Lint.Driver.Nested Tests` {
             )
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Invalidation is idempotent across repeated calls`() throws {
             let root = try Self.makeTemporaryRoot(key: "invalidateIsIdempotent")
             defer { try? File.System.Delete.delete(at: root, contents: true ? .deleted : .kept) }
@@ -161,7 +162,7 @@ extension `Lint.Driver.Nested Tests` {
             #expect(!File(buildDirectory / "workspace-state.json").stat.exists)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `dispatch clears a stale Package_resolved before spawning`() throws {
             let root = try Self.makeTemporaryRoot(key: "dispatchClearsStalePin")
             defer { try? File.System.Delete.delete(at: root, contents: true ? .deleted : .kept) }

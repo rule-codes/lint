@@ -2,13 +2,14 @@ import File_System
 import Foundation
 import Glob
 import Lint_Place
+import Standard_Library_Extensions_Test_Support
 import SwiftParser
 import Testing
 
 @testable import Lint
 
 extension `Lint.Source.Walker Tests`.Test.Integration {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `documents(under:) lists every markdown file, catalogs included, outside build state`() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("walker-documents-\(UUID().uuidString)")
         let root = try File.Path(directory.path)
@@ -27,7 +28,7 @@ extension `Lint.Source.Walker Tests`.Test.Integration {
 }
 
 extension `Lint.Source.Walker Tests`.Test.Integration {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `packages(under:) lists each folder holding a nested package manifest, outside build state`() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("walker-packages-\(UUID().uuidString)")
         let root = try File.Path(directory.path)
@@ -57,7 +58,7 @@ extension `Lint.Source.Walker Tests`.Test.`Edge Case` {
         #expect(try Lint.Source.Walker.documents(under: file).isEmpty)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a folder that is not there fails every search`() throws {
         let root = try File.Path.Temporary.unique(prefix: "lint-walker-", key: "missing", suffix: "")
         #expect(throws: Glob.Error.self) { try Lint.Source.Walker.paths(under: root) }
@@ -65,7 +66,7 @@ extension `Lint.Source.Walker Tests`.Test.`Edge Case` {
         #expect(throws: Glob.Error.self) { try Lint.Source.Walker.documents(under: root) }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a manifest that cannot be read bounds no nested package`() throws {
         let root = try File.Path.Temporary.unique(prefix: "lint-walker-", key: "broken", suffix: "")
         defer { File.Path.Temporary.remove(root) }
