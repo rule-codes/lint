@@ -1,21 +1,23 @@
 public import Lint_Place
 
-extension Guidance.Rule<Lint.Place> {
+extension Lint.Definition {
     public static var `borrowing self short circuit`: Self {
-        Self(
-            "borrowing self short circuit",
-            statement: "operator overload with `borrowing Self` parameters uses `&&` / `||` in its body — Swift 6.3 rejects chained "
-                + "property access across the short-circuit boundary as `borrowed value escapes its borrow scope`.",
-            reason: "Use tuple comparison `(lhs.a, lhs.b) < (rhs.a, rhs.b)` or local `let` bindings materialising the values before "
-                + "the short-circuit.",
-            basis: .judgement("IMPL-094"),
-            fix: nil,
-            applies: .always,
-            check: .detector(
-                sees: "operator functions with a `borrowing Self` parameter whose body uses `&&` or `||` on those parameters; other "
-                    + "functions are passed over",
-                repair: .cheap
+        Lint.Definition(
+            Rule::Rule(
+                "borrowing self short circuit",
+                statement: "operator overload with `borrowing Self` parameters uses `&&` / `||` in its body — Swift 6.3 rejects chained "
+                    + "property access across the short-circuit boundary as `borrowed value escapes its borrow scope`.",
+                reason: "Use tuple comparison `(lhs.a, lhs.b) < (rhs.a, rhs.b)` or local `let` bindings materialising the values before "
+                    + "the short-circuit.",
+                basis: .judgement("IMPL-094"),
+                fix: nil,
+                check: .detector(
+                    sees: "operator functions with a `borrowing Self` parameter whose body uses `&&` or `||` on those parameters; other "
+                        + "functions are passed over",
+                    repair: .cheap
+                )
             ),
+            applies: .always,
             examples: [
                 .breach(
                     "disjunction",

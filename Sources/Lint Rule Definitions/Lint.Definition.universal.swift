@@ -1,6 +1,6 @@
 public import Lint_Place
 
-extension Guidance.Rule<Lint.Place> {
+extension Lint.Definition {
     public static var `universal`: [Self] {
         [
             .`typed throws cannot use self error`,

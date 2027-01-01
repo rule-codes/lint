@@ -8,14 +8,16 @@ import Lint_Place
 
     @Suite
     struct `Lint.Rule.Definition Tests` {
-        static let definition = Guidance.Rule<Lint.Place>(
-            "one letter",
-            statement: "A constant has a name of more than one letter.",
-            reason: "One letter says nothing.",
-            basis: .judgement(nil),
-            fix: "name what it holds",
+        static let definition = Lint.Definition(
+            Rule::Rule(
+                "one letter",
+                statement: "A constant has a name of more than one letter.",
+                reason: "One letter says nothing.",
+                basis: .judgement(nil),
+                fix: "name what it holds",
+                check: .detector(sees: "a `let` with one letter", repair: .cheap)
+            ),
             applies: .all([.not(.tests), .imports("Shop", where: { $0 == "Shop" })]),
-            check: .detector(sees: "a `let` with one letter", repair: .cheap),
             examples: [
                 .breach("constant", at: "Sources/A/A.swift", "import Shop\nlet a = 1"),
                 .passes("long name", at: "Sources/A/A.swift", "import Shop\nlet age = 1"),
@@ -53,7 +55,7 @@ import Lint_Place
         @Test
         func `a finding has the message of the definition, the severity asked for and the place of the site`() {
             let finding = Self.observe("import Shop\n\nlet a = 1", at: "Sources/A/A.swift").findings.first
-            #expect(finding?.message == Self.definition.message("`a` is one letter."))
+            #expect(finding?.message == Self.definition.rule.message("`a` is one letter."))
             #expect(finding?.severity == .error)
             #expect(finding?.identifier == "one letter")
             #expect(finding?.location.line == 3)
@@ -61,22 +63,24 @@ import Lint_Place
 
         @Test
         func `another severity or a narrower path keeps the definition`() {
-            #expect(Self.rule.with(default: .error).definition?.id == "one letter")
-            #expect(Self.rule.pinned(to: .error).definition?.id == "one letter")
+            #expect(Self.rule.with(default: .error).definition?.rule.id == "one letter")
+            #expect(Self.rule.pinned(to: .error).definition?.rule.id == "one letter")
         }
 
         @Test
         func `a rule reads the repository it is located in, and an example keeps its own`() {
             let atom = Lint.Place.Repository("a", kind: "atom")
             let standard = Lint.Place.Repository("a", kind: "standard")
-            let definition = Guidance.Rule<Lint.Place>(
-                "atom only",
-                statement: "An atom is empty.",
-                reason: nil,
-                basis: .unstated,
-                fix: nil,
+            let definition = Lint.Definition(
+                Rule::Rule(
+                    "atom only",
+                    statement: "An atom is empty.",
+                    reason: nil,
+                    basis: .unstated,
+                    fix: nil,
+                    check: .detector(sees: "the file", repair: .cheap)
+                ),
                 applies: .holds(Guidance.Fact("in an atom", test: Predicate { $0.repository?.kind == "atom" })),
-                check: .detector(sees: "the file", repair: .cheap),
                 examples: [
                     .breach("in an atom", at: Lint.Place("Sources/A/A.swift", in: atom), "let a = 1"),
                     .outside("in a standard", at: Lint.Place("Sources/A/A.swift", in: standard), "let a = 1"),
@@ -89,7 +93,7 @@ import Lint_Place
             #expect(!Self.observe("let a = 1", at: "Sources/A/A.swift", rule.located(in: standard)).applicability.isApplicable)
             let located = rule.located(in: atom)
             #expect(Self.observe("let a = 1", at: "Sources/A/A.swift", located).findings.map(\.message) == ["[atom only]: An atom is empty. `a` is not."])
-            #expect(located.definition?.id == "atom only")
+            #expect(located.definition?.rule.id == "atom only")
             for rule in [rule, located, rule.located(in: standard)] {
                 for outcome in rule.outcomes() { #expect(outcome.holds, "\(outcome)") }
             }
@@ -101,14 +105,16 @@ import Lint_Place
                 "Package.swift",
                 beside: Lint.Place.Surroundings(files: ["Sources/A/A.swift": "import B"], license: .absent, documents: ["README.md"])
             )
-            let definition = Guidance.Rule<Lint.Place>(
-                "licensed",
-                statement: "A package has a licence.",
-                reason: nil,
-                basis: .unstated,
-                fix: nil,
+            let definition = Lint.Definition(
+                Rule::Rule(
+                    "licensed",
+                    statement: "A package has a licence.",
+                    reason: nil,
+                    basis: .unstated,
+                    fix: nil,
+                    check: .detector(sees: "the licence file", repair: .cheap)
+                ),
                 applies: .always,
-                check: .detector(sees: "the licence file", repair: .cheap),
                 examples: [.breach("without a licence", at: place, "let package = 1")]
             )
             let rule = Lint.Rule(

@@ -1,22 +1,24 @@
 public import Lint_Place
 
-extension Guidance.Rule<Lint.Place> {
+extension Lint.Definition {
     public static var `convention c representability`: Self {
-        Self(
-            "convention c representability",
-            statement: "`@convention(c)` function type takes `UnsafeMutablePointer<UserType>?` for a Swift-defined struct — pure "
-                + "Swift structs (including @safe wrappers) are NOT C-representable and the compiler rejects them in "
-                + "@convention(c) signatures.",
-            reason: "Use `OpaquePointer?` or `UnsafeMutableRawPointer?` in the callback signature; bind the typed wrapper at the "
-                + "callback's first line.",
-            basis: .judgement("PLAT-ARCH-005b"),
-            fix: nil,
-            applies: .always,
-            check: .detector(
-                sees: "the parameters of `@convention(c)` function types that point to a named type; standard library primitives, "
-                    + "lowercase C names and types of C library modules are passed over",
-                repair: .cheap
+        Lint.Definition(
+            Rule::Rule(
+                "convention c representability",
+                statement: "`@convention(c)` function type takes `UnsafeMutablePointer<UserType>?` for a Swift-defined struct — pure "
+                    + "Swift structs (including @safe wrappers) are NOT C-representable and the compiler rejects them in "
+                    + "@convention(c) signatures.",
+                reason: "Use `OpaquePointer?` or `UnsafeMutableRawPointer?` in the callback signature; bind the typed wrapper at the "
+                    + "callback's first line.",
+                basis: .judgement("PLAT-ARCH-005b"),
+                fix: nil,
+                check: .detector(
+                    sees: "the parameters of `@convention(c)` function types that point to a named type; standard library primitives, "
+                        + "lowercase C names and types of C library modules are passed over",
+                    repair: .cheap
+                )
             ),
+            applies: .always,
             examples: [
                 .breach(
                     "swift struct pointer",

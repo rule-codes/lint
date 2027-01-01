@@ -16,7 +16,7 @@ import Lint_Place
     import Testing
 
     @Suite
-    struct `Guidance.Rule.universal Tests` {
+    struct `Lint.Definition.universal Tests` {
         static let detectors: [Lint.Rule] = [
             .`typed throws cannot use self error`,
             .`sending return conditional sendable state`,
@@ -40,20 +40,20 @@ import Lint_Place
 
         @Test
         func `every rule has its detector, and no other rule is listed`() {
-            let stated = Guidance.Rule<Lint.Place>.universal.map(\.id)
+            let stated = Lint.Definition.universal.map(\.rule.id)
             #expect(stated.sorted() == Self.detectors.map(\.id.underlying).sorted())
             #expect(Swift::Set(stated).count == stated.count)
         }
 
-        @Test(arguments: Guidance.Rule<Lint.Place>.universal)
-        func `a rule states one sentence, and shows a breach and code that is none`(rule: Guidance.Rule<Lint.Place>) {
-            let parts = rule.statement.split(separator: "`", omittingEmptySubsequences: false)
+        @Test(arguments: Lint.Definition.universal)
+        func `a rule states one sentence, and shows a breach and code that is none`(definition: Lint.Definition) {
+            let parts = definition.rule.statement.split(separator: "`", omittingEmptySubsequences: false)
             let prose = parts.enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element).joined()
-            #expect(rule.statement.hasSuffix(".") && !prose.dropLast().contains(". "), "\(rule.id)")
-            #expect(rule.examples.contains { if case .breach = $0.outcome { true } else { false } }, "\(rule.id)")
-            #expect(rule.examples.contains { $0.outcome == .passes || $0.outcome == .outside }, "\(rule.id)")
-            #expect(rule.examples.allSatisfy { !$0.name.isEmpty }, "\(rule.id)")
-            #expect(Swift::Set(rule.examples.map(\.name)).count == rule.examples.count, "\(rule.id)")
+            #expect(definition.rule.statement.hasSuffix(".") && !prose.dropLast().contains(". "), "\(definition.rule.id)")
+            #expect(definition.examples.contains { if case .breach = $0.outcome { true } else { false } }, "\(definition.rule.id)")
+            #expect(definition.examples.contains { $0.outcome == .passes || $0.outcome == .outside }, "\(definition.rule.id)")
+            #expect(definition.examples.allSatisfy { !$0.name.isEmpty }, "\(definition.rule.id)")
+            #expect(Swift::Set(definition.examples.map(\.name)).count == definition.examples.count, "\(definition.rule.id)")
         }
 
         @Test(arguments: detectors)
@@ -62,14 +62,14 @@ import Lint_Place
         }
     }
 
-    extension `Guidance.Rule.universal Tests` {
+    extension `Lint.Definition.universal Tests` {
         @Test(
             arguments: [
                 ("Package.swift", true), ("Example/Package@swift-6.3.swift", true), ("Package@swift-6.3.txt", false), ("File.swift", false), ("/", false),
             ] as [(Lint.Place, Bool)]
         )
         func `undeclared imports are looked for in a manifest of any tools version`(place: Lint.Place, applies: Bool) {
-            #expect(Guidance.Rule<Lint.Place>.`undeclared module import`.applies(place) == applies)
+            #expect(Lint.Definition.`undeclared module import`.applies(place) == applies)
         }
     }
 #endif

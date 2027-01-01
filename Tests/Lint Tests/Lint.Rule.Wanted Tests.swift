@@ -6,14 +6,16 @@ import Testing
 
 @Suite
 struct `Lint.Rule.Wanted Tests` {
-    static let definition = Guidance.Rule<Lint.Place>(
-        "wanted fixture",
-        statement: "A file is empty.",
-        reason: nil,
-        basis: .unstated,
-        fix: nil,
+    static let definition = Lint.Definition(
+        Rule::Rule(
+            "wanted fixture",
+            statement: "A file is empty.",
+            reason: nil,
+            basis: .unstated,
+            fix: nil,
+            check: .wanted(issue: "rule-codes/Issues#372")
+        ),
         applies: .always,
-        check: .wanted(issue: "rule-codes/Issues#372"),
         examples: [.breach("constant", at: "Sources/A/A.swift", "let a = 1")]
     )
 
@@ -33,7 +35,7 @@ struct `Lint.Rule.Wanted Tests` {
 
     @Test
     func `a rule whose check is wanted keeps its definition, has no controls and gives no findings`() {
-        #expect(Self.rule.definition?.check == .wanted(issue: "rule-codes/Issues#372"))
+        #expect(Self.rule.definition?.rule.check == .wanted(issue: "rule-codes/Issues#372"))
         #expect(Self.rule.controls.isEmpty)
         let observation = Self.rule.observe(.fixture("let a = 1", path: "Sources/A/A.swift"), .error)
         #expect(observation.findings.isEmpty)
@@ -58,7 +60,7 @@ struct `Lint.Rule.Wanted Tests` {
         let target = try Lint.Profile.Target("Alpha", sourceRoot: "Sources/Alpha/")
         let applicability = try Lint.Profile.Applicability(rule: "wanted fixture", excludedTargets: [target])
         let configured = applicability.apply(to: .enable(Self.rule))
-        #expect(configured.rule.definition?.id == "wanted fixture")
+        #expect(configured.rule.definition?.rule.id == "wanted fixture")
         #expect(configured.rule.controls.isEmpty)
         let configuration = Lint.Configuration {
             configured

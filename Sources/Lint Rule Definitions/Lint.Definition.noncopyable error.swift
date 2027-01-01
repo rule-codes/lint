@@ -1,22 +1,24 @@
 public import Lint_Place
 
-extension Guidance.Rule<Lint.Place> {
+extension Lint.Definition {
     public static var `noncopyable error`: Self {
-        Self(
-            "noncopyable error",
-            statement: "`Error`-conforming types MUST NOT suppress `Copyable`.",
-            reason: "`Swift.Error`'s existential boxing requires `Copyable`. A `~Copyable` Error type fails to compile or to "
-                + "interoperate with the throwing protocol surface. Use a non-throwing `Outcome` enum (`.success`/`.failure`) "
-                + "carrying the move-only value, or hold the move-only state in a copyable handle and reference it from the error.",
-            basis: .judgement("MEM-COPY-002"),
-            fix: nil,
-            applies: .always,
-            check: .detector(
-                sees: "a `~Copyable` type that conforms to `Error` in its declaration or an extension in the same file; a "
-                    + "conformance conditional on every noncopyable parameter being copyable is passed over, except for a parameter that "
-                    + "the type's own `Copyable` extension leaves `~Copyable`",
-                repair: .cheap
+        Lint.Definition(
+            Rule::Rule(
+                "noncopyable error",
+                statement: "`Error`-conforming types MUST NOT suppress `Copyable`.",
+                reason: "`Swift.Error`'s existential boxing requires `Copyable`. A `~Copyable` Error type fails to compile or to "
+                    + "interoperate with the throwing protocol surface. Use a non-throwing `Outcome` enum (`.success`/`.failure`) "
+                    + "carrying the move-only value, or hold the move-only state in a copyable handle and reference it from the error.",
+                basis: .judgement("MEM-COPY-002"),
+                fix: nil,
+                check: .detector(
+                    sees: "a `~Copyable` type that conforms to `Error` in its declaration or an extension in the same file; a "
+                        + "conformance conditional on every noncopyable parameter being copyable is passed over, except for a parameter that "
+                        + "the type's own `Copyable` extension leaves `~Copyable`",
+                    repair: .cheap
+                )
             ),
+            applies: .always,
             examples: [
                 .breach("conformance", at: "Sources/Memory Core/NoncopyableError.swift", "struct Failure: Error, ~Copyable {}"),
                 .passes("copyable", at: "Sources/Memory Core/CopyableError.swift", "struct Failure: Error {}"),

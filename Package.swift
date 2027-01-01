@@ -88,6 +88,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/guidance", branch: "main"),
+        .package(url: "https://github.com/rule-codes/rule", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/source",
             branch: "main"
@@ -153,9 +154,11 @@ let package = Package(
         .target(
             name: "Lint Place",
             dependencies: [
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Guidance", package: "guidance"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Product Macro", package: "product"),
+                .product(name: "Rule", package: "rule"),
             ]
         ),
         .target(
@@ -218,6 +221,12 @@ let package = Package(
                     package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows], traits: ["Reporter", "Runner"])
                 ),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Place Tests",
+            dependencies: [
+                .target(name: "Lint Place")
             ]
         ),
         .testTarget(

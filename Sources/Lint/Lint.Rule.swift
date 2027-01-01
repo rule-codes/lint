@@ -10,7 +10,7 @@ extension Lint {
 
         public let suppression: Suppression
 
-        public let definition: Guidance.Rule<Lint.Place>?
+        public let definition: Lint.Definition?
 
         public let controls: [Control]
 
@@ -23,7 +23,7 @@ extension Lint {
             id: Lint.Rule.ID,
             default severity: Diagnostic.Severity,
             suppression: Lint.Rule.Suppression = .none,
-            definition: Guidance.Rule<Lint.Place>? = nil,
+            definition: Lint.Definition? = nil,
             controls: [Lint.Rule.Control] = [],
             observe:
                 @escaping @Sendable (borrowing Lint.Source.Parsed, Diagnostic.Severity) ->
@@ -179,7 +179,7 @@ extension Lint.Rule {
 
 extension Lint.Rule {
     public init(
-        _ definition: Guidance.Rule<Lint.Place>,
+        _ definition: Lint.Definition,
         default severity: Diagnostic.Severity = .warning,
         suppression: Suppression = .none,
         repair: @escaping @Sendable (borrowing Lint.Source.Parsed) -> Repair.Proposal = { _ in .refused(.repairUnavailable) },
@@ -200,9 +200,9 @@ extension Lint.Rule {
                         source.record(
                             at: site.position,
                             severity: site.severity ?? severity,
-                            identifier: definition.id,
-                            message: site.named.map { definition.message(case: $0, site.values) }
-                                ?? definition.message(site.found, here: site.here, fix: site.fix)
+                            identifier: definition.rule.id,
+                            message: site.named.map { definition.rule.message(case: $0, site.values) }
+                                ?? definition.rule.message(site.found, here: site.here, fix: site.fix)
                         )
                     )
                 }
@@ -212,20 +212,20 @@ extension Lint.Rule {
     }
 
     public init(
-        _ definition: Guidance.Rule<Lint.Place>,
+        _ definition: Lint.Definition,
         default severity: Diagnostic.Severity = .warning,
         suppression: Suppression = .none,
         repair: @escaping @Sendable (borrowing Lint.Source.Parsed) -> Repair.Proposal = { _ in .refused(.repairUnavailable) },
         observe: @escaping @Sendable (borrowing Lint.Source.Parsed, Diagnostic.Severity) -> Observation
     ) {
-        switch definition.check {
+        switch definition.rule.check {
         case .detector, .none:
             self.init(
-                id: ID(definition.id),
+                id: ID(definition.rule.id),
                 default: severity,
                 suppression: suppression,
                 definition: definition,
-                controls: definition.examples.filter { !$0.place.surroundings.onDisk }.map { Control($0, of: definition.id) },
+                controls: definition.examples.filter { !$0.place.surroundings.onDisk }.map { Control($0, of: definition.rule.id) },
                 observe: { source, severity in
                     guard definition.applies(source.place) else {
                         return Observation(findings: [], coverage: .measured, applicability: .inapplicable)
@@ -237,7 +237,7 @@ extension Lint.Rule {
 
         case .wanted:
             self.init(
-                id: ID(definition.id),
+                id: ID(definition.rule.id),
                 default: severity,
                 suppression: suppression,
                 definition: definition,
@@ -247,7 +247,7 @@ extension Lint.Rule {
     }
 
     internal var isWanted: Swift::Bool {
-        switch definition?.check {
+        switch definition?.rule.check {
         case .wanted?: true
         case .detector?, .none?, nil: false
         }
@@ -265,5 +265,29 @@ extension Lint.Rule {
             observe: { source, severity in self.observe(source.located(in: repository), severity) },
             repair: { source in self.repair(source.located(in: repository)) }
         )
+    }
+}
+
+extension Lint.Rule {
+    @available(*, deprecated, renamed: "Lint.Rule.init(_:default:suppression:repair:sites:)")
+    public init(
+        _ definition: Guidance.Rule<Lint.Place>,
+        default severity: Diagnostic.Severity = .warning,
+        suppression: Suppression = .none,
+        repair: @escaping @Sendable (borrowing Lint.Source.Parsed) -> Repair.Proposal = { _ in .refused(.repairUnavailable) },
+        sites: @escaping @Sendable (borrowing Lint.Source.Parsed) -> [Site]?
+    ) {
+        self.init(Lint.Definition(definition), default: severity, suppression: suppression, repair: repair, sites: sites)
+    }
+
+    @available(*, deprecated, renamed: "Lint.Rule.init(_:default:suppression:repair:observe:)")
+    public init(
+        _ definition: Guidance.Rule<Lint.Place>,
+        default severity: Diagnostic.Severity = .warning,
+        suppression: Suppression = .none,
+        repair: @escaping @Sendable (borrowing Lint.Source.Parsed) -> Repair.Proposal = { _ in .refused(.repairUnavailable) },
+        observe: @escaping @Sendable (borrowing Lint.Source.Parsed, Diagnostic.Severity) -> Observation
+    ) {
+        self.init(Lint.Definition(definition), default: severity, suppression: suppression, repair: repair, observe: observe)
     }
 }

@@ -1,6 +1,6 @@
 public import Lint_Place
 
-extension Guidance.Rule<Lint.Place> {
+extension Lint.Definition {
     public static var `undeclared module import`: Self {
         let manifest = """
             let package = Package(
@@ -19,21 +19,28 @@ extension Guidance.Rule<Lint.Place> {
                 ]
             )
             """
-        return Self(
-            "undeclared module import",
-            statement: "A module that a file imports is a target of its package or a product its manifest names.",
-            reason: "An import of any other module builds only because another dependency pulls the module in.",
-            basis: .judgement("PACKAGE-DEPENDENCY-DECLARED"),
-            fix: nil,
-            cases: [
-                .init(
-                    "undeclared",
-                    "`‹path›:‹line›` imports `‹module›`, which is neither a target of this package nor a product its manifest names. "
-                        + "It builds only because another dependency pulls the module in. Name the product that provides it, or reach it "
-                        + "through the package that re-exports it. The rule reads the manifest's spelling: it checks multi-word modules "
-                        + "(`A_B`) against product and target names, and does not check single-word modules."
+        return Lint.Definition(
+            Rule::Rule(
+                "undeclared module import",
+                statement: "A module that a file imports is a target of its package or a product its manifest names.",
+                reason: "An import of any other module builds only because another dependency pulls the module in.",
+                basis: .judgement("PACKAGE-DEPENDENCY-DECLARED"),
+                fix: nil,
+                cases: [
+                    .init(
+                        "undeclared",
+                        "`‹path›:‹line›` imports `‹module›`, which is neither a target of this package nor a product its manifest names. "
+                            + "It builds only because another dependency pulls the module in. Name the product that provides it, or reach it "
+                            + "through the package that re-exports it. The rule reads the manifest's spelling: it checks multi-word modules "
+                            + "(`A_B`) against product and target names, and does not check single-word modules."
+                    )
+                ],
+                check: .detector(
+                    sees: "the imports under `Sources` and `Tests` against the names in the package manifest; single-word modules, "
+                        + "the toolchain's own `wasi_pthread`, fixtures, `Tests/Allocations` and nested packages are passed over",
+                    repair: .cheap
                 )
-            ],
+            ),
             applies: .holds(
                 Guidance.Fact(
                     "in a file named as a package manifest",
@@ -42,11 +49,6 @@ extension Guidance.Rule<Lint.Place> {
                         return name == "Package.swift" || (name.hasPrefix("Package@swift-") && name.hasSuffix(".swift"))
                     }
                 )
-            ),
-            check: .detector(
-                sees: "the imports under `Sources` and `Tests` against the names in the package manifest; single-word modules, "
-                    + "the toolchain's own `wasi_pthread`, fixtures, `Tests/Allocations` and nested packages are passed over",
-                repair: .cheap
             ),
             examples: [
                 .breach(

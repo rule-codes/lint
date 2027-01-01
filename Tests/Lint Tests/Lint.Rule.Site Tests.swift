@@ -5,14 +5,16 @@ import Testing
 
 @Suite
 struct `Lint.Rule.Site Tests` {
-    static let definition = Guidance.Rule<Lint.Place>(
-        "a site",
-        statement: "A file has no declaration.",
-        reason: nil,
-        basis: .unstated,
-        fix: nil,
+    static let definition = Lint.Definition(
+        Rule::Rule(
+            "a site",
+            statement: "A file has no declaration.",
+            reason: nil,
+            basis: .unstated,
+            fix: nil,
+            check: .detector(sees: "a declaration", repair: .cheap)
+        ),
         applies: .always,
-        check: .detector(sees: "a declaration", repair: .cheap),
         examples: []
     )
 

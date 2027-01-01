@@ -1,22 +1,24 @@
 public import Lint_Place
 
-extension Guidance.Rule<Lint.Place> {
+extension Lint.Definition {
     public static var `blocking call in async`: Self {
-        Self(
-            "blocking call in async",
-            statement: "a call that blocks its thread runs in an async context.",
-            reason: "Under NonisolatedNonsendingByDefault an async function runs on its caller's actor, so this blocks the main "
-                + "actor when the caller is a view or a feature; under @concurrent it still holds a thread of the cooperative pool.",
-            basis: .judgement(nil),
-            fix: "hand the blocking work to a thread made for it in a synchronous closure, `try await Kernel.Thread.Pool.shared.run "
-                + "{ ... }` (swift-threads), and run tools with `Process.Spawn.run` (swift-process) inside it; or use the API's async "
-                + "form and await it.",
-            applies: .always,
-            check: .detector(
-                sees: "calls of known blocking names in async functions, closures and tasks; awaited calls and test targets are "
-                    + "passed over",
-                repair: .cheap
+        Lint.Definition(
+            Rule::Rule(
+                "blocking call in async",
+                statement: "a call that blocks its thread runs in an async context.",
+                reason: "Under NonisolatedNonsendingByDefault an async function runs on its caller's actor, so this blocks the main "
+                    + "actor when the caller is a view or a feature; under @concurrent it still holds a thread of the cooperative pool.",
+                basis: .judgement(nil),
+                fix: "hand the blocking work to a thread made for it in a synchronous closure, `try await Kernel.Thread.Pool.shared.run "
+                    + "{ ... }` (swift-threads), and run tools with `Process.Spawn.run` (swift-process) inside it; or use the API's async "
+                    + "form and await it.",
+                check: .detector(
+                    sees: "calls of known blocking names in async functions, closures and tasks; awaited calls and test targets are "
+                        + "passed over",
+                    repair: .cheap
+                )
             ),
+            applies: .always,
             examples: [
                 .breach(
                     "function",

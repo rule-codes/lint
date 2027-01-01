@@ -1,20 +1,22 @@
 public import Lint_Place
 
-extension Guidance.Rule<Lint.Place> {
+extension Lint.Definition {
     public static var `comment`: Self {
-        Self(
-            "comment",
-            statement: "Swift carries no comments, `///` and `/* */` included; a name says what, a type or a test whose name states "
-                + "it says why, an issue link in a name records a workaround, and history is dropped.",
-            reason: "Admitted: `// swift-linter:` directives and the one `// REASON:` line directly under one.",
-            basis: .judgement(nil),
-            fix: nil,
-            applies: .always,
-            check: .detector(
-                sees: "every comment in the file; `// swift-linter:` directives, the `// REASON:` line under one and the tools "
-                    + "version line are passed over",
-                repair: .cheap
+        Lint.Definition(
+            Rule::Rule(
+                "comment",
+                statement: "Swift carries no comments, `///` and `/* */` included; a name says what, a type or a test whose name states "
+                    + "it says why, an issue link in a name records a workaround, and history is dropped.",
+                reason: "Admitted: `// swift-linter:` directives and the one `// REASON:` line directly under one.",
+                basis: .judgement(nil),
+                fix: nil,
+                check: .detector(
+                    sees: "every comment in the file; `// swift-linter:` directives, the `// REASON:` line under one and the tools "
+                        + "version line are passed over",
+                    repair: .cheap
+                )
             ),
+            applies: .always,
             examples: [
                 .breach("line", at: "Sources/Core/Value.swift", "// Implementation note\nstruct Value {}"),
                 .breach("documentation", at: "Sources/Core/Value.swift", count: 2, "/// A value.\n/** A block. */\nstruct Value {}"),

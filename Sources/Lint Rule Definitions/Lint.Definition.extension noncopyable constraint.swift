@@ -1,20 +1,22 @@
 public import Lint_Place
 
-extension Guidance.Rule<Lint.Place> {
+extension Lint.Definition {
     public static var `extension noncopyable constraint`: Self {
-        Self(
-            "extension noncopyable constraint",
-            statement: "extensions on `~Copyable`-aware generic types MUST include explicit `where ... ~Copyable` constraints.",
-            reason: "Without it, the extension is implicitly `where Element: Copyable` and the surface silently shrinks. Add `where "
-                + "Element: ~Copyable` (or the matching constraint name for your type's generic parameter).",
-            basis: .judgement("MEM-COPY-004"),
-            fix: nil,
-            applies: .always,
-            check: .detector(
-                sees: "an extension of a generic type that uses ownership of its parameters and whose `where` clause says nothing of "
-                    + "`Copyable`; known copyable standard library types and pack expansions are passed over",
-                repair: .cheap
+        Lint.Definition(
+            Rule::Rule(
+                "extension noncopyable constraint",
+                statement: "extensions on `~Copyable`-aware generic types MUST include explicit `where ... ~Copyable` constraints.",
+                reason: "Without it, the extension is implicitly `where Element: Copyable` and the surface silently shrinks. Add `where "
+                    + "Element: ~Copyable` (or the matching constraint name for your type's generic parameter).",
+                basis: .judgement("MEM-COPY-004"),
+                fix: nil,
+                check: .detector(
+                    sees: "an extension of a generic type that uses ownership of its parameters and whose `where` clause says nothing of "
+                        + "`Copyable`; known copyable standard library types and pack expansions are passed over",
+                    repair: .cheap
+                )
             ),
+            applies: .always,
             examples: [
                 .passes(
                     "copyable implying where",

@@ -36,7 +36,7 @@ import Lint_Place
             )
             #expect(findings.count == 1)
             #expect(findings.first?.severity == .warning)
-            #expect(findings.first?.message == Guidance.Rule<Lint.Place>.`literal conformance shadows validating init`.message())
+            #expect(findings.first?.message == Lint.Definition.`literal conformance shadows validating init`.rule.message())
         }
 
         @Test
