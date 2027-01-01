@@ -40,7 +40,7 @@ import Lint_Place
         func `Lint.Manifest.Coder.serialize(_:into:) writes into the caller's buffer`() {
             let coder = Lint.Manifest.Coder()
             let manifest = Lint.Manifest()
-            var buffer: [Swift.UInt8] = []
+            var buffer: Lint.Manifest.Coder.Buffer = []
             buffer.reserveCapacity(128)
             Self.record("Lint.Manifest.Coder.serialize(_:into:)", expected: 0) {
                 buffer.removeAll(keepingCapacity: true)

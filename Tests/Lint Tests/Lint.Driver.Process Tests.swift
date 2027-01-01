@@ -213,15 +213,13 @@ import Lint_Place
                 _ = try write(package("json", "JSON"), to: "json/Package.swift")
                 _ = try write(
                     """
-                    public enum JSON {
+                    public struct JSON {
+                        let text: String
+                        public init(text: String) { self.text = text }
+                        public func serialize() -> String { text }
                         public struct Error: Swift.Error {}
-                        public protocol Coding<Value> {
-                            associatedtype Value
-                            func serialize(_ value: Value, into bytes: inout [UInt8]) throws(Error)
-                        }
                         public protocol Coded {
-                            associatedtype Coder: Coding<Self>
-                            static var coder: Coder { get }
+                            var json: JSON { get throws(Error) }
                         }
                     }
                     """,
@@ -268,12 +266,11 @@ import Lint_Place
                             self.disabled = disabled
                             self.excluded = excluded
                         }
-                        public struct Coder: JSON.Coding {
-                            public func serialize(_ value: Manifest, into bytes: inout [UInt8]) throws(JSON.Error) {
-                                bytes += Array(#"{"enabled":[],"disabled":["\\#(value.disabled)"],"excluded":["\\#(value.excluded)"]}"#.utf8)
+                        public var json: JSON {
+                            get throws(JSON.Error) {
+                                JSON(text: #"{"enabled":[],"disabled":["\\#(disabled)"],"excluded":["\\#(excluded)"]}"#)
                             }
                         }
-                        public static var coder: Coder { Coder() }
                     }
                     """,
                     to: "linter/Sources/Lint Engine/Manifest.swift"

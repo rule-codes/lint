@@ -1,3 +1,4 @@
+internal import Byte
 internal import Environment
 public import File_System
 internal import JSON
@@ -63,8 +64,7 @@ extension Lint.File.Single.Channel {
             throw .writeFailed(variable: variable, description: "compose manifest path: \(error)")
         }
         do {
-            var bytes: [Swift.UInt8] = []
-            try Lint.Manifest.coder.serialize(manifest, into: &bytes)
+            let bytes: [Byte] = try Lint.Manifest.coder.serialize(manifest)
             try File(target).write.atomic(Swift.String(decoding: bytes, as: UTF8.self))
         } catch {
             throw .writeFailed(variable: variable, description: "write \(target.string): \(error)")
