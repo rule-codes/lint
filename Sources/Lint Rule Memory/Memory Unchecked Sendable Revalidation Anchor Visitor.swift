@@ -1,0 +1,127 @@
+#if Rule
+    internal import Lint
+    internal import Lint_Place
+    internal import Lint_Rule_Scope
+    internal import SwiftSyntax
+
+    internal enum `Memory Unchecked Sendable Revalidation Anchor Visitor` {
+    }
+
+    extension `Memory Unchecked Sendable Revalidation Anchor Visitor` {
+
+        static func found(in tree: some SyntaxProtocol) -> [Lint.Rule.Site] {
+            var matches: [Lint.Rule.Site] = []
+            Lint.Syntax.walk(in: tree) { node in
+                if let decl = Lint.Scope.Declaration.implementation(node) {
+                    matches += check(declaration: decl, inheritanceClause: decl.inheritanceClause)
+                }
+                return .visitChildren
+            }
+            return matches
+        }
+
+        private static func collectCommentText(_ trivia: Trivia) -> Swift::String {
+            var collected: Swift::String = ""
+            for piece in trivia {
+                switch piece {
+                case .lineComment(let text),
+                    .blockComment(let text),
+                    .docLineComment(let text),
+                    .docBlockComment(let text):
+                    collected.append(text)
+
+                default:
+                    continue
+                }
+            }
+            return collected
+        }
+
+        private static func hasCompilerLimitationIndicator(_ text: Swift::String) -> Bool {
+            let lower = text.lowercased()
+
+            if lower.contains("compiler") {
+                let verbs = [
+                    "cannot", "can't", "cant",
+                    "doesn't", "doesnt",
+                    "won't", "wont",
+                    "limitation",
+                    "infer",
+                    "prove",
+                ]
+                for verb in verbs where lower.contains(verb) {
+                    return true
+                }
+            }
+
+            if lower.contains("until swift") { return true }
+            if lower.contains("@_rawlayout") { return true }
+            if lower.contains("workaround") { return true }
+
+            if lower.contains("category d") {
+                return true
+            }
+
+            return false
+        }
+
+        fileprivate struct AnchorPresence {
+            let why: Bool
+            let whenToRemove: Bool
+            let tracking: Bool
+        }
+
+        private static func anchorPresence(_ text: Swift::String) -> AnchorPresence {
+            let lower = text.lowercased()
+            return AnchorPresence(
+                why: lower.contains("why:"),
+                whenToRemove: lower.contains("when to remove:"),
+                tracking: lower.contains("tracking:")
+            )
+        }
+
+        private static func site(at inherited: InheritedTypeSyntax, missing: [Swift::String]) -> Lint.Rule.Site {
+            Lint.Rule.Site(
+                inherited,
+                here: "Missing: " + missing.joined(separator: ", ") + "."
+            )
+        }
+
+        private static func check(
+            declaration: some DeclSyntaxProtocol,
+            inheritanceClause: InheritanceClauseSyntax?
+        ) -> [Lint.Rule.Site] {
+            guard let inheritanceClause else { return [] }
+
+            var triggers: [InheritedTypeSyntax] = []
+            for inherited in inheritanceClause.inheritedTypes {
+                guard Lint.Syntax.isSendable(inherited) else { continue }
+                guard Lint.Syntax.isUnchecked(inherited) else { continue }
+                triggers.append(inherited)
+            }
+            guard !triggers.isEmpty else { return [] }
+
+            let trivia = declaration.leadingTrivia
+            let commentText = collectCommentText(trivia)
+
+            guard hasCompilerLimitationIndicator(commentText) else { return [] }
+
+            let missing = anchorPresence(commentText).missingMarkers
+            guard !missing.isEmpty else { return [] }
+
+            return triggers.map { trigger in
+                site(at: trigger, missing: missing)
+            }
+        }
+    }
+
+    extension `Memory Unchecked Sendable Revalidation Anchor Visitor`.AnchorPresence {
+        var missingMarkers: [Swift::String] {
+            var missing: [Swift::String] = []
+            if !why { missing.append("WHY:") }
+            if !whenToRemove { missing.append("WHEN TO REMOVE:") }
+            if !tracking { missing.append("TRACKING:") }
+            return missing
+        }
+    }
+#endif

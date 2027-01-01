@@ -1,0 +1,218 @@
+#if Rule
+    import Lint
+    import Lint_Place
+    import Lint_Rule_Test_Support
+    import SwiftParser
+    import SwiftSyntax
+    import Testing
+
+    @testable import Lint_Rule_Memory
+
+    extension `Lint.Rule Tests` {
+        @Suite
+        struct `nonisolated unsafe without invariant Tests` {
+            @Suite struct Unit {}
+            @Suite struct `Edge Case` {}
+            @Suite struct Integration {}
+        }
+    }
+
+    extension `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests` {
+        static func findings(
+            in source: Swift::String,
+            file: Swift::String = "Sources/X/Test.swift"
+        )
+            -> [Diagnostic.Record]
+        {
+            let parsed = Lint.Source.parsed(from: source, file: Lint.Source.Name(file))
+            return Lint.Rule.`nonisolated unsafe without invariant`.observe(parsed, .warning).findings
+        }
+    }
+
+    extension `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.Unit {
+        @Test
+        func `nonisolated unsafe without comment is flagged`() {
+            let source = """
+                nonisolated(unsafe) let _sentinel: UnsafeMutableRawPointer = .allocate(capacity: 0)
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.count == 1)
+        }
+
+        @Test
+        func `nonisolated unsafe with adjacent SAFETY comment is permitted`() {
+            let source = """
+                // SAFETY: Allocated once at module init; pointee never mutated.
+                nonisolated(unsafe) let _sentinel: UnsafeMutableRawPointer = .allocate(capacity: 0)
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `nonisolated unsafe with adjacent WHY comment is permitted`() {
+            let source = """
+                // WHY: Category D (SP-5) — UnsafeRawPointer blocks structural Sendable.
+                nonisolated(unsafe) let _sentinel: UnsafeMutableRawPointer = .allocate(capacity: 0)
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `nonisolated unsafe with multi-line SAFETY block is permitted`() {
+            let source = """
+                // SAFETY: Allocated once at module init; pointee never mutated post-init.
+                // SAFETY: Used as sentinel for empty-buffer comparison only.
+                @usableFromInline
+                nonisolated(unsafe) let _sentinel: UnsafeMutableRawPointer = .allocate(capacity: 0)
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `SAFETY comment followed by a doc comment before the declaration is permitted`() {
+            let source = """
+                // SAFETY: Allocated once at module init; pointee never mutated.
+                /// The buffer's sentinel value.
+                nonisolated(unsafe) let _sentinel: UnsafeMutableRawPointer = .allocate(capacity: 0)
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `non-adjacent SAFETY comment is flagged`() {
+            let source = """
+                // SAFETY: Allocated once at module init.
+
+                nonisolated(unsafe) let _sentinel: UnsafeMutableRawPointer = .allocate(capacity: 0)
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.count == 1)
+        }
+
+        @Test
+        func `non-SAFETY comment adjacent is flagged`() {
+            let source = """
+                // This is a sentinel value used by the empty buffer check.
+                nonisolated(unsafe) let _sentinel: UnsafeMutableRawPointer = .allocate(capacity: 0)
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.count == 1)
+        }
+
+        @Test
+        func `nonisolated without unsafe is not flagged`() {
+            let source = """
+                nonisolated let value: Int = 0
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `regular let is not flagged`() {
+            let source = """
+                let value: Int = 0
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `nonisolated unsafe var without comment is flagged`() {
+            let source = """
+                nonisolated(unsafe) var counter: Int = 0
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.count == 1)
+        }
+
+        @Test
+        func `nonisolated unsafe var with SAFETY comment is permitted`() {
+            let source = """
+                // SAFETY: Mutated only on the main thread under MainActor isolation.
+                nonisolated(unsafe) var counter: Int = 0
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `doc comment alone does not satisfy adjacency`() {
+            let source = """
+                /// Module-level sentinel used by Memory.Buffer empty-state checks.
+                nonisolated(unsafe) let _sentinel: UnsafeMutableRawPointer = .allocate(capacity: 0)
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.count == 1)
+        }
+
+        @Test
+        func `multi-line SAFETY block with first-line-only prefix is permitted`() {
+            let source = """
+                // SAFETY: Mutated only on the main thread under MainActor isolation.
+                // The annotation marks the local as disconnected from the caller's
+                // region; downstream reads are serialized by the actor.
+                nonisolated(unsafe) var counter: Int = 0
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `multi-line WHY block with first-line-only prefix is permitted`() {
+            let source = """
+                // WHY: established ecosystem pattern; the binding is load-bearing
+                // because nonisolated(unsafe) is a declaration modifier.
+                nonisolated(unsafe) let v = value
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `swift-linter disable directive between SAFETY and declaration is walked through`() {
+            let source = """
+                // SAFETY: Mutated only under MainActor isolation.
+                // swift-linter:disable:next intermediate binding then return
+                nonisolated(unsafe) let v = value
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.isEmpty)
+        }
+
+        @Test
+        func `blank line between SAFETY and declaration breaks adjacency`() {
+            let source = """
+                // SAFETY: Mutated only on the main thread under MainActor isolation.
+
+                nonisolated(unsafe) var counter: Int = 0
+                """
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.count == 1)
+        }
+
+        @Test
+        func `CRLF blank line between SAFETY and declaration breaks adjacency`() {
+            let source =
+                "// SAFETY: Mutated only on the main thread under MainActor isolation.\r\n\r\nnonisolated(unsafe) var counter: Int = 0"
+            let findings = `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source)
+            #expect(findings.count == 1)
+        }
+    }
+
+    extension `Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.`Edge Case` {
+        @Test(arguments: [
+            ("//SAFETY: a", 0), ("//\tWHY: a", 0), ("// a SAFETY: b", 1), ("/// SAFETY: a", 1), ("/* SAFETY: a */", 1),
+            ("// SAFETY: a\n/* b */", 0), ("// SAFETY: a\n\n/* b */", 1), ("// SAFETY: a\n/* b */\n", 1), ("// SAFETY: a\n  \n", 1), ("// SAFETY: a\n    ", 1),
+            ("// SAFETY: a\n// b", 0), ("// SAFETY: a\n\n// b", 1), ("// SAFETY: a\r// b", 0), ("// SAFETY: a\n\u{0C}", 1), ("// SAFETY: a\n    // b", 0),
+        ])
+        func `a comment counts when it begins with its word and no empty line follows it`(comment: Swift::String, count: Swift::Int) {
+            let source = "let a = 1\n\(comment)\nnonisolated(unsafe) var b = 0"
+            #expect(`Lint.Rule Tests`.`nonisolated unsafe without invariant Tests`.findings(in: source).count == count, "\(comment)")
+        }
+    }
+#endif

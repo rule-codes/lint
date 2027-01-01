@@ -1,5 +1,6 @@
 internal import Cardinal
 public import Lint_Place
+public import Path
 public import SwiftSyntax
 internal import Text
 
@@ -85,5 +86,11 @@ extension Lint.Source.Parsed {
         var index = self.index
         index.repository = index.repository ?? repository
         return Self(file: file, path: path, tree: tree, converter: converter, types: types, index: index)
+    }
+}
+
+extension Lint.Source.Parsed {
+    public var address: Path::Path {
+        Path::Path(checking: file.name.id) ?? path
     }
 }

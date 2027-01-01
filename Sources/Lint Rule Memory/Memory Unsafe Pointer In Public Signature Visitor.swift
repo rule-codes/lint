@@ -1,0 +1,150 @@
+#if Rule
+    public import Lint
+    public import Lint_Place
+    internal import Lint_Rule_Scope
+    internal import Lint_Rule_Definitions
+    internal import SwiftSyntax
+
+    extension Lint.Rule {
+        public static let `unsafe pointer in public signature` = Lint.Rule(
+            .`unsafe pointer in public signature`,
+            default: .error,
+            suppression: .next
+        ) { source in
+            let path = source.file.name.id
+            guard path.hasPrefix("Sources/") || path.contains("/Sources/") else { return [] }
+            return `Memory Unsafe Pointer In Public Signature Visitor`.found(in: source.tree).map { Lint.Rule.Site(at: $0) }
+        }
+    }
+
+    internal func memoryUnsafePointer(in node: some SyntaxProtocol) -> TokenSyntax? {
+        node.tokens(viewMode: .sourceAccurate).first { token in
+            guard case .identifier(let name) = token.tokenKind else { return false }
+            return name.hasPrefix("Unsafe") && name.hasSuffix("Pointer")
+        }
+    }
+
+    internal func memoryAccess(_ modifiers: DeclModifierListSyntax) -> Swift::String? {
+        for modifier in modifiers where modifier.detail == nil {
+            switch modifier.name.tokenKind {
+            case .keyword(.public), .keyword(.open): return "public"
+            case .keyword(.package), .keyword(.internal), .keyword(.fileprivate), .keyword(.private): return "hidden"
+            default: continue
+            }
+        }
+        return nil
+    }
+
+    internal func memoryIsEffectivelyPublic(_ node: Syntax, modifiers: DeclModifierListSyntax) -> Swift::Bool {
+        let own = memoryAccess(modifiers)
+        if own == "hidden" { return false }
+        var current = node.parent
+        while let candidate = current {
+            if let extensionDecl = candidate.as(ExtensionDeclSyntax.self) {
+                return own == "public" || memoryAccess(extensionDecl.modifiers) == "public"
+            }
+            if let decl = candidate.asProtocol((any DeclGroupSyntax).self) {
+                if candidate.is(ProtocolDeclSyntax.self) {
+                    return memoryIsEffectivelyPublic(candidate, modifiers: decl.modifiers)
+                }
+                guard own == "public" else { return false }
+                return memoryIsEffectivelyPublic(candidate, modifiers: decl.modifiers)
+            }
+            if candidate.is(FunctionDeclSyntax.self) || candidate.is(ClosureExprSyntax.self)
+                || candidate.is(AccessorBlockSyntax.self) || candidate.is(CodeBlockSyntax.self)
+            {
+                return false
+            }
+            current = candidate.parent
+        }
+        return own == "public"
+    }
+
+    internal func memoryAttributes(of node: Syntax) -> AttributeListSyntax? {
+        if let decl = node.asProtocol((any WithAttributesSyntax).self) { return decl.attributes }
+        return nil
+    }
+
+    internal func memoryDeclaresPointerContract(_ node: Syntax) -> Swift::Bool {
+        var current: Syntax? = node
+        while let candidate = current {
+            if let attributes = memoryAttributes(of: candidate) {
+                for element in attributes {
+                    guard let attribute = element.as(AttributeSyntax.self) else { continue }
+                    let name = attribute.attributeName.trimmedDescription
+                    if name == "unsafe" || name == "_spi" { return true }
+                }
+            }
+            if let extensionDecl = candidate.as(ExtensionDeclSyntax.self) {
+                let base = Lint.Scope.Declaration.leaf(extensionDecl.extendedType)
+                if base.hasPrefix("Unsafe"), base.hasSuffix("Pointer") { return true }
+            }
+            current = candidate.parent
+        }
+        return false
+    }
+
+    internal enum `Memory Unsafe Pointer In Public Signature Visitor` {
+    }
+
+    extension `Memory Unsafe Pointer In Public Signature Visitor` {
+
+        static func found(in tree: some SyntaxProtocol) -> [AbsolutePosition] {
+            var found: [AbsolutePosition] = []
+            Lint.Syntax.walk(in: tree) { node in
+                guard let position = flagged(node) else { return .visitChildren }
+                if let position { found.append(position) }
+                return .skipChildren
+            }
+            return found
+        }
+
+        private static func flagged(_ node: Syntax) -> AbsolutePosition?? {
+            if let function = node.as(FunctionDeclSyntax.self) {
+                return check(node, modifiers: function.modifiers, signature: [Syntax(function.signature)])
+            }
+            if let initializer = node.as(InitializerDeclSyntax.self) {
+                return check(
+                    node,
+                    modifiers: initializer.modifiers,
+                    signature: [Syntax(initializer.signature)]
+                )
+            }
+            if let subscriptDecl = node.as(SubscriptDeclSyntax.self) {
+                return check(
+                    node,
+                    modifiers: subscriptDecl.modifiers,
+                    signature: [Syntax(subscriptDecl.parameterClause), Syntax(subscriptDecl.returnClause)]
+                )
+            }
+            if let variable = node.as(VariableDeclSyntax.self) {
+                let types = variable.bindings.compactMap { $0.typeAnnotation.map(Syntax.init) }
+                return check(node, modifiers: variable.modifiers, signature: types)
+            }
+            if let alias = node.as(TypeAliasDeclSyntax.self) {
+                return check(node, modifiers: alias.modifiers, signature: [Syntax(alias.initializer)])
+            }
+            if let enumCase = node.as(EnumCaseDeclSyntax.self) {
+                guard let enumDecl = enumCase.parent?.parent?.parent?.parent?.as(EnumDeclSyntax.self),
+                    memoryIsEffectivelyPublic(Syntax(enumDecl), modifiers: enumDecl.modifiers),
+                    !memoryDeclaresPointerContract(node),
+                    let pointer = memoryUnsafePointer(in: enumCase)
+                else { return nil }
+                return pointer.positionAfterSkippingLeadingTrivia
+            }
+            return nil
+        }
+
+        private static func check(
+            _ node: Syntax,
+            modifiers: DeclModifierListSyntax,
+            signature: [Syntax]
+        ) -> AbsolutePosition? {
+            guard memoryIsEffectivelyPublic(node, modifiers: modifiers),
+                !memoryDeclaresPointerContract(node),
+                let pointer = signature.lazy.compactMap({ memoryUnsafePointer(in: $0) }).first
+            else { return nil }
+            return pointer.positionAfterSkippingLeadingTrivia
+        }
+    }
+#endif

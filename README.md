@@ -13,6 +13,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Lint Place", package: "lint")`
 - `.product(name: "Lint Rule Definitions", package: "lint")`
 - `.product(name: "Lint Reporter", package: "lint")`, which needs `traits: ["Reporter"]` on the `.package` line
+- `.product(name: "Lint Rule Closure", package: "lint")`
+- `.product(name: "Lint Rule Try", package: "lint")`
 - `.product(name: "Lint Rule Structure", package: "lint")`
 - `.product(name: "Lint Rule Memory", package: "lint")`
 - `.product(name: "Lint Rule Testing", package: "lint")`
@@ -132,6 +134,8 @@ Rules of other packages are named in `Lint.run(dependencies:)`. To call `Lint.ru
 - `Lint Place` (library)
 - `Lint Rule Definitions` (library)
 - `Lint Reporter` (library)
+- `Lint Rule Closure` (library)
+- `Lint Rule Try` (library)
 - `Lint Rule Structure` (library)
 - `Lint Rule Memory` (library)
 - `Lint Rule Testing` (library)

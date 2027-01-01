@@ -23,6 +23,16 @@ let package = Package(
         ),
 
         .library(
+            name: "Lint Rule Closure",
+            targets: ["Lint Rule Closure"]
+        ),
+
+        .library(
+            name: "Lint Rule Try",
+            targets: ["Lint Rule Try"]
+        ),
+
+        .library(
             name: "Lint Rule Memory",
             targets: ["Lint Rule Memory"]
         ),
@@ -168,7 +178,8 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/command", branch: "main"),
         .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
-        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro", "Syntax"]),
+        .package(url: "https://github.com/rule-codes/algebra", branch: "main", traits: [.defaults, "Syntax"]),
     ],
     targets: [
         .target(
@@ -219,6 +230,7 @@ let package = Package(
                 .product(name: "URI", package: "uri"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "Version", package: "version"),
+                .product(name: "Path", package: "path"),
             ]
         ),
         .target(
@@ -584,6 +596,28 @@ let package = Package(
         ),
 
         .target(
+            name: "Lint Rule Closure",
+            dependencies: [
+                .target(name: "Lint Place"),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Definitions"),
+                .target(name: "Lint Rule Scope"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
+            name: "Lint Rule Try",
+            dependencies: [
+                .target(name: "Lint Place"),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Definitions"),
+                .target(name: "Lint Rule Scope"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .target(
             name: "Lint Rule Memory",
             dependencies: [
                 .target(name: "Lint Place"),
@@ -591,6 +625,7 @@ let package = Package(
                 .target(name: "Lint Rule Definitions"),
                 .target(name: "Lint Rule Scope"),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Rule"])),
             ]
         ),
 
@@ -611,6 +646,10 @@ let package = Package(
                 .target(name: "Lint"),
                 .target(name: "Lint Rule Definitions"),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint Rule Scope"),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Rule"])),
+                .product(name: "Algebra Shape Syntax", package: "algebra", condition: .when(traits: ["Rule"])),
+                .product(name: "Product Syntax", package: "product", condition: .when(traits: ["Rule"])),
             ]
         ),
 
@@ -631,6 +670,8 @@ let package = Package(
                 .target(name: "Lint"),
                 .target(name: "Lint Rule Definitions"),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint Rule Scope"),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Rule"])),
             ]
         ),
 
@@ -642,6 +683,7 @@ let package = Package(
                 .target(name: "Lint Rule Definitions"),
                 .target(name: "Lint Rule Scope"),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Rule"])),
             ]
         ),
 
@@ -721,6 +763,35 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "Lint Rule Closure Tests",
+            dependencies: [
+                .target(name: "Lint Place"),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Closure"),
+                .target(name: "Lint Rule Test Support"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint Engine"),
+                .product(name: "Text", package: "text", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .testTarget(
+            name: "Lint Rule Try Tests",
+            dependencies: [
+                .target(name: "Lint Place"),
+                .target(name: "Lint"),
+                .target(name: "Lint Rule Try"),
+                .target(name: "Lint Rule Test Support"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint Engine"),
+                .product(name: "Text", package: "text", condition: .when(traits: ["Rule"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Rule"])),
+            ]
+        ),
+
+        .testTarget(
             name: "Lint Rule Memory Tests",
             dependencies: [
                 .target(name: "Lint Place"),
@@ -729,6 +800,8 @@ let package = Package(
                 .target(name: "Lint Rule Memory"),
                 .target(name: "Lint Rule Test Support"),
                 .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint Engine"),
+                .product(name: "Text", package: "text", condition: .when(traits: ["Rule"])),
             ]
         ),
         .testTarget(
@@ -753,6 +826,8 @@ let package = Package(
                 .target(name: "Lint Rule Definitions"),
                 .target(name: "Lint Rule Test Support"),
                 .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint Engine"),
+                .product(name: "Text", package: "text", condition: .when(traits: ["Rule"])),
             ]
         ),
 
@@ -789,6 +864,8 @@ let package = Package(
                 .target(name: "Lint Rule Concurrency"),
                 .target(name: "Lint Rule Test Support"),
                 .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint Engine"),
+                .product(name: "Text", package: "text", condition: .when(traits: ["Rule"])),
             ]
         ),
 
@@ -801,6 +878,8 @@ let package = Package(
                 .target(name: "Lint Rule Throws"),
                 .target(name: "Lint Rule Test Support"),
                 .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
+                .target(name: "Lint Engine"),
+                .product(name: "Text", package: "text", condition: .when(traits: ["Rule"])),
             ]
         ),
 

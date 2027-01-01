@@ -1,0 +1,39 @@
+#if Rule
+    internal import SwiftSyntax
+
+    internal func throwsInitializerSelector(_ node: InitializerDeclSyntax) -> Swift::String {
+        var selector = "init("
+        for parameter in node.signature.parameterClause.parameters {
+            selector += parameter.firstName.text
+            selector += ":"
+        }
+        selector += ")"
+        return selector
+    }
+
+    internal func throwsIsCanonicalWitnessSignature(
+        protocolSuffix: Swift::String,
+        parameters: FunctionParameterListSyntax
+    ) -> Swift::Bool {
+        guard parameters.count == 1, let parameter = parameters.first else { return false }
+        let parameterTypeSuffix = throwsLastNameComponent(throwsUnwrappedConstraint(parameter.type))
+        switch protocolSuffix {
+        case "Decodable": return parameterTypeSuffix == "Decoder"
+        case "Encodable": return parameterTypeSuffix == "Encoder"
+        default: return false
+        }
+    }
+
+    internal func throwsUnwrappedConstraint(_ type: TypeSyntax) -> TypeSyntax {
+        if let someOrAny = type.as(SomeOrAnyTypeSyntax.self) { return someOrAny.constraint }
+        return type
+    }
+
+    internal func throwsInheritanceClause(of node: Syntax) -> InheritanceClauseSyntax? {
+        node.asProtocol((any DeclGroupSyntax).self)?.inheritanceClause
+    }
+
+    internal func throwsLastNameComponent(_ type: TypeSyntax) -> Swift::String? {
+        type.as(MemberTypeSyntax.self)?.name.text ?? type.as(IdentifierTypeSyntax.self)?.name.text
+    }
+#endif
