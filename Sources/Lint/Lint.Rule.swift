@@ -267,27 +267,3 @@ extension Lint.Rule {
         )
     }
 }
-
-extension Lint.Rule {
-    @available(*, deprecated, renamed: "Lint.Rule.init(_:default:suppression:repair:sites:)")
-    public init(
-        _ definition: Guidance.Rule<Lint.Place>,
-        default severity: Diagnostic.Severity = .warning,
-        suppression: Suppression = .none,
-        repair: @escaping @Sendable (borrowing Lint.Source.Parsed) -> Repair.Proposal = { _ in .refused(.repairUnavailable) },
-        sites: @escaping @Sendable (borrowing Lint.Source.Parsed) -> [Site]?
-    ) {
-        self.init(Lint.Definition(definition), default: severity, suppression: suppression, repair: repair, sites: sites)
-    }
-
-    @available(*, deprecated, renamed: "Lint.Rule.init(_:default:suppression:repair:observe:)")
-    public init(
-        _ definition: Guidance.Rule<Lint.Place>,
-        default severity: Diagnostic.Severity = .warning,
-        suppression: Suppression = .none,
-        repair: @escaping @Sendable (borrowing Lint.Source.Parsed) -> Repair.Proposal = { _ in .refused(.repairUnavailable) },
-        observe: @escaping @Sendable (borrowing Lint.Source.Parsed, Diagnostic.Severity) -> Observation
-    ) {
-        self.init(Lint.Definition(definition), default: severity, suppression: suppression, repair: repair, observe: observe)
-    }
-}
