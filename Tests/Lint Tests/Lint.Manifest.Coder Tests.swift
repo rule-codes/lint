@@ -1,3 +1,4 @@
+import Byte
 import File_System
 import JSON
 import Lint
@@ -10,8 +11,7 @@ import Testing
     @Test
     func `a manifest survives its JSON`() throws {
         let manifest = Lint.Manifest(enabled: ["one"], disabled: ["two"], excluded: ["Generated"])
-        var bytes: [Swift.UInt8] = []
-        try Lint.Manifest.coder.serialize(manifest, into: &bytes)
+        let bytes: [Byte] = try Lint.Manifest.coder.serialize(manifest)
         #expect(try Lint.Manifest.coder.parse(Swift.String(decoding: bytes, as: UTF8.self)) == manifest)
     }
 

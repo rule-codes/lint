@@ -23,6 +23,10 @@ extension Lint.Manifest.Coder {
 
 extension Lint.Manifest.Coder: JSON.Coding {
 
+    public typealias Input = JSON.Span.Stream
+    public typealias Output = Lint.Manifest
+    public typealias Failure = JSON.Error
+
     public var shape: JSON.Shape { Self.cached }
 
     public func parse(_ input: inout JSON.Span.Stream) throws(JSON.Error) -> Lint.Manifest {
@@ -47,7 +51,7 @@ extension Lint.Manifest.Coder: JSON.Coding {
 
     public func serialize(
         _ output: borrowing Lint.Manifest,
-        into buffer: inout [Swift.UInt8]
+        into buffer: inout Buffer
     ) throws(JSON.Error) {
         try object.serialize(
             (
