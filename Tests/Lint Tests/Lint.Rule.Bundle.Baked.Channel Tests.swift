@@ -1,6 +1,6 @@
 import Environment
-import Kernel
 import Lint_Place
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Lint
@@ -8,7 +8,7 @@ import Testing
 enum `Lint.Rule.Bundle.Baked.Channel Tests` {}
 
 extension `Lint.Rule.Bundle.Baked.Channel Tests` {
-    @Suite(.serialized)
+    @Suite
     struct Test {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
@@ -17,57 +17,29 @@ extension `Lint.Rule.Bundle.Baked.Channel Tests` {
 }
 
 extension `Lint.Rule.Bundle.Baked.Channel Tests`.Test {
-    private func withVariable(_ value: Swift.String?, body: () -> Swift.Void) {
-        do throws(Kernel.Environment.Error) {
-            if let value {
-                try Environment.write(Lint.Rule.Bundle.Baked.Channel.variable, to: value)
-            } else {
-                try Environment.write.unset(Lint.Rule.Bundle.Baked.Channel.variable)
-            }
-        } catch {
-            Issue.record("environment setup failed: \(error)")
-            return
-        }
-        defer {
-            do throws(Kernel.Environment.Error) {
-                try Environment.write.unset(Lint.Rule.Bundle.Baked.Channel.variable)
-            } catch {
-                Issue.record("environment cleanup failed: \(error)")
-            }
-        }
-        body()
-    }
-
-    @Test
-    func `unset reads nil`() {
-        withVariable(nil) {
-            do throws(Lint.Rule.Bundle.Baked.Channel.Error) {
-                let bundle = try Lint.Rule.Bundle.Baked.Channel.read()
-                #expect(bundle == nil)
-            } catch {
-                Issue.record("unexpected channel read failure: \(error)")
-            }
+    @Test(.hang)
+    func `unset reads nil`() async {
+        await #expect(processExitsWith: .success) {
+            try Environment.write.unset(Lint.Rule.Bundle.Baked.Channel.variable)
+            let bundle = try Lint.Rule.Bundle.Baked.Channel.read()
+            #expect(bundle == nil)
         }
     }
 
-    @Test
-    func `any name round trips`() {
-        for bundle: Lint.Rule.Bundle.Baked in ["alpha", "beta", "universal"] {
-            withVariable(bundle.token) {
-                do throws(Lint.Rule.Bundle.Baked.Channel.Error) {
-                    let decoded = try Lint.Rule.Bundle.Baked.Channel.read()
-                    #expect(decoded == bundle)
-                } catch {
-                    Issue.record("unexpected channel read failure: \(error)")
-                }
-            }
+    @Test(.hang, arguments: ["alpha", "beta", "universal"])
+    func `any name round trips`(name: Swift.String) async {
+        await #expect(processExitsWith: .success) { [name] in
+            try Environment.write(Lint.Rule.Bundle.Baked.Channel.variable, to: name)
+            let decoded = try Lint.Rule.Bundle.Baked.Channel.read()
+            #expect(decoded?.token == name)
         }
     }
 
     #if !os(Windows)
-        @Test
-        func `empty value throws`() {
-            withVariable("") {
+        @Test(.hang)
+        func `empty value throws`() async {
+            await #expect(processExitsWith: .success) {
+                try Environment.write(Lint.Rule.Bundle.Baked.Channel.variable, to: "")
                 #expect(throws: Lint.Rule.Bundle.Baked.Channel.Error.invalid(value: "")) {
                     try Lint.Rule.Bundle.Baked.Channel.read()
                 }

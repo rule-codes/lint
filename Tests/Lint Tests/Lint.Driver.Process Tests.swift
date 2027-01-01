@@ -10,7 +10,7 @@ import Lint_Place
 
     @testable import Lint
 
-    @Suite(.serialized)
+    @Suite
     final class `Lint.Driver.Process Tests` {
 
         let root: File.Path
@@ -61,7 +61,13 @@ import Lint_Place
         }
 
         @Test
-        func `a nested Lint package runs the prebuilt executable and gives its exit code`() throws {
+        func `a nested Lint package runs the prebuilt executable and gives its exit code`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, a nested Lint package runs the prebuilt executable and gives its exit code`()
+            }
+        }
+
+        private func `in its own process, a nested Lint package runs the prebuilt executable and gives its exit code`() throws {
             _ = try write("", to: "Lint/Package.swift")
             let runner = try script("exit $1", named: "runner")
             let status = try withEnvironment([Lint.Driver.Dispatch.Prebuilt.variable: runner.string]) {
@@ -71,7 +77,13 @@ import Lint_Place
         }
 
         @Test
-        func `a prebuilt executable that is absent is told and gives one`() throws {
+        func `a prebuilt executable that is absent is told and gives one`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, a prebuilt executable that is absent is told and gives one`()
+            }
+        }
+
+        private func `in its own process, a prebuilt executable that is absent is told and gives one`() throws {
             _ = try write("", to: "Lint/Package.swift")
             var told: [Swift.String] = []
             let status = try withEnvironment([Lint.Driver.Dispatch.Prebuilt.variable: "\(root.string)/absent"]) {
@@ -86,7 +98,13 @@ import Lint_Place
         }
 
         @Test
-        func `a Lint.swift that needs evaluation runs with the linter that the environment names`() throws {
+        func `a Lint.swift that needs evaluation runs with the linter that the environment names`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, a Lint.swift that needs evaluation runs with the linter that the environment names`()
+            }
+        }
+
+        private func `in its own process, a Lint.swift that needs evaluation runs with the linter that the environment names`() throws {
             _ = try write("// swift-linter-tools-version: 0.1\n\nLint.run(dependencies: []) { .enable(.rule) }\n", to: "Lint.swift")
             let runner = try script("[ \"$1\" = Sources ] && exit 5", named: "runner")
             let status = try withEnvironment([
@@ -187,7 +205,13 @@ import Lint_Place
 
         #if os(macOS) || os(Linux)
             @Test(.hang)
-            func `a Lint.swift without a header is evaluated against the linter that the environment names`() throws {
+            func `a Lint.swift without a header is evaluated against the linter that the environment names`() async {
+                await #expect(processExitsWith: .success) {
+                    try `Lint.Driver.Process Tests`().`in its own process, a Lint.swift without a header is evaluated against the linter that the environment names`()
+                }
+            }
+
+            private func `in its own process, a Lint.swift without a header is evaluated against the linter that the environment names`() throws {
                 try standIns()
                 _ = try write("import Lint_Engine\n\nlet manifest = Manifest(disabled: \"one\", excluded: \"Generated\")\n", to: "consumer/Lint.swift")
                 let configuration = try withEnvironment(["SWIFT_LINTER_PATH": "\(root.string)/linter"]) {

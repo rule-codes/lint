@@ -16,7 +16,7 @@
         enum `Lint.Reporter.Format Process Tests` {}
 
         extension `Lint.Reporter.Format Process Tests` {
-            @Suite(.serialized)
+            @Suite
             struct Test {}
         }
 

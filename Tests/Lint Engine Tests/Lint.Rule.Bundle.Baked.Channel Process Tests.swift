@@ -16,7 +16,7 @@
         enum `Lint.Rule.Bundle.Baked.Channel Tests` {}
 
         extension `Lint.Rule.Bundle.Baked.Channel Tests` {
-            @Suite(.serialized)
+            @Suite
             struct Test {}
         }
 

@@ -3,7 +3,6 @@ import Lint_Place
 #if Reporter || Runner
     import Environment
     import JSON
-    import Kernel
     import Lint
     import Lint_Reporter
     import Standard_Library_Extensions_Test_Support
@@ -13,7 +12,7 @@ import Lint_Place
     enum `Lint.Reporter.Format Tests` {}
 
     extension `Lint.Reporter.Format Tests` {
-        @Suite(.serialized)
+        @Suite
         struct Test {
             @Suite struct Unit {}
             @Suite struct `Edge Case` {}
@@ -22,27 +21,6 @@ import Lint_Place
     }
 
     extension `Lint.Reporter.Format Tests`.Test {
-        fileprivate static func withVariable(_ value: Swift.String?, body: () -> Swift.Void) {
-            do throws(Kernel.Environment.Error) {
-                if let value {
-                    try Environment.write(Lint.Reporter.Format.Channel.variable, to: value)
-                } else {
-                    try Environment.write.unset(Lint.Reporter.Format.Channel.variable)
-                }
-            } catch {
-                Issue.record("environment setup failed: \(error)")
-                return
-            }
-            defer {
-                do throws(Kernel.Environment.Error) {
-                    try Environment.write.unset(Lint.Reporter.Format.Channel.variable)
-                } catch {
-                    Issue.record("environment cleanup failed: \(error)")
-                }
-            }
-            body()
-        }
-
         fileprivate static func finding() -> Lint.Finding {
             Lint.Finding(
                 record: Diagnostic.Record(
@@ -61,42 +39,31 @@ import Lint_Place
     }
 
     extension `Lint.Reporter.Format Tests`.Test.Integration {
-        @Test
-        func `Unset channel preserves text compatibility`() {
-            `Lint.Reporter.Format Tests`.Test.withVariable(nil) {
-                do throws(Lint.Reporter.Format.Channel.Error) {
-                    let format = try Lint.Reporter.Format.Channel.read()
-                    #expect(format == .text)
-                } catch {
-                    Issue.record("unexpected channel read failure: \(error)")
-                }
+        @Test(.hang)
+        func `Unset channel preserves text compatibility`() async {
+            await #expect(processExitsWith: .success) {
+                try Environment.write.unset(Lint.Reporter.Format.Channel.variable)
+                let format = try Lint.Reporter.Format.Channel.read()
+                #expect(format == .text)
             }
         }
 
-        @Test
-        func `Every explicit format round trips through the channel`() {
-            for format in Lint.Reporter.Format.allCases {
-                `Lint.Reporter.Format Tests`.Test.withVariable(
-                    Lint.Reporter.Format.Channel.value(format)
-                ) {
-                    do throws(Lint.Reporter.Format.Channel.Error) {
-                        let decoded = try Lint.Reporter.Format.Channel.read()
-                        #expect(decoded == format)
-                    } catch {
-                        Issue.record("unexpected channel read failure: \(error)")
-                    }
-                }
+        @Test(.hang, arguments: Lint.Reporter.Format.allCases)
+        func `Every explicit format round trips through the channel`(format: Lint.Reporter.Format) async {
+            await #expect(processExitsWith: .success) { [name = format.rawValue as Swift.String] in
+                try Environment.write(Lint.Reporter.Format.Channel.variable, to: name)
+                let decoded = try Lint.Reporter.Format.Channel.read()
+                #expect(decoded.rawValue == name)
             }
         }
     }
 
     extension `Lint.Reporter.Format Tests`.Test.`Edge Case` {
-        @Test
-        func `Corrupt channel throws instead of silently substituting text`() {
-            `Lint.Reporter.Format Tests`.Test.withVariable("checkstyle") {
-                #expect(
-                    throws: Lint.Reporter.Format.Channel.Error.invalid(value: "checkstyle")
-                ) {
+        @Test(.hang)
+        func `Corrupt channel throws instead of silently substituting text`() async {
+            await #expect(processExitsWith: .success) {
+                try Environment.write(Lint.Reporter.Format.Channel.variable, to: "checkstyle")
+                #expect(throws: Lint.Reporter.Format.Channel.Error.invalid(value: "checkstyle")) {
                     try Lint.Reporter.Format.Channel.read()
                 }
             }

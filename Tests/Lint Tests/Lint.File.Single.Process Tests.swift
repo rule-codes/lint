@@ -37,7 +37,13 @@ import Lint_Place
         private static let empty = "\(header)Lint.run(dependencies: []) {}\n"
 
         @Test(.hang)
-        func `a nested Lint package without a prebuilt executable runs its Lint Runner through swift`() throws {
+        func `a nested Lint package without a prebuilt executable runs its Lint Runner through swift`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, a nested Lint package without a prebuilt executable runs its Lint Runner through swift`()
+            }
+        }
+
+        private func `in its own process, a nested Lint package without a prebuilt executable runs its Lint Runner through swift`() throws {
             _ = try write("", to: "Lint/Package.swift")
             var told: [Swift.String] = []
             let status = try withSwift("[ \"$1 $2 $4 $5\" = 'run --package-path Lint Runner Sources' ] && exit 6") {
@@ -59,7 +65,13 @@ import Lint_Place
         }
 
         @Test(.hang)
-        func `a Lint.swift that does not load, or whose parent is no address, says which`() throws {
+        func `a Lint.swift that does not load, or whose parent is no address, says which`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, a Lint.swift that does not load, or whose parent is no address, says which`()
+            }
+        }
+
+        private func `in its own process, a Lint.swift that does not load, or whose parent is no address, says which`() throws {
             let linter = ["SWIFT_LINTER_PATH": "\(root.string)/linter"]
             func reason(_ body: Swift.String, _ values: [Swift.String: Swift.String]) throws -> Swift.String? {
                 try withSwift(body, adding: values) {
@@ -81,7 +93,13 @@ import Lint_Place
         }
 
         @Test(.hang)
-        func `a Lint.swift without a header that enables a rule is refused by its path`() throws {
+        func `a Lint.swift without a header that enables a rule is refused by its path`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, a Lint.swift without a header that enables a rule is refused by its path`()
+            }
+        }
+
+        private func `in its own process, a Lint.swift without a header that enables a rule is refused by its path`() throws {
             _ = try write("", to: "Lint.swift")
             let manifest = #"echo '{"enabled":["one"],"disabled":[],"excluded":[]}' > "$5""#
             #expect {
@@ -95,7 +113,13 @@ import Lint_Place
         }
 
         @Test(.hang)
-        func `the parent of a Lint.swift reaches the evaluation, and its manifest goes when the run ends`() throws {
+        func `the parent of a Lint.swift reaches the evaluation, and its manifest goes when the run ends`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, the parent of a Lint.swift reaches the evaluation, and its manifest goes when the run ends`()
+            }
+        }
+
+        private func `in its own process, the parent of a Lint.swift reaches the evaluation, and its manifest goes when the run ends`() throws {
             let parent = try write("", to: "parent/Lint.swift")
             let evaluated = try File.Path.Temporary.deterministic(
                 prefix: "swift-manifests-parent-eval-",
@@ -133,7 +157,13 @@ import Lint_Place
         }
 
         @Test(.hang)
-        func `a parent that cannot be read leaves the evaluation without one`() throws {
+        func `a parent that cannot be read leaves the evaluation without one`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, a parent that cannot be read leaves the evaluation without one`()
+            }
+        }
+
+        private func `in its own process, a parent that cannot be read leaves the evaluation without one`() throws {
             _ = try write("// parent: ftp://example.com/Lint.swift\n\(Self.empty)", to: "Lint.swift")
             let runner = try script("[ -z \"$\(Lint.File.Single.Channel.parent.variable)\" ] && exit 9", named: "runner")
             let status = try withEnvironment([
@@ -146,7 +176,13 @@ import Lint_Place
         }
 
         @Test(.hang)
-        func `an evaluation runs its own package through swift, resolved anew`() throws {
+        func `an evaluation runs its own package through swift, resolved anew`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, an evaluation runs its own package through swift, resolved anew`()
+            }
+        }
+
+        private func `in its own process, an evaluation runs its own package through swift, resolved anew`() throws {
             _ = try write(Self.empty, to: "Lint.swift")
             _ = try write("{ }", to: ".swift-lint/eval/Package.resolved")
             let body = """
@@ -160,7 +196,13 @@ import Lint_Place
         }
 
         @Test(.hang)
-        func `an evaluation that cannot start says what stopped it`() throws {
+        func `an evaluation that cannot start says what stopped it`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, an evaluation that cannot start says what stopped it`()
+            }
+        }
+
+        private func `in its own process, an evaluation that cannot start says what stopped it`() throws {
             let manifest = try write(Self.empty, to: "Lint.swift")
             func refused(at path: File.Path, arguments: [Swift.String] = []) throws -> Lint.File.Single.Error? {
                 do {
@@ -221,7 +263,13 @@ import Lint_Place
         }
 
         @Test(.hang)
-        func `the runner that the environment names takes a whole bundle, and leaves the rest to evaluation`() throws {
+        func `the runner that the environment names takes a whole bundle, and leaves the rest to evaluation`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, the runner that the environment names takes a whole bundle, and leaves the rest to evaluation`()
+            }
+        }
+
+        private func `in its own process, the runner that the environment names takes a whole bundle, and leaves the rest to evaluation`() throws {
             let runner = try script(
                 """
                 if [ "$1" = --inventory ]; then echo '{"bundles": [{"bundle": "alpha"}]}'; exit 0; fi
@@ -314,7 +362,13 @@ import Lint_Place
         }
 
         @Test(.hang)
-        func `the parent manifest that the environment names becomes a configuration`() throws {
+        func `the parent manifest that the environment names becomes a configuration`() async {
+            await #expect(processExitsWith: .success) {
+                try `Lint.Driver.Process Tests`().`in its own process, the parent manifest that the environment names becomes a configuration`()
+            }
+        }
+
+        private func `in its own process, the parent manifest that the environment names becomes a configuration`() throws {
             let manifest = try write(#"{"enabled":[],"disabled":["one"],"excluded":["Generated"]}"#, to: "parent.json")
             let configuration = try withEnvironment([Lint.File.Single.Channel.parent.variable: manifest.string]) {
                 try Lint.File.Single.configuration(parentOf: [:])
