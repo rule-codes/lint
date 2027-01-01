@@ -78,6 +78,13 @@ let package = Package(
         ),
 
         .library(name: "Lint Engine", targets: ["Lint Engine"]),
+        .library(name: "Lint Check", targets: ["Lint Check"]),
+        .library(name: "Lint Check Swift Format", targets: ["Lint Check Swift Format"]),
+        .library(name: "Lint Check SwiftLint", targets: ["Lint Check SwiftLint"]),
+        .library(name: "Lint Check Runner", targets: ["Lint Check Runner"]),
+        .library(name: "Lint Check Execution", targets: ["Lint Check Execution"]),
+        .library(name: "Lint Check Report", targets: ["Lint Check Report"]),
+        .library(name: "Lint Check Repair", targets: ["Lint Check Repair"]),
         .executable(name: "swift-linter", targets: ["Lint CLI"]),
     ],
     traits: [
@@ -85,6 +92,11 @@ let package = Package(
         .trait(name: "Reporter", description: "The text, SARIF and structured reports of a run's findings"),
         .trait(name: "Runner", description: "The runner that a Lint.swift or a runner package runs"),
         .trait(name: "Command", description: "The swift-linter command, over the runner", enabledTraits: ["Runner"]),
+        .trait(
+            name: "Check",
+            description: "One check of a subject by several engines (swift-format, SwiftLint, the runner): its measurements, report and repair",
+            enabledTraits: ["Runner"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/guidance", branch: "main"),
@@ -124,14 +136,21 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/glob", branch: "main", traits: ["Parser"]),
         .package(url: "https://github.com/rule-codes/manifest", branch: "main", traits: ["Parser"]),
-        .package(url: "https://github.com/rule-codes/git", branch: "main"),
+        .package(url: "https://github.com/rule-codes/git", branch: "main", traits: [.trait(name: "JSON", condition: .when(traits: ["Check"]))]),
         .package(url: "https://github.com/rule-codes/package", branch: "main"),
         .package(url: "https://github.com/rule-codes/version", branch: "main", traits: ["Parser"]),
         .package(url: "https://github.com/rule-codes/uri", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
         .package(url: "https://github.com/rule-codes/environment", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main", traits: ["Glob"]),
-        .package(url: "https://github.com/rule-codes/json", branch: "main"),
+        .package(
+            url: "https://github.com/rule-codes/json",
+            branch: "main",
+            traits: [
+                .trait(name: "Macros", condition: .when(traits: ["Check"])),
+                .trait(name: "Version", condition: .when(traits: ["Check"])),
+            ]
+        ),
         .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
         .package(url: "https://github.com/rule-codes/manifest-loader", branch: "main"),
         .package(url: "https://github.com/rule-codes/manifest-resolver", branch: "main"),
@@ -147,6 +166,7 @@ let package = Package(
             traits: ["Terminal", .trait(name: "Directory", condition: .when(traits: ["Command"]))]
         ),
         .package(url: "https://github.com/rule-codes/command", branch: "main"),
+        .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
@@ -337,6 +357,173 @@ let package = Package(
             ]
         ),
 
+        .target(
+            name: "Lint Check",
+            dependencies: [
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Check"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Place"),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Check"])),
+                .product(name: "Diagnostic", package: "diagnostic", condition: .when(traits: ["Check"])),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "Git JSON", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Check"])),
+                .product(name: "JSON Macros", package: "json", condition: .when(traits: ["Check"])),
+                .product(name: "JSON Version", package: "json", condition: .when(traits: ["Check"])),
+                .product(name: "NIST FIPS 180", package: "nist-fips-180", condition: .when(traits: ["Check"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Check"])),
+                .product(name: "Product Macro", package: "product", condition: .when(traits: ["Check"])),
+                .product(name: "Source", package: "source", condition: .when(traits: ["Check"])),
+                .product(name: "Version", package: "version", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .target(
+            name: "Lint Check Swift Format",
+            dependencies: [
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Check"])),
+                .target(name: "Lint Check"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Check"])),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Check"])),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .target(
+            name: "Lint Check SwiftLint",
+            dependencies: [
+                .target(name: "Lint Check"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Check"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .target(
+            name: "Lint Check Runner",
+            dependencies: [
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Check"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Check"),
+                .target(name: "Lint Engine"),
+                .target(name: "Lint Place"),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Check"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Check"])),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .target(
+            name: "Lint Check Execution",
+            dependencies: [
+                .target(name: "Lint Check"),
+                .target(name: "Lint Check Runner"),
+                .target(name: "Lint Check Swift Format"),
+                .target(name: "Lint Check SwiftLint"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .target(
+            name: "Lint Check Report",
+            dependencies: [
+                .target(name: "Lint Check"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "Git JSON", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Check"])),
+                .product(name: "JSON Macros", package: "json", condition: .when(traits: ["Check"])),
+                .product(name: "Version", package: "version", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .target(
+            name: "Lint Check Repair",
+            dependencies: [
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Check"])),
+                .target(name: "Lint Check"),
+                .target(name: "Lint Check Report"),
+                .target(name: "Lint Place"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Check"])),
+                .product(name: "NIST FIPS 180", package: "nist-fips-180", condition: .when(traits: ["Check"])),
+                .product(name: "Product Macro", package: "product", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Check Tests",
+            dependencies: [
+                .target(name: "Lint Check"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Check"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Check"])),
+                .product(name: "Version", package: "version", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Check Swift Format Tests",
+            dependencies: [
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Check"])),
+                .target(name: "Lint Check"),
+                .target(name: "Lint Check Swift Format"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Check SwiftLint Tests",
+            dependencies: [
+                .target(name: "Lint Check"),
+                .target(name: "Lint Check SwiftLint"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Check Runner Tests",
+            dependencies: [
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Check"])),
+                .target(name: "Lint"),
+                .target(name: "Lint Check"),
+                .target(name: "Lint Check Runner"),
+                .target(name: "Lint Place"),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Check"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Check"])),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Check Execution Tests",
+            dependencies: [
+                .target(name: "Lint Check Report"),
+                .target(name: "Lint Check Swift Format"),
+                .target(name: "Lint Check SwiftLint"),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["Check"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Check"])),
+                .target(name: "Lint Check"),
+                .target(name: "Lint Check Execution"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Check"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Check"])),
+                .product(name: "Version", package: "version", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Check Report Tests",
+            dependencies: [
+                .target(name: "Lint Check"),
+                .target(name: "Lint Check Report"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Check"])),
+                .product(name: "Version", package: "version", condition: .when(traits: ["Check"])),
+            ]
+        ),
+        .testTarget(
+            name: "Lint Check Repair Tests",
+            dependencies: [
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Check"])),
+                .target(name: "Lint Check"),
+                .target(name: "Lint Check Repair"),
+                .product(name: "Git", package: "git", condition: .when(traits: ["Check"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Check"])),
+                .product(name: "NIST FIPS 180", package: "nist-fips-180", condition: .when(traits: ["Check"])),
+            ]
+        ),
         .executableTarget(
             name: "Lint CLI",
             dependencies: [

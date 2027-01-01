@@ -26,5 +26,12 @@
     "claim": "unnoticeable",
     "reason": "Without the write each file of a package reads the same index from disk again: `cached(root:)` gives the same value, only slower.",
     "writer": 9638
+  },
+  {
+    "place": "Sources/Lint Check Repair/Lint.Check.Repair.Staging.swift Lint.Check.Repair.Staging.init unrun",
+    "digest": "0849e3e6c882ccf6",
+    "claim": "unreachable",
+    "reason": "subject.binding writes the subject as JSON, and a JSON write fails only for a number that is not finite. Lint.Check.Subject holds texts, and Lint.Check.Artifact a path, a kind, a purpose, a provenance and a digest; the coder of neither writes a floating-point number. The compiler asks for the catch because the getter of binding states throws(JSON.Error).",
+    "writer": 10130
   }
 ]
