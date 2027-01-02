@@ -34,12 +34,9 @@
         return index.imports.keys.contains { $0.portable.hasSuffix(target + "/main.swift") }
     }
 
-    internal enum `Concurrency Discarded Task` {
-        struct Finding {
-            let position: AbsolutePosition
-            let wakesWaiters: Swift::Bool
-        }
+    internal enum `Concurrency Discarded Task` {}
 
+    extension `Concurrency Discarded Task` {
         static func findings(in tree: SourceFileSyntax) -> [Finding] {
             Lint.Syntax.collect(FunctionCallExprSyntax.self, in: tree, where: startsTask).compactMap { node in
                 if Self.onlyWaits(node) { return nil }

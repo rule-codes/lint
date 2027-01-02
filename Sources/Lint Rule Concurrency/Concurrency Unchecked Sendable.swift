@@ -23,11 +23,6 @@
     }
 
     internal struct `Concurrency Unchecked Sendable` {
-        struct Conformance {
-            let position: AbsolutePosition
-            let immutable: Swift::Bool
-        }
-
         private(set) var conformances: [Conformance] = []
         private var members: [Swift::String: (MemberBlockSyntax, Swift::Bool)] = [:]
 
@@ -51,7 +46,9 @@
             }
             conformances.sort { $0.position < $1.position }
         }
+    }
 
+    extension `Concurrency Unchecked Sendable` {
         private mutating func record(
             _ name: Swift::String,
             _ block: MemberBlockSyntax,

@@ -18,12 +18,9 @@
     }
 
     internal enum `Concurrency Legacy Lock` {
-        struct Finding {
-            let position: AbsolutePosition
-            var voidLock: Swift::Bool = false
-            var recursive: Swift::Bool = false
-        }
+    }
 
+    extension `Concurrency Legacy Lock` {
         static func findings(in tree: SourceFileSyntax) -> [Finding] {
             var findings: [Finding] = []
             Lint.Syntax.walk(in: tree) { node in
@@ -38,10 +35,6 @@
             }
             return findings
         }
-
-        private static let legacyTypes: Swift::Set<Swift::String> = [
-            "NSLock", "NSRecursiveLock", "NSCondition", "os_unfair_lock", "pthread_mutex_t", "pthread_rwlock_t",
-        ]
 
         private static func findings(_ node: FunctionCallExprSyntax) -> [Finding] {
             guard Self.isLegacy(node) else { return [] }
@@ -142,5 +135,11 @@
                 return false
             }
         }
+    }
+
+    extension `Concurrency Legacy Lock` {
+        private static let legacyTypes: Swift::Set<Swift::String> = [
+            "NSLock", "NSRecursiveLock", "NSCondition", "os_unfair_lock", "pthread_mutex_t", "pthread_rwlock_t",
+        ]
     }
 #endif

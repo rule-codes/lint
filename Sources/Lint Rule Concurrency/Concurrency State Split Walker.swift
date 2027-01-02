@@ -5,8 +5,6 @@
     internal import SwiftSyntax
 
     internal final class `Concurrency State Split Walker` {
-        enum Access { case read, write }
-
         var properties: Swift::Set<Swift::String>
         let isolated: Swift::String?
         var positions: Swift::Set<AbsolutePosition> = []
@@ -19,7 +17,9 @@
             self.properties = properties
             self.isolated = isolated
         }
+    }
 
+    extension `Concurrency State Split Walker` {
         func walk(_ root: some SyntaxProtocol) {
             Lint.Syntax.walk(in: root) { self.descends(into: $0) ? .visitChildren : .skipChildren }
         }

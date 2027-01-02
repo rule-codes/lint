@@ -5,11 +5,6 @@
     internal import SwiftSyntax
 
     internal struct `Concurrency Stored Locks` {
-        struct Stored {
-            let position: AbsolutePosition
-            let kind: `Concurrency Lock Kind`
-        }
-
         private(set) var stored: [Stored] = []
         private(set) var boxes: [AbsolutePosition] = []
 
@@ -23,7 +18,9 @@
                 return .visitChildren
             }
         }
+    }
 
+    extension `Concurrency Stored Locks` {
         private mutating func collect(_ node: VariableDeclSyntax) {
             guard concurrencyIsKept(node) else { return }
             for binding in node.bindings where concurrencyIsStored(binding) {

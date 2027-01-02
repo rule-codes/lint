@@ -14,17 +14,6 @@
     }
 
     internal struct `Concurrency Unconditional Unchecked Sendable` {
-        struct Finding {
-            let position: AbsolutePosition
-            let holes: Swift::String
-        }
-
-        struct Declaration {
-            let parameters: [Swift::String]
-            let constrained: Swift::Set<Swift::String>
-            let stored: [TypeSyntax]
-        }
-
         let index: Lint.Source.Index
         private(set) var findings: [Finding] = []
         private var declarations: [Swift::String: Declaration] = [:]
@@ -53,7 +42,9 @@
             }
             findings.sort { $0.position < $1.position }
         }
+    }
 
+    extension `Concurrency Unconditional Unchecked Sendable` {
         private mutating func declare(
             _ name: Swift::String,
             _ generics: GenericParameterClauseSyntax?,
