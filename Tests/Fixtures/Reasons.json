@@ -7,20 +7,6 @@
     "writer": 9965
   },
   {
-    "place": "Sources/Lint Rule Structure/Lint.Rule.Comment.swift line index",
-    "digest": "af5ced582ba0b02d",
-    "claim": "safe",
-    "reason": "cursor comes from `pieces.indices.prefix(Swift::max(0, index)).reversed()`, so it is an index of pieces, which is a parameter and does not change. The forms the tool can follow, through slices or enumerated(), took 15 to 90 ns a call against 3 ns.",
-    "writer": 9638
-  },
-  {
-    "place": "Sources/Lint Rule Structure/Lint.Rule.Comment.swift admitted index",
-    "digest": "93964027af1817cc-399e243c32544e53",
-    "claim": "safe",
-    "reason": "`pieces.indices.contains(previous)` stands before the access in the same guard, and pieces is a parameter that does not change.",
-    "writer": 9965
-  },
-  {
     "place": "Sources/Lint Rule Scope/Lint.Rule.Scope.Index.swift Lint.Rule.Scope.Index.cached call",
     "digest": "e635ececfad0c1f3",
     "claim": "unnoticeable",
