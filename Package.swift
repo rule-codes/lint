@@ -271,7 +271,6 @@ let package = Package(
                 .product(name: "Environment", package: "environment"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "JSON", package: "json"),
-                .product(name: "Kernel", package: "kernel"),
                 .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
                 .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Reporter", "Runner"])),
             ]
@@ -625,7 +624,6 @@ let package = Package(
                 .target(name: "Lint Rule Definitions"),
                 .target(name: "Lint Rule Scope"),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
-                .product(name: "Path", package: "path", condition: .when(traits: ["Rule"])),
             ]
         ),
 
@@ -648,7 +646,6 @@ let package = Package(
                 .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
                 .target(name: "Lint Rule Scope"),
-                .product(name: "Path", package: "path", condition: .when(traits: ["Rule"])),
                 .product(name: "Algebra Shape Syntax", package: "algebra", condition: .when(traits: ["Rule"])),
                 .product(name: "Product Syntax", package: "product", condition: .when(traits: ["Rule"])),
             ]
@@ -672,7 +669,6 @@ let package = Package(
                 .target(name: "Lint Rule Definitions"),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
                 .target(name: "Lint Rule Scope"),
-                .product(name: "Path", package: "path", condition: .when(traits: ["Rule"])),
             ]
         ),
 
@@ -773,7 +769,6 @@ let package = Package(
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
                 .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
                 .target(name: "Lint Engine"),
-                .product(name: "Text", package: "text", condition: .when(traits: ["Rule"])),
             ]
         ),
 
