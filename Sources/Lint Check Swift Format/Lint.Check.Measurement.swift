@@ -121,7 +121,7 @@
         return Lint.Check.Finding(
             rule: rule,
             diagnostic: .init(
-                location: .init(fileID: read.file.string, filePath: read.file, line: Text.Line.Number(UInt(read.line)), column: Text.Line.Column(_unchecked: Cardinal(UInt(read.column)))),
+                location: .init(fileID: read.file.string, filePath: read.file, line: Text.Line.Number(UInt(read.line)), column: Text.Line.Column(UInt(read.column))),
                 severity: .error,
                 identifier: Swift.String(parts[0]),
                 message: Lint.Check.Measurement.Line.trimmed(parts[1])
@@ -224,7 +224,8 @@
 
         private func declared(_ name: Swift.String) -> (path: Swift.String, parents: [Swift.String])? {
             if let parents = inherited[name] { return (name, parents) }
-            return inherited.sorted { $0.key < $1.key }.first { $0.key.hasSuffix("." + name) || name.hasSuffix("." + $0.key) }
+            return inherited.lazy.filter { $0.key.hasSuffix("." + name) || name.hasSuffix("." + $0.key) }
+                .min { $0.key < $1.key }
                 .map { ($0.key, $0.value) }
         }
 
