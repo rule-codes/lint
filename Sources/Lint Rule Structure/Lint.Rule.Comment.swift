@@ -27,7 +27,7 @@
     extension Lint.Rule.Comment {
 
         internal static let message: Swift::String =
-            "[comment] swift-linter-rules cd45d05: Swift carries no comments, `///` and `/* */` included; a name says what, a type or a test "
+            "[comment]: Swift carries no comments, `///` and `/* */` included; a name says what, a type or a test "
             + "whose name states it says why, an issue link in a name records a workaround, and history is dropped. "
             + "Admitted: `// swift-linter:` directives and the one `// REASON:` line directly under one."
 
