@@ -645,6 +645,7 @@ let package = Package(
                 .target(name: "Lint Place"),
                 .target(name: "Lint"),
                 .target(name: "Lint Rule Definitions"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Rule"])),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Rule"])),
                 .target(name: "Lint Rule Scope"),
                 .product(name: "Path", package: "path", condition: .when(traits: ["Rule"])),
