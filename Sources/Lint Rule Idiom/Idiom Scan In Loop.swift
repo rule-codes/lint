@@ -150,7 +150,7 @@
             while let parent = current.parent {
                 if Lint.Scope.Declaration.isCallable(parent) { return nil }
                 if let body = parent.as(CodeBlockSyntax.self),
-                    body.parent?.as(ForStmtSyntax.self).map({ !fixed($0.sequence) }) == true
+                    body.parent?.as(ForStmtSyntax.self).map({ !Lint.Syntax.isFixed($0.sequence) }) == true
                         || body.parent?.is(WhileStmtSyntax.self) == true || body.parent?.is(RepeatStmtSyntax.self) == true
                 {
                     return body.parent
@@ -173,24 +173,8 @@
                     nil
                 }
             guard let call, let member = call.calledExpression.as(MemberAccessExprSyntax.self) else { return false }
-            return iterating.contains(member.declName.baseName.text) && member.base.map(fixed) != true
-                && !defaulted(call)
-        }
-
-        private static func fixed(_ sequence: ExprSyntax) -> Swift::Bool {
-            if sequence.is(ArrayExprSyntax.self) { return true }
-            guard let member = sequence.as(MemberAccessExprSyntax.self) else { return false }
-            if member.declName.baseName.text == "lazy", let base = member.base { return fixed(base) }
-            return member.declName.baseName.text == "allCases"
-        }
-
-        private static func defaulted(_ call: FunctionCallExprSyntax) -> Swift::Bool {
-            var current = Syntax(call)
-            while let parent = current.parent, parent.is(TryExprSyntax.self) || parent.is(AwaitExprSyntax.self) {
-                current = parent
-            }
-            let next = current.parent?.as(ExprListSyntax.self)?.drop { Syntax($0) != current }.dropFirst().first
-            return next?.as(BinaryOperatorExprSyntax.self)?.operator.text == "??"
+            return iterating.contains(member.declName.baseName.text) && member.base.map(Lint.Syntax.isFixed) != true
+                && !Lint.Syntax.isDefaulted(call)
         }
 
         private static func root(of receiver: ExprSyntax) -> Swift::String? {

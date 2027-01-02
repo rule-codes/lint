@@ -38,6 +38,22 @@
             }
         }
 
+        public static func isFixed(_ sequence: ExprSyntax) -> Swift::Bool {
+            if sequence.is(ArrayExprSyntax.self) { return true }
+            guard let member = sequence.as(MemberAccessExprSyntax.self) else { return false }
+            if member.declName.baseName.text == "lazy", let base = member.base { return isFixed(base) }
+            return member.declName.baseName.text == "allCases"
+        }
+
+        public static func isDefaulted(_ call: FunctionCallExprSyntax) -> Swift::Bool {
+            var current = SwiftSyntax.Syntax(call)
+            while let parent = current.parent, parent.is(TryExprSyntax.self) || parent.is(AwaitExprSyntax.self) {
+                current = parent
+            }
+            let next = current.parent?.as(ExprListSyntax.self)?.drop { SwiftSyntax.Syntax($0) != current }.dropFirst().first
+            return next?.as(BinaryOperatorExprSyntax.self)?.operator.text == "??"
+        }
+
         public static func walk(
             in root: some SyntaxProtocol,
             visit: (SwiftSyntax.Syntax) -> SyntaxVisitorContinueKind
